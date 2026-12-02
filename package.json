@@ -1,0 +1,12 @@
+{
+  "name": "z-training",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Z-TRAINING — 스카우터 컨셉의 게이미피케이션 운동 기록 웹앱 (빌드 없는 정적 사이트)",
+  "scripts": {
+    "start": "npx -y http-server -p 5173 -c-1 .",
+    "test": "node --test tests/",
+    "check": "node tests/check-syntax.js"
+  }
+}
