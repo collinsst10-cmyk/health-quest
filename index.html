@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Health Quest</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">⚔️ Health Quest</div>
+    <div class="player">
+      <div class="lv">Lv.<span id="level">1</span></div>
+      <div class="xpbar"><div id="xpfill"></div></div>
+      <div class="xptext"><span id="xpcur">0</span> / <span id="xpneed">100</span> XP</div>
+      <div class="streak" title="연속 기록일">🔥 <span id="streak">0</span>일</div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="home">홈</button>
+    <button class="tab" data-view="today">기록하기</button>
+    <button class="tab" data-view="history">기록 히스토리</button>
+    <button class="tab" data-view="data">데이터</button>
+  </nav>
+
+  <main>
+    <!-- 홈 -->
+    <section id="view-home" class="view active">
+      <div class="hero card" id="hero"></div>
+
+      <div class="card">
+        <h2>오늘의 목표</h2>
+        <div class="goals" id="goals"></div>
+      </div>
+
+      <div class="card">
+        <h2>빠른 기록</h2>
+        <div class="quicklog" id="quicklog"></div>
+      </div>
+
+      <div class="card">
+        <h2>최근 7일</h2>
+        <div class="week" id="week"></div>
+      </div>
+
+      <div class="card">
+        <h2>최근 활동</h2>
+        <ul class="entries" id="recentlist"></ul>
+      </div>
+    </section>
+
+    <!-- 기록하기 -->
+    <section id="view-today" class="view">
+      <div class="summary" id="summary"></div>
+
+      <div class="card">
+        <h2>기록 추가</h2>
+        <div class="typechips" id="typechips"></div>
+        <form id="entryform" autocomplete="off">
+          <div class="row">
+            <label>날짜 <input type="date" id="f-date" required></label>
+            <label>시간 <input type="time" id="f-time" required></label>
+          </div>
+          <div id="fields"></div>
+          <button type="submit" class="primary" id="submitbtn">기록하기</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>오늘의 기록</h2>
+        <ul class="entries" id="todaylist"></ul>
+      </div>
+    </section>
+
+    <!-- 히스토리 -->
+    <section id="view-history" class="view">
+      <div class="card">
+        <div class="row">
+          <label>종류
+            <select id="h-filter"><option value="all">전체</option></select>
+          </label>
+        </div>
+        <div id="historylist"></div>
+      </div>
+    </section>
+
+    <!-- 데이터 -->
+    <section id="view-data" class="view">
+      <div class="card">
+        <h2>백업 / 복원</h2>
+        <p class="muted">기록은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 백업하려면 JSON으로 내보내세요.</p>
+        <div class="row">
+          <button id="exportbtn">JSON 내보내기</button>
+          <label class="filebtn">JSON 가져오기<input type="file" id="importfile" accept="application/json"></label>
+          <button id="resetbtn" class="danger">전체 삭제</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
