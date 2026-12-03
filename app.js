@@ -1,5 +1,7 @@
 // 용원헬스(YONGWON GYM) — 앱 진입점: 상태 초기화, 라우팅, 전역 이벤트 위임, 운동·휴식 타이머
 import { initState, getState, subscribe, workout, elapsedSec, restLeft, onSaveError } from './js/workout/state.js';
+import { activateMuscleKey } from './js/ui/muscleMap.js';
+import { restoreCatalog } from './js/data/catalog.js';
 import { ROUTES, currentRoute } from './js/router.js';
 import { icon, toast } from './js/ui/components.js';
 import { initSheet, sheetOpen } from './js/ui/sheet.js';
@@ -16,14 +18,15 @@ let route = null;
 let params = new URLSearchParams();
 
 function renderNav() {
-  navEl.innerHTML = ROUTES.map(r => `
-    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${r === route ? 'aria-current="page"' : ''}>
+  navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
+    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
       ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>
       ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' && social.incoming ? `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>` : ''}
     </a>`).join('');
   const { profile } = getState();
   topActions.innerHTML = `
-    <a href="#/community" class="top-btn mob-only ${route?.id === 'community' ? 'on' : ''}" aria-label="커뮤니티">${icon('community')}${social.incoming ? '<i class="nav-badge"></i>' : ''}</a>
+    <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
+    ${social.admin ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
     <a href="#/mypage" class="top-avatar ${route?.id === 'mypage' ? 'on' : ''}" aria-label="마이페이지">${profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc((profile.nickname || '나').slice(0, 1))}</a>`;
 }
 
@@ -57,6 +60,8 @@ function renderView({ animate = false } = {}) {
     void viewEl.offsetWidth;
     viewEl.classList.add('enter');
   }
+  document.body.dataset.mode = route.id === 'admin' && social.admin ? 'admin' : 'gym';
+  document.body.classList.toggle('is-training', route.id === 'training' && !!state.active);
   renderNav();
   renderActiveBar();
 }
@@ -82,6 +87,13 @@ function navigate() {
 }
 
 // ---------- 전역 이벤트 위임 ----------
+document.addEventListener('keydown', activateMuscleKey);
+document.addEventListener('error', event => {
+  const fallback = event.target?.nextElementSibling;
+  if (!fallback?.classList.contains('media-fallback')) return;
+  event.target.hidden = true;
+  fallback.hidden = false;
+}, true);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-action]');
   if (!el || !viewEl.contains(el)) return;
@@ -116,6 +128,37 @@ document.addEventListener('focusout', () => { justFocused = null; });
 
 // ---------- 휴식 종료 알림 ----------
 let audio;
+function prepareAudio() {
+  if (!getState().settings.sound) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    audio ||= new Audio();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch { /* audio is optional */ }
+}
+document.addEventListener('pointerdown', prepareAudio, { passive: true });
+document.addEventListener('keydown', prepareAudio);
+
+let wakeLock;
+let wakeRequest;
+async function syncWakeLock() {
+  const wantsLock = getState().active && getState().settings.wakeLock && !document.hidden;
+  if (!wantsLock) {
+    if (wakeLock && !wakeLock.released) await wakeLock.release().catch(() => {});
+    wakeLock = null;
+    return;
+  }
+  if (navigator.wakeLock && (!wakeLock || wakeLock.released) && !wakeRequest) {
+    wakeRequest = navigator.wakeLock.request('screen');
+    try {
+      wakeLock = await wakeRequest;
+      if (!(getState().active && getState().settings.wakeLock) || document.hidden) await wakeLock.release();
+    } catch { /* the browser or device can decline a lock */ }
+    finally { wakeRequest = null; }
+  }
+}
+
 function beep() {
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -148,19 +191,28 @@ function tick() {
   document.querySelectorAll('[data-clock="elapsed"]').forEach(x => { if (x.textContent !== el) x.textContent = el; });
   if (s.rest) {
     const left = restLeft(s);
-    document.querySelectorAll('[data-clock="rest"]').forEach(x => { x.textContent = clock(left); });
-    document.querySelector('.rest-inner')?.style.setProperty('--p', s.rest.total ? left / s.rest.total : 0);
-    if (left <= 0 && s.rest.pausedLeft == null) { workout.skipRest(); restDone(); }
+    const ended = !left && s.rest.pausedLeft == null;
+    const overtime = ended ? Math.max(0, Math.floor((Date.now() - s.rest.endsAt) / 1000)) : 0;
+    const value = ended ? `+${clock(overtime)}` : clock(left);
+    document.querySelectorAll('[data-clock="rest"]').forEach(x => { if (x.textContent !== value) x.textContent = value; });
+    document.querySelector('.rest-inner')?.style.setProperty('--p', Math.min(1, s.rest.total ? left / s.rest.total : 0));
+    const dock = document.querySelector('.rest-dock');
+    dock?.classList.toggle('ending', left <= 10);
+    dock?.classList.toggle('expired', ended);
+    const label = dock?.querySelector('[data-rest-label]');
+    if (label) label.textContent = ended ? '초과 휴식' : '남은 휴식';
+    if (ended && !s.rest.alerted) { workout.markRestAlerted(); restDone(); }
   }
 }
 
 // ---------- 시작 ----------
 onSaveError(() => toast('저장 공간이 부족해 저장하지 못했습니다. 데이터를 내보내 백업하세요', 'warn'));
+restoreCatalog();
 initState();
 initSheet();
 initSortable(viewEl);
-// 재접속 시 이미 끝난 휴식은 알림 없이 정리
-{ const s = getState().active; if (s?.rest && s.rest.pausedLeft == null && restLeft(s) <= 0) workout.skipRest(true); }
+// 저장된 타이머는 화면이 닫힌 시간도 포함해 계산한다.
+
 
 const applyTheme = () => {
   const t = getState().settings.theme;
@@ -171,7 +223,8 @@ applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 subscribe(ev => {
-  if (ev.changed === 'settings') applyTheme();
+  if (ev.changed === 'settings' || ev.external) applyTheme();
+  void syncWakeLock();
   if (ev.external && !sheetOpen()) toast('다른 창에서 바뀐 기록을 반영했습니다');
   renderView();
 });
@@ -180,8 +233,12 @@ window.addEventListener('hashchange', navigate);
 if (!location.hash) history.replaceState(null, '', '#/home');
 navigate();
 setInterval(tick, 250);
+if (navigator.serviceWorker) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./gym-worker.js').catch(() => {}));
+}
 initSocial();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); void syncWakeLock(); });
+void syncWakeLock();
 
 // 날짜가 바뀌면 화면 갱신
 let lastDay = new Date().toDateString();

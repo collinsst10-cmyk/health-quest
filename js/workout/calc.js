@@ -14,6 +14,8 @@ export function isFilled(s, track) {
   const kg = num(s.kg), reps = num(s.reps), sec = num(s.sec), km = num(s.km);
   switch (track) {
     case 'wr': return reps > 0 && reps <= 200 && kg != null && kg >= 0 && kg <= 1000;
+    case 'reps': return reps > 0 && reps <= 500;
+    case 'assist': return reps > 0 && reps <= 500 && kg != null && kg >= 0 && kg <= 500;
     case 'bw': return reps > 0 && reps <= 500 && (kg == null || (kg >= 0 && kg <= 500));
     case 'hold':
     case 'stretch': return sec > 0 && sec <= 7200;
@@ -31,7 +33,7 @@ export function sessionSummary(session) {
   const partSets = {};
   exs.forEach(({ we, sets }) => { partSets[we.part] = (partSets[we.part] || 0) + sets.length; });
   const wr = exs.filter(x => x.we.track === 'wr');
-  const repsTracks = exs.filter(x => x.we.track === 'wr' || x.we.track === 'bw');
+  const repsTracks = exs.filter(x => ['wr', 'bw', 'assist', 'reps'].includes(x.we.track));
   const timed = exs.filter(x => x.we.track === 'cardio');
   return {
     exercises: exs.length,
@@ -69,7 +71,7 @@ export function computeRecords(sessions) {
         cand.e1rm = Math.max(...sets.map(x => e1rm(+x.kg, +x.reps)));
         cand.kg = Math.max(...sets.map(x => +x.kg));
         cand.volume = sum(sets, x => +x.kg * +x.reps);
-      } else if (we.track === 'bw') {
+      } else if (['bw', 'assist', 'reps'].includes(we.track)) {
         cand.reps = Math.max(...sets.map(x => +x.reps));
       } else if (we.track === 'hold' || we.track === 'stretch') {
         cand.sec = Math.max(...sets.map(x => +x.sec || 0));

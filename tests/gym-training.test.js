@@ -1,0 +1,145 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initState, getState, workout, sessionActions, restLeft, allExercises, exById } from '../js/workout/state.js';
+import { KEYS } from '../js/workout/store.js';
+import { sessionSummary } from '../js/workout/calc.js';
+import { catalogExercise, replaceCatalog } from '../js/data/catalog.js';
+import { ROUTES } from '../js/router.js';
+import { social } from '../js/social/social.js';
+
+function storage() {
+  const values = new Map();
+  return {
+    failKey: null,
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) {
+      if (this.failKey === key) throw Error('Storage full');
+      values.set(key, value);
+    },
+    removeItem: key => values.delete(key),
+  };
+}
+
+function page(id) {
+  const root = { innerHTML: '' };
+  ROUTES.find(route => route.id === id).view.render(root, getState());
+  return root.innerHTML;
+}
+
+test('HOME and TRAIN follow the saved session and timestamp-based rest flow', () => {
+  const db = storage();
+  initState(db);
+  assert.deepEqual(ROUTES.filter(route => !route.hidden).map(route => route.en), ['HOME', 'TRAIN', 'LOG', 'GROWTH', 'MY']);
+  assert.match(page('home'), /자유 운동 시작/);
+  assert.ok(workout.start({ exIds: ['bench-press'] }).ok);
+
+  const { id, sets } = getState().active.exercises[0];
+  assert.match(page('training'), /data-action="set-step"/);
+  sessionActions.updateSet('active', id, sets[0].id, { kg: 60, reps: 8 });
+  assert.ok(sessionActions.toggleDone('active', id, sets[0].id).ok);
+
+  const rest = getState().active.rest;
+  assert.equal(rest.endsAt - rest.startedAt, 150000);
+  assert.equal(restLeft(getState().active, rest.endsAt - 12000), 12);
+  assert.match(page('home'), /휴식 중/);
+  assert.match(page('training'), /rest-dock on/);
+
+  initState(db);
+  assert.equal(getState().active.rest.endsAt, rest.endsAt);
+  assert.equal(getState().active.exercises[0].sets[0].kg, 60);
+  workout.adjustRest(30);
+  assert.equal(getState().active.rest.endsAt, rest.endsAt + 30000);
+  workout.skipRest();
+  const complete = workout.finish();
+  assert.ok(complete.ok);
+  assert.equal(sessionSummary(complete.session).sets, 1);
+  assert.equal(sessionSummary(complete.session).volume, 480);
+  assert.match(page('home'), /오늘 운동 완료/);
+  assert.match(page('history'), /벤치|자유 운동/);
+  assert.match(page('analytics'), /MUSCLE|근육 지도/);
+});
+
+test('storage failure keeps the active session available and allows an idempotent retry', () => {
+  const db = storage();
+  initState(db);
+  workout.start({ exIds: ['squat'] });
+  const { id, sets } = getState().active.exercises[0];
+  sessionActions.updateSet('active', id, sets[0].id, { kg: 70, reps: 5 });
+  db.failKey = KEYS.active;
+  assert.equal(sessionActions.toggleDone('active', id, sets[0].id).ok, false);
+  assert.equal(getState().active.exercises[0].sets[0].done, false);
+  assert.equal(getState().active.rest, null);
+
+  db.failKey = null;
+  assert.ok(sessionActions.toggleDone('active', id, sets[0].id).ok);
+  db.failKey = KEYS.sessions;
+  assert.equal(workout.finish().reason, 'storage');
+  assert.equal(getState().active.exercises[0].sets[0].done, true);
+  assert.equal(getState().sessions.length, 0);
+
+  db.failKey = null;
+  initState(db);
+  assert.ok(workout.finish().ok);
+  assert.equal(getState().sessions.length, 1);
+  assert.equal(getState().active, null);
+});
+
+test('replacement leaves completed sets assigned to the original exercise', () => {
+  initState(storage());
+  workout.start({ exIds: ['bench-press'] });
+  const { id, sets } = getState().active.exercises[0];
+  assert.ok(sessionActions.toggleDone('active', id, sets[0].id, { kg: 60, reps: 8 }).ok);
+  sessionActions.replaceExercise('active', id, 'db-bench-press');
+  const [original, replacement] = getState().active.exercises;
+  assert.equal(original.exId, 'bench-press');
+  assert.deepEqual(original.sets.map(set => set.kg), [60]);
+  assert.equal(replacement.exId, 'db-bench-press');
+  assert.equal(replacement.sets.length, 2);
+  assert.ok(replacement.sets.every(set => !set.done));
+});
+
+test('catalog overrides share stable IDs and admin form uses a server-derived permission', () => {
+  initState(storage());
+  const original = exById('bench-press');
+  assert.throws(() => catalogExercise(original.id, { ...original, media: { cover: 'http://example.com/a' } }), /HTTPS/);
+  assert.throws(() => catalogExercise(original.id, { ...original, media: { cover: 'https://example.com/a' } }), /이용권한/);
+  replaceCatalog([{ id: original.id, data: { ...original, inactive: true } }], false);
+  try {
+    assert.ok(!allExercises().some(ex => ex.id === original.id));
+    assert.equal(exById(original.id).ko, original.ko);
+    assert.doesNotMatch(page('admin'), /admin-form/);
+    social.admin = true;
+    assert.match(page('admin'), /admin-form/);
+  } finally {
+    social.admin = false;
+    replaceCatalog([], false);
+  }
+});
+
+test('existing light-theme users move to the dark gym design once', () => {
+  const db = storage();
+  db.setItem(KEYS.settings, JSON.stringify({ theme: 'light' }));
+  initState(db);
+  assert.equal(getState().settings.theme, 'dark');
+  db.setItem(KEYS.settings, JSON.stringify({ ...getState().settings, theme: 'light' }));
+  initState(db);
+  assert.equal(getState().settings.theme, 'light', 'a later choice of light is kept');
+});
+
+test('TRAIN focus card shows the current set with big inputs and moves on after completion', () => {
+  const db = storage();
+  initState(db);
+  assert.equal(workout.start({ exIds: ['bench-press'] }).ok, true);
+  let html = page('training');
+  assert.match(html, /class="focus"/);
+  assert.match(html, /<small>SET<\/small><b>1<\/b>/);
+  assert.match(html, /data-action="toggle-done">[\s\S]*1세트 완료/);
+  const we = getState().active.exercises[0];
+  sessionActions.updateSet('active', we.id, we.sets[0].id, { kg: 60, reps: 8 });
+  assert.equal(sessionActions.toggleDone('active', we.id, we.sets[0].id).ok, true);
+  html = page('training');
+  assert.match(html, /<small>SET<\/small><b>2<\/b>/);
+  assert.match(html, /rest-dock on full/, 'rest opens as the large timer');
+  assert.ok(getState().active.exercises[0].sets[0].done && getState().active.exercises[0].sets[0].kg === 60, 'completed set keeps its own values');
+  workout.discard();
+});

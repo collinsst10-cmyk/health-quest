@@ -1,4 +1,5 @@
 // ANALYTICS — 기간별 통계, 종목별 성장, 부위별 운동량, 신체 변화. 실제 기록이 없으면 빈 상태만 보여준다.
+import { musclePicker } from '../ui/muscleMap.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet } from '../ui/sheet.js';
@@ -6,7 +7,7 @@ import { records, exById, body as B } from '../workout/state.js';
 import { periodStats, doneSessions, exerciseSeries, buckets, change, byDate, lastTrainedByPart } from '../workout/calc.js';
 import { addDays, weekStart, todayKey, parseKey, daysBetween } from '../utils/date.js';
 import { dur, vol, w, delta, deltaAbs, PART_COLORS, toW, unit, secText, dist, big } from '../ui/format.js';
-import { barChart, lineChart, heatmap, bodyMap } from '../ui/charts.js';
+import { barChart, lineChart, heatmap } from '../ui/charts.js';
 import { sessionRow, prLabel } from './shared.js';
 import { PARTS } from '../data/exerciseDb.js';
 
@@ -92,7 +93,7 @@ function exerciseBlock(st, from, to) {
   const all = exerciseSeries(st.sessions, ui.ex);
   const series = all.filter(p => p.date >= from && p.date <= to);
   const metrics = track === 'wr' ? [['e1rm', '추정 1RM'], ['kg', '최고 중량'], ['volume', '볼륨'], ['reps', '최대 반복']]
-    : track === 'bw' ? [['reps', '최대 반복'], ['sets', '세트']]
+    : ['bw', 'assist', 'reps'].includes(track) ? [['reps', '최대 반복'], ['sets', '세트']]
     : track === 'cardio' ? [['km', '거리'], ['sec', '시간']]
     : [['sec', '시간']];
   if (!metrics.some(([k]) => k === ui.exMetric)) ui.exMetric = metrics[0][0];
@@ -112,7 +113,7 @@ function exerciseBlock(st, from, to) {
     </div>
     <div class="kv-grid four">
       ${track === 'wr' ? `<div><small>추정 1RM</small><b>${best.e1rm ? w(best.e1rm) : '—'}</b></div><div><small>최고 중량</small><b>${best.kg ? w(best.kg) : '—'}</b></div>` : ''}
-      ${track === 'bw' ? `<div><small>최대 반복</small><b>${best.reps ? `${best.reps}회` : '—'}</b></div>` : ''}
+      ${['bw', 'assist', 'reps'].includes(track) ? `<div><small>최대 반복</small><b>${best.reps ? `${best.reps}회` : '—'}</b></div>` : ''}
       ${track === 'cardio' ? `<div><small>최장 거리</small><b>${best.km ? dist(best.km) : '—'}</b></div>` : ''}
       ${track === 'hold' || track === 'stretch' ? `<div><small>최장 시간</small><b>${best.sec ? secText(best.sec) : '—'}</b></div>` : ''}
       <div><small>기간 내 기록</small><b>${series.length}회</b></div>
@@ -136,7 +137,7 @@ function partBlock(st, cur) {
   return `<section class="panel part-panel">
     <h2 class="block-title">부위별 운동량</h2>
     ${total ? `<div class="part-grid">
-      <div class="bodymap-wrap">${bodyMap(cur.partSets, { action: 'part', selected: ui.part })}</div>
+      <div class="bodymap-wrap">${musclePicker({ rear: !!ui.rear, parts: ui.part ? [ui.part] : [], counts: cur.partSets })}</div>
       <table class="ptable"><thead><tr><th>부위</th><th>세트</th><th>빈도</th><th>비중</th><th>최근</th></tr></thead><tbody>
         ${rows.map(r => `<tr class="${r.p === ui.part ? 'sel' : ''}" data-action="part" data-v="${r.p}"><td><i class="pdot" style="--c:${PART_COLORS[r.p]}"></i>${r.p}</td><td><span class="mini-bar"><i style="--w:${(r.sets / maxSets) * 100}%;--c:${PART_COLORS[r.p]}"></i></span>${r.sets}</td><td>${r.days}일</td><td>${Math.round(r.share * 100)}%</td><td class="muted">${!r.last ? '—' : daysBetween(r.last, today) === 0 ? '오늘' : `${daysBetween(r.last, today)}일 전`}</td></tr>`).join('')}
       </tbody></table>
@@ -201,6 +202,8 @@ export function onAction(action, el) {
     case 'bucket': ui.bucket = ui.bucket === v ? null : v; return true;
     case 'ex-metric': ui.exMetric = v; return true;
     case 'ex-point': ui.exPoint = ui.exPoint === v ? null : v; return true;
+    case 'muscle-side': ui.rear = v === 'rear'; return true;
+    case 'muscle-part':
     case 'part': ui.part = ui.part === v ? null : v; return true;
     case 'day': location.hash = `#/history?date=${v}`; return false;
     case 'body-metric': ui.bodyMetric = v; return true;

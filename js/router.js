@@ -6,16 +6,18 @@ import * as routine from './views/routine.js';
 import * as history from './views/history.js';
 import * as analytics from './views/analytics.js';
 import * as community from './views/community.js';
+import * as admin from './views/admin.js';
 import * as mypage from './views/mypage.js';
 
 export const ROUTES = [
   { id: 'home', en: 'HOME', ko: '홈', icon: 'home', view: home, mobile: true },
-  { id: 'training', en: 'TRAINING', ko: '운동', icon: 'training', view: training, mobile: true },
-  { id: 'routine', en: 'ROUTINE', ko: '루틴', icon: 'routine', view: routine, mobile: true },
-  { id: 'history', en: 'HISTORY', ko: '운동일지', icon: 'history', view: history, mobile: true },
-  { id: 'analytics', en: 'ANALYTICS', ko: '운동분석', icon: 'analytics', view: analytics, mobile: true },
-  { id: 'community', en: 'COMMUNITY', ko: '커뮤니티', icon: 'community', view: community, mobile: false },
-  { id: 'mypage', en: 'MY PAGE', ko: '마이페이지', icon: 'mypage', view: mypage, mobile: false },
+  { id: 'training', en: 'TRAIN', ko: '운동', icon: 'training', view: training, mobile: true },
+  { id: 'routine', en: 'ROUTINE', ko: '루틴', icon: 'routine', view: routine, hidden: true },
+  { id: 'history', en: 'LOG', ko: '운동일지', icon: 'history', view: history, mobile: true },
+  { id: 'analytics', en: 'GROWTH', ko: '운동분석', icon: 'analytics', view: analytics, mobile: true },
+  { id: 'community', en: 'COMMUNITY', ko: '커뮤니티', icon: 'community', view: community, hidden: true },
+  { id: 'mypage', en: 'MY', ko: '마이페이지', icon: 'mypage', view: mypage, mobile: true },
+  { id: 'admin', en: 'ADMIN', ko: '관리자', icon: 'settings', view: admin, hidden: true },
 ];
 
 export function currentRoute() {

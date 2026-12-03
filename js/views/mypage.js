@@ -44,12 +44,15 @@ export function render(root, st) {
       <div class="set-line"><span>기본 휴식 시간</span><select class="input sm" data-change="setting" data-k="restDefault">${[30, 45, 60, 75, 90, 120, 150, 180, 240].map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${v >= 60 ? `${Math.floor(v / 60)}분${v % 60 ? ` ${v % 60}초` : ''}` : `${v}초`}</option>`).join('')}</select></div>
       <div class="set-line"><span>중량 단위</span>${seg('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div>
       <div class="set-line"><span>거리 단위</span>${seg('distUnit', s.distUnit, [['km', 'km'], ['mi', 'mi']])}</div>
+      <div class="set-line"><label for="weight-step">중량 증감 단위</label><input id="weight-step" class="input step-input" type="number" min="0.1" max="50" step="0.1" data-change="step" data-k="weightStep" value="${s.weightStep}"></div>
+      <div class="set-line"><label for="rep-step">반복 증감 단위</label><input id="rep-step" class="input step-input" type="number" min="1" max="20" step="1" data-change="step" data-k="repStep" value="${s.repStep}"></div>
+      ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : ''}
       ${toggle('autoRest', s.autoRest, '세트 완료 시 휴식 타이머 자동 시작')}
 
       <h2 class="block-title">${icon('timer')} 알림</h2>
-      ${toggle('vibrate', s.vibrate, '진동')}
+      ${navigator.vibrate ? toggle('vibrate', s.vibrate, '진동') : ''}
       ${toggle('sound', s.sound, '휴식 종료 소리')}
-      ${toggle('notify', s.notify, '화면을 벗어났을 때 브라우저 알림')}
+      ${window.Notification ? toggle('notify', s.notify, '브라우저 알림 · 기기 잠금 중 제한') : ''}
 
       <h2 class="block-title">${icon('lock')} 개인정보 공개 범위</h2>
       <div class="set-line"><span>운동 기록</span><select class="input sm" data-change="setting" data-k="shareWorkouts">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareWorkouts === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -129,6 +132,7 @@ export function onAction(action, el, root, st) {
 export async function onChange(kind, el) {
   const k = el.dataset.k;
   if (kind === 'profile') updateProfile({ [k]: el.value.trim() });
+  if (kind === 'step' && el.value && el.checkValidity()) updateSettings({ [k]: Number(el.value) });
   if (kind === 'setting') updateSettings({ [k]: /^\d+$/.test(el.value) ? +el.value : el.value });
   if (kind === 'toggle') {
     if (k === 'notify' && el.checked && window.Notification) {

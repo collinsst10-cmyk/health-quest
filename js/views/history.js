@@ -9,10 +9,10 @@ import { getState, drafts, sessions as Sx, workout, toggleRestDay, sessionAction
 import { byDate, doneSessions, sessionSummary } from '../workout/calc.js';
 import { addDays, weekStart, todayKey, dateKey, parseKey, DOW, pad } from '../utils/date.js';
 import { TYPE_COLORS, dur } from '../ui/format.js';
-import { TYPES } from '../data/exerciseDb.js';
+import { PARTS, TYPES } from '../data/exerciseDb.js';
 import { openShare } from './shareSheet.js';
 
-const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '' };
+const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '', part: '', routine: '' };
 
 const monthLabel = k => { const d = parseKey(k); return `${d.getFullYear()}년 ${d.getMonth() + 1}월`; };
 
@@ -89,9 +89,13 @@ function journal(st) {
   const all = doneSessions(st.sessions).reverse();
   const usedEx = [...new Map(all.flatMap(s => s.exercises.map(we => [we.exId, we.name]))).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const q = ui.q.trim().toLowerCase().replace(/\s/g, '');
-  const filtering = q || ui.ex;
+  const routineNames = new Map(all.filter(s => s.routineId).map(s => [s.routineId, s.name]));
+  for (const routine of st.routines) if (routineNames.has(routine.id)) routineNames.set(routine.id, routine.name);
+  const filtering = q || ui.ex || ui.part || ui.routine;
   const list = all.filter(s => {
     if (!filtering) return s.date.slice(0, 7) === ui.cursor.slice(0, 7);
+    if (ui.routine && s.routineId !== ui.routine) return false;
+    if (ui.part && !s.exercises.some(we => we.part === ui.part)) return false;
     if (ui.ex && !s.exercises.some(we => we.exId === ui.ex)) return false;
     if (q && ![s.name, s.note, ...s.exercises.map(we => `${we.name} ${exById(we.exId)?.en || ''} ${we.note}`)].some(t => String(t || '').toLowerCase().replace(/\s/g, '').includes(q))) return false;
     return true;
@@ -101,6 +105,10 @@ function journal(st) {
     <div class="filter-row">
       <label class="search-box">${icon('search')}<input id="h-q" type="search" placeholder="운동명·메모 검색" value="${esc(ui.q)}" data-h="q"></label>
       <select class="input sm" data-h="ex" aria-label="운동 종목 필터"><option value="">모든 종목</option>${usedEx.map(([id, n]) => `<option value="${esc(id)}" ${ui.ex === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    </div>
+    <div class="filter-row">
+      <select class="input sm" data-h="part" aria-label="부위 필터"><option value="">모든 부위</option>${PARTS.map(p => `<option ${ui.part === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <select class="input sm" data-h="routine" aria-label="루틴 필터"><option value="">모든 루틴</option>${[...routineNames].map(([id, name]) => `<option value="${esc(id)}" ${ui.routine === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>
     </div>
     <div class="list-plain">${list.length ? list.map(s => sessionRow(s, { action: 'goto' })).join('') : '<div class="empty">해당하는 기록이 없습니다</div>'}</div>
   </section>`;
@@ -129,6 +137,7 @@ function editor(st) {
 export function onEnter(params, st) {
   const id = params.get('id');
   const date = params.get('date');
+  ui.part = PARTS.includes(params.get('part')) ? params.get('part') : '';
   if (id) {
     const s = st.sessions.find(x => x.id === id);
     if (s) { ui.selected = s.date; ui.cursor = s.date; ui.openId = s.id; }
@@ -209,7 +218,7 @@ export function onAction(action, el, root, st) {
 
 export function onInput(el, root, st) {
   if (el.dataset.h === 'q') { ui.q = el.value; renderListOnly(root, st); return; }
-  if (el.dataset.h === 'ex') { ui.ex = el.value; renderListOnly(root, st); return; }
+  if (['ex', 'part', 'routine'].includes(el.dataset.h)) { ui[el.dataset.h] = el.value; renderListOnly(root, st); return; }
   if (!st.draft) return;
   const k = el.dataset.d;
   const s = st.draft.session;

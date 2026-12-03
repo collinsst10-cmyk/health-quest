@@ -48,6 +48,8 @@ export const secText = s => (s >= 60 ? `${Math.floor(s / 60)}분${s % 60 ? ` ${s
 export function setText(s, track) {
   switch (track) {
     case 'wr': return `${wNum(s.kg)}×${s.reps}`;
+    case 'assist': return `보조 ${wNum(s.kg)}×${s.reps}`;
+    case 'reps': return `${s.reps}회`;
     case 'bw': return s.kg > 0 ? `+${wNum(s.kg)}×${s.reps}` : `${s.reps}회`;
     case 'hold':
     case 'stretch': return secText(+s.sec || 0);
@@ -73,11 +75,12 @@ export const SET_KINDS = {
   W: { short: 'W', label: '웜업 세트' },
   N: { short: '', label: '일반 세트' },
   D: { short: 'D', label: '드롭 세트' },
+  S: { short: 'S', label: '슈퍼세트' },
   F: { short: 'F', label: '실패지점 세트' },
 };
 
 export const PART_COLORS = {
-  가슴: '#329F87', 등: '#5B9BD5', 어깨: '#E3A12F', 하체: '#E7AE91', 이두: '#9C89D9', 삼두: '#D9707A', 복근: '#6FB7A8', 전신: '#8A9A95',
+  가슴: '#329F87', 등: '#5B9BD5', 어깨: '#E3A12F', 하체: '#E7AE91', 이두: '#9C89D9', 삼두: '#D9707A', 전완: '#7695AD', 복근: '#6FB7A8', 전신: '#8A9A95',
 };
 export const TYPE_COLORS = { weight: '#329F87', bodyweight: '#6FB7A8', cardio: '#5B9BD5', stretch: '#9C89D9', other: '#E7AE91' };
 

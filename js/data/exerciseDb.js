@@ -10,16 +10,41 @@ export const TYPES = {
   other: { label: '기타', track: 'wr' },
 };
 
-export const PARTS = ['가슴', '등', '어깨', '하체', '이두', '삼두', '복근', '전신'];
-export const EQUIPMENT = ['바벨', '덤벨', '머신', '케이블', '스미스 머신', '케틀벨', '맨몸', '기타'];
+export const PARTS = ['가슴', '등', '어깨', '하체', '이두', '삼두', '전완', '복근', '전신'];
+export const EQUIPMENT = ['바벨', '덤벨', '머신', '케이블', '스미스 머신', '케틀벨', '맨몸', '밴드', '유산소 기구', '기타'];
+
+export const MOVEMENTS = { compound: '복합관절', isolation: '단일관절', cardio: '유산소', mobility: '가동성 및 스트레칭' };
 
 export const TRACKS = {
   wr: { label: '중량 · 횟수', fields: ['kg', 'reps'] },
   bw: { label: '추가 중량 · 횟수', fields: ['kg', 'reps'] },
+  reps: { label: '횟수', fields: ['reps'] },
+  assist: { label: '보조 중량 · 횟수', fields: ['kg', 'reps'] },
   hold: { label: '시간', fields: ['sec'] },
   cardio: { label: '시간 · 거리', fields: ['min', 'km'] },
   stretch: { label: '시간', fields: ['sec'] },
 };
+
+const MUSCLE_PATTERNS = {
+  가슴: /대흉|가슴/, 등: /광배|승모|능형|기립|등/, 어깨: /삼각|회전근개|어깨/,
+  이두: /이두|상완근/, 삼두: /삼두/, 전완: /전완|완요골/, 하체: /대퇴|햄스트링|둔근|종아리|내전근|하체/,
+  복근: /코어|복직|복사/,
+};
+
+export function exerciseMovement(ex) {
+  if (Object.hasOwn(MOVEMENTS, ex.movement)) return ex.movement;
+  if (ex.type === 'cardio') return 'cardio';
+  if (ex.type === 'stretch') return 'mobility';
+  return /curl|fly|raise|extension|pushdown|pec-deck/.test(ex.id) ? 'isolation' : 'compound';
+}
+
+export function muscleGroups(muscles) {
+  return PARTS.filter(part => MUSCLE_PATTERNS[part] && muscles.some(m => MUSCLE_PATTERNS[part].test(m)));
+}
+
+export function exerciseParts(ex) {
+  return [...new Set([ex.part, ...muscleGroups([...ex.primary, ...ex.secondary])])];
+}
 
 // [id, 한글명, 영문명, 유형, 부위, 기구, 주동근, 보조근, 방법(문장 | 구분), 기본 휴식(초), track 재정의]
 const RAW = [
@@ -110,7 +135,7 @@ export const BUILTIN_EXERCISES = RAW.map(([id, ko, en, type, part, equip, primar
   primary: primary ? primary.split(', ') : [],
   secondary: secondary ? secondary.split(', ') : [],
   steps: steps ? steps.split('|') : [],
-  rest: rest || 0,
+  rest: rest ?? 0,
   track: track || TYPES[type].track,
 }));
 

@@ -3,18 +3,21 @@ import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
-import { loggerHtml, loggerAction, loggerInput, loggerSort } from './logger.js';
+import { loggerHtml, loggerAction, loggerInput, loggerSort, focusHtml, focusIndex } from './logger.js';
 import { sessionRow, sessionDetail, summaryStats, prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restLeft, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
 import { sessionSummary, doneSessions, estimateMinutes, change, isFilled } from '../workout/calc.js';
-import { clock, dur, vol, w, delta, partTag, secText, dist } from '../ui/format.js';
+import { clock, dur, vol, w, delta, partTag, secText, dist, setText } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { parseKey } from '../utils/date.js';
 
-const ui = { resultId: null };
+const ui = { resultId: null, focus: null, restMini: false };
 
 // 완료 직후 결과 화면 (상태 이벤트가 화면을 다시 그리기 전에 결과 id를 정한다)
-subscribe(ev => { if (ev.finished) ui.resultId = ev.finished; if (ev.started) ui.resultId = null; });
+subscribe(ev => {
+  if (ev.finished) ui.resultId = ev.finished;
+  if (ev.started) { ui.resultId = null; ui.focus = null; ui.restMini = false; }
+});
 
 // ---------- 공용: 루틴 카드 ----------
 export function routineCard(r, { compact = false } = {}) {
@@ -41,7 +44,7 @@ function startView(st) {
   const others = st.routines.filter(r => !todays.includes(r)).sort((a, b) => (b.fav - a.fav) || (routineLastRun(b.id) - routineLastRun(a.id)));
   const recent = doneSessions(st.sessions).slice(-5).reverse();
   return `
-  <div class="page-head"><h1>운동</h1><button type="button" class="btn ghost sm" data-action="library">${icon('search')} 종목 라이브러리</button></div>
+  <div class="page-head"><h1>운동</h1><div class="head-actions"><a href="#/routine" class="btn ghost sm">나의 루틴</a><button type="button" class="btn ghost sm" data-action="library">${icon('search')} 운동 도감</button></div></div>
   <div class="train-start">
     <section class="panel quick-start">
       <button type="button" class="qs-btn primary" data-action="start-free">${icon('play')}<span><b>빈 운동 시작</b><small>하면서 종목 추가</small></span></button>
@@ -71,8 +74,11 @@ function liveView(st) {
   const total = s.exercises.reduce((n, we) => n + we.sets.length, 0);
   const vol0 = sessionSummary(s).volume;
   const left = restLeft(s);
+  const nextExercise = s.exercises.find(we => we.sets.some(set => !set.done));
+  const nextIndex = nextExercise?.sets.findIndex(set => !set.done);
+  const nextSet = nextExercise?.sets[nextIndex];
   return `
-  <div class="live">
+  <div class="live ${s.rest ? 'has-rest' : ''}">
     <header class="live-bar ${s.pausedAt ? 'paused' : ''}">
       <button type="button" class="live-name" data-action="rename">${esc(s.name)} ${icon('edit')}</button>
       <div class="live-clock"><span data-clock="elapsed">${clock(elapsedSec(s))}</span>${s.pausedAt ? '<small>일시정지</small>' : ''}</div>
@@ -83,6 +89,8 @@ function liveView(st) {
 
     <div class="live-grid">
       <div class="live-main">
+        ${focusHtml(s, ui.focus)}
+        ${s.exercises.length ? '<h2 class="block-title live-all">전체 세트</h2>' : ''}
         ${loggerHtml(s, 'active')}
         <label class="field session-note">전체 메모<textarea class="input" data-session-f="note" rows="2" maxlength="500" placeholder="컨디션, 특이사항">${esc(s.note || '')}</textarea></label>
         <button type="button" class="btn ghost danger-text wide" data-action="discard">${icon('trash')} 이 운동 취소</button>
@@ -103,12 +111,18 @@ function liveView(st) {
       </aside>
     </div>
 
-    <div class="rest-dock ${left > 0 ? 'on' : ''}" aria-live="polite">
-      ${left > 0 ? `<div class="rest-inner" style="--p:${s.rest.total ? left / s.rest.total : 0}">
-        <div class="rest-ring"><span data-clock="rest">${clock(left)}</span><small>휴식</small></div>
-        <button type="button" class="btn ghost sm" data-action="rest-adj" data-v="-15">−15</button>
-        <button type="button" class="btn ghost sm" data-action="rest-adj" data-v="15">+15</button>
-        <button type="button" class="btn primary sm" data-action="rest-skip">건너뛰기</button>
+    <div class="rest-dock ${s.rest ? 'on' : ''} ${ui.restMini ? 'mini' : 'full'} ${left <= 10 ? 'ending' : ''} ${s.rest && !left ? 'expired' : ''}">
+      ${s.rest ? `<div class="rest-inner" style="--p:${s.rest.total ? Math.min(1, left / s.rest.total) : 0}" role="timer" aria-label="휴식 타이머">
+        <div class="rest-head"><span>${icon('timer')} <b data-rest-label>${left ? '남은 휴식' : '초과 휴식'}</b></span>
+          <button type="button" class="rest-size" data-action="rest-mini" aria-label="${ui.restMini ? '타이머 크게 보기' : '타이머 작게 보기'}">${ui.restMini ? '크게' : '작게'}</button></div>
+        <div class="rest-ring"><span data-clock="rest">${clock(left)}</span></div>
+        <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextIndex + 1}세트</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(setText(nextSet, nextExercise.track)) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
+        <div class="rest-adj">
+          <button type="button" class="btn ghost" data-action="rest-adj" data-v="-15">−15초</button>
+          <button type="button" class="btn ghost" data-action="rest-adj" data-v="15">+15초</button>
+          <button type="button" class="btn ghost" data-action="rest-adj" data-v="30">+30초</button>
+        </div>
+        <button type="button" class="btn primary rest-go" data-action="rest-skip">${icon('play')} 다음 세트 시작</button>
       </div>` : ''}
     </div>
   </div>`;
@@ -190,8 +204,22 @@ async function finish(st) {
 
 export function onAction(action, el, root, st) {
   const s = st.active;
+  if (s && action === 'toggle-done' && el.closest('.focus')) {
+    // 포커스한 운동의 세트를 모두 끝내면 다음 미완료 운동으로 자동 이동
+    const weId = el.closest('[data-we]').dataset.we;
+    loggerAction(action, el, 'active', s);
+    const we = getState().active?.exercises.find(x => x.id === weId);
+    if (we && !we.sets.some(x => !x.done)) { ui.focus = null; return true; }
+    return false;
+  }
   if (s && loggerAction(action, el, 'active', s)) return false;
   switch (action) {
+    case 'focus-go': {
+      const we = s?.exercises[+el.dataset.v];
+      if (we) ui.focus = we.id;
+      return true;
+    }
+    case 'rest-mini': ui.restMini = !ui.restMini; return true;
     case 'library': openLibrary({ mode: 'browse' }); return false;
     case 'start-free': begin({}); return false;
     case 'start-pick': openLibrary({ mode: 'pick', title: '시작할 운동 선택', onPick: ids => begin({ exIds: ids }) }); return false;
@@ -207,7 +235,10 @@ export function onAction(action, el, root, st) {
       confirmSheet('운동 취소', '진행 중인 기록이 모두 삭제됩니다.', { ok: '운동 취소', danger: true }).then(ok => { if (ok) { workout.discard(); toast('운동을 취소했습니다'); } });
       return false;
     case 'rest-adj': workout.adjustRest(+el.dataset.v); return false;
-    case 'rest-skip': workout.skipRest(); return false;
+    case 'rest-skip':
+      workout.skipRest();
+      (root.querySelector('.focus') || root.querySelector('.srow:not(.done)'))?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return false;
     case 'rest-start': workout.startRest(+el.dataset.v); return false;
     case 'close-result': ui.resultId = null; return true;
     case 'result-note': {
@@ -254,4 +285,3 @@ export function onInput(el, root, st) {
 export function onSort(name, from, to, st) {
   if (name === 'exercises' && st.active) loggerSort('active', from, to);
 }
-

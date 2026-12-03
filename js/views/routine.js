@@ -54,14 +54,14 @@ function itemRow(it, i) {
   if (!ex) return '';
   const tr = ex.track;
   const repsLabel = tr === 'hold' || tr === 'stretch' ? '초' : tr === 'cardio' ? '분' : '회';
-  const kgOk = tr === 'wr' || tr === 'bw';
+  const kgOk = ['wr', 'bw', 'assist'].includes(tr);
   return `<li class="ri" data-sort-item data-i="${i}">
     <button type="button" class="drag-h" data-drag aria-label="순서 변경">${icon('drag')}</button>
     <div class="ri-main">
       <div class="ri-title"><b>${esc(ex.ko)}</b>${partTag(ex.part)}</div>
       <div class="ri-fields">
         <label><small>세트</small><input id="ri-${it.id}-sets" class="input num" type="number" inputmode="numeric" min="1" max="20" data-k="sets" value="${esc(it.sets ?? '')}"></label>
-        ${kgOk ? `<label><small>${tr === 'bw' ? '+' : ''}${unit()}</small><input id="ri-${it.id}-kg" class="input num" type="number" inputmode="decimal" step="any" min="0" data-k="kg" value="${esc(it.kg == null ? '' : toW(it.kg))}" placeholder="—"></label>` : ''}
+        ${kgOk ? `<label><small>${tr === 'bw' ? '+' : tr === 'assist' ? '보조 ' : ''}${unit()}</small><input id="ri-${it.id}-kg" class="input num" type="number" inputmode="decimal" step="any" min="0" data-k="kg" value="${esc(it.kg == null ? '' : toW(it.kg))}" placeholder="—"></label>` : ''}
         <label><small>${repsLabel}</small><input id="ri-${it.id}-reps" class="input num" type="number" inputmode="numeric" min="0" data-k="reps" value="${esc(it.reps ?? '')}" placeholder="—"></label>
         ${tr === 'cardio' ? `<label class="muted sm">${distUnit()}은 운동 중 입력</label>` : ''}
         <label><small>휴식</small><select class="input" data-k="rest">${[0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(s => `<option value="${s}" ${+it.rest === s ? 'selected' : ''}>${s ? secText(s) : '없음'}</option>`).join('')}</select></label>

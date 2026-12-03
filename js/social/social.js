@@ -1,6 +1,7 @@
 // 커뮤니티 서버(Supabase) 연동 — 로그인, 친구, 피드, 공동 목표, 체크인 동기화.
 // 운동 기록 원본은 계속 이 기기(localStorage)에 있고, 서버에는 공유한 요약과 운동한 날짜만 올라간다.
 // 모든 접근 권한은 서버의 RLS 정책(supabase/schema.sql)이 검증하며, 여기의 확인은 화면 표시용일 뿐이다.
+import { replaceCatalog } from '../data/catalog.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { getState, subscribe, updateProfile, records, routines as R } from '../workout/state.js';
 import { addDays, todayKey } from '../utils/date.js';
@@ -14,7 +15,7 @@ const SYNC_DAYS = 180;
 export const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 /** status: off(미설정) · loading · error(연결 실패) · out(로그아웃) · in(로그인) */
-export const social = { status: configured ? 'loading' : 'off', user: null, me: null, error: '', incoming: 0, posted: new Set(), recovery: false, syncing: false };
+export const social = { status: configured ? 'loading' : 'off', user: null, me: null, error: '', incoming: 0, posted: new Set(), recovery: false, syncing: false, admin: false };
 
 let sb = null;
 const listeners = new Set();
@@ -54,6 +55,8 @@ export async function initSocial() {
     if (error) throw error;
     cleanAuthUrl();
     await onAuth('INITIAL', data.session);
+    await refreshCatalog().catch(() => {});
+    window.addEventListener('online', () => refreshCatalog().catch(() => {}));
   } catch (e) {
     social.status = 'error';
     social.error = errText(e);
@@ -74,6 +77,7 @@ let lastUid = null;
 async function onAuth(event, session) {
   if (event === 'PASSWORD_RECOVERY') social.recovery = true;
   const user = session?.user || null;
+  if (social.user?.id !== user?.id) social.admin = false;
   social.user = user;
   social.status = user ? 'in' : 'out';
   if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; notify(); return; }
@@ -81,6 +85,10 @@ async function onAuth(event, session) {
   lastUid = user.id;
   notify();
   try {
+    const role = await sb.from('gym_roles').select('role').eq('user_id', user.id).maybeSingle();
+    if (uid() !== user.id) return;
+    social.admin = role.data?.role === 'admin';
+    notify();
     await loadMe();
     await pushProfile(true);
     await acceptPendingInvite();
@@ -88,6 +96,18 @@ async function onAuth(event, session) {
     await syncAll();
   } catch (e) { console.warn('[social]', e); }
   notify();
+}
+
+async function refreshCatalog() {
+  const rows = must(await sb.from('gym_catalog').select('id, data').order('id').limit(1000));
+  replaceCatalog(rows);
+  notify();
+}
+
+export async function saveCatalog(rows) {
+  if (!social.admin) throw Error('관리자 권한이 필요합니다');
+  must(await sb.from('gym_catalog').upsert(rows.map(row => ({ ...row, updated_at: new Date().toISOString() }))));
+  await refreshCatalog();
 }
 
 // ---------- 인증 ----------

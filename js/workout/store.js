@@ -28,7 +28,10 @@ export const DEFAULT_SETTINGS = {
   notify: false,
   shareWorkouts: 'friends',
   shareBody: 'private',
-  theme: 'light',
+  theme: 'dark',
+  wakeLock: false,
+  weightStep: 2.5,
+  repStep: 1,
 };
 
 export const DEFAULT_PROFILE = { nickname: '나', photo: '', career: '', prefer: [], goal: '', createdAt: null };

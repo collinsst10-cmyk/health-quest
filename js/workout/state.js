@@ -2,7 +2,8 @@
 // 화면은 getState()로 읽고, 변경은 actions로만 한다. 모든 변경은 즉시 저장된다(자동 저장).
 
 import { createWorkoutStore, KEYS, DEFAULT_SETTINGS, DEFAULT_PROFILE } from './store.js';
-import { BUILTIN_EXERCISES, normalizeCustom } from '../data/exerciseDb.js';
+import { normalizeCustom } from '../data/exerciseDb.js';
+import { catalogList, catalogById } from '../data/catalog.js';
 import { computeRecords, doneSets, isFilled, lastPerformance } from './calc.js';
 import { migrateLegacy } from './migrate.js';
 import { todayKey, dateKey } from '../utils/date.js';
@@ -27,6 +28,12 @@ export function initState(storage = globalThis.localStorage) {
     S.meta = { ...S.meta, migratedV2: true, migratedAt: Date.now(), migratedSessions: sessions.length };
     store.save('meta', S.meta);
   }
+  // YONGWON GYM 헬창모드는 블랙·차콜 기반이다. 이전 기본값(라이트)을 쓰던 사용자는 한 번만 다크로 옮긴다(설정에서 다시 바꿀 수 있음).
+  if (!S.meta.gymDesign) {
+    if (S.settings.theme === 'light') { S.settings = { ...S.settings, theme: 'dark' }; store.save('settings', S.settings); }
+    S.meta = { ...S.meta, gymDesign: true };
+    store.save('meta', S.meta);
+  }
   if (!S.profile.createdAt) { S.profile.createdAt = todayKey(); store.save('profile', S.profile); }
   S.custom = S.custom.map(normalizeCustom);
   // 다른 탭에서 바뀐 기록을 반영 (같은 운동이 두 탭에서 따로 진행되는 것 방지)
@@ -43,14 +50,16 @@ export const subscribe = fn => { listeners.add(fn); return () => listeners.delet
 function emit(ev = {}) { listeners.forEach(fn => fn(ev)); }
 
 function commit(name, value, ev) {
+  const saved = store.save(name, value);
+  if (!saved) return false;
   S[name] = value;
-  store.save(name, value);
   if (ev !== false) emit(ev || { changed: name });
+  return saved;
 }
 
 // ---------- 조회 ----------
-export const allExercises = () => [...BUILTIN_EXERCISES, ...S.custom];
-export const exById = id => BUILTIN_EXERCISES.find(x => x.id === id) || S.custom.find(x => x.id === id) || null;
+export const allExercises = () => [...catalogList().filter(ex => !ex.inactive), ...S.custom];
+export const exById = id => catalogById(id) || S.custom.find(x => x.id === id) || null;
 
 export function records() {
   if (recordsCache.sessions !== S.sessions) recordsCache = { sessions: S.sessions, value: computeRecords(S.sessions) };
@@ -72,7 +81,8 @@ export const newSet = (patch = {}) => ({ id: uid(), kind: 'N', kg: null, reps: n
 
 /** 루틴 목표값을 기록 방식에 맞게 변환 (루틴의 reps 칸은 시간 운동이면 초, 유산소면 분) */
 function targetValues(track, kg, reps) {
-  if (track === 'wr' || track === 'bw') return { kg: kg ?? null, reps: reps ?? null };
+  if (track === 'reps') return { reps: reps ?? null };
+  if (['wr', 'bw', 'assist'].includes(track)) return { kg: kg ?? null, reps: reps ?? null };
   if (track === 'cardio') return { sec: reps ? reps * 60 : null };
   return { sec: reps ?? null };
 }
@@ -82,7 +92,7 @@ function workoutExercise(ex, { sets, kg = null, reps = null, rest } = {}, sessio
   const n = Math.max(1, Math.min(20, sets || prev?.sets.length || (ex.track === 'cardio' || ex.track === 'stretch' ? 1 : 3)));
   return {
     id: uid(), exId: ex.id, name: ex.ko, part: ex.part, type: ex.type, track: ex.track,
-    rest: rest ?? (ex.rest || (ex.track === 'cardio' || ex.track === 'stretch' ? 0 : S.settings.restDefault)),
+    rest: rest ?? ex.rest ?? (ex.track === 'cardio' || ex.track === 'stretch' ? 0 : S.settings.restDefault),
     note: '',
     sets: Array.from({ length: n }, () => newSet(targetValues(ex.track, kg, reps))),
   };
@@ -112,22 +122,21 @@ export function restLeft(s, now = Date.now()) {
 
 // ---------- 대상 세션(진행 중 운동 / 기록 편집 초안) 변경 ----------
 function target(t) { return t === 'draft' ? S.draft?.session : S.active; }
-function saveTarget(t, silent) {
-  if (t === 'draft') commit('draft', S.draft, silent ? false : undefined);
-  else commit('active', S.active, silent ? false : undefined);
-}
 function mutate(t, fn, silent = false) {
-  const s = target(t);
-  if (!s) return null;
-  const r = fn(s);
-  saveTarget(t, silent);
-  return r;
+  const current = target(t);
+  if (!current) return null;
+  const session = structuredClone(current);
+  const result = fn(session);
+  if (result?.ok === false) return result;
+  const updated = t === 'draft' ? { ...S.draft, session } : session;
+  return commit(t === 'draft' ? 'draft' : 'active', updated, silent ? false : undefined)
+    ? result : { ok: false, reason: 'storage' };
 }
 const findWe = (s, weId) => s.exercises.find(x => x.id === weId);
 
 export const sessionActions = {
   addExercises(t, exIds) {
-    return mutate(t, s => exIds.map(exById).filter(Boolean).forEach(ex => {
+    return mutate(t, s => exIds.map(exById).filter(ex => ex && !ex.inactive).forEach(ex => {
       const we = workoutExercise(ex, {}, s.id, s.startedAt);
       if (t === 'draft') we.sets.forEach(x => { x.done = true; });
       s.exercises.push(we);
@@ -137,13 +146,19 @@ export const sessionActions = {
   replaceExercise(t, weId, exId) {
     return mutate(t, s => {
       const ex = exById(exId); const i = s.exercises.findIndex(x => x.id === weId);
-      if (!ex || i < 0) return;
+      if (!ex || ex.inactive || i < 0) return;
       const old = s.exercises[i];
       const fresh = workoutExercise(ex, { sets: old.sets.length }, s.id);
       // 기록 방식이 같으면 입력값을 유지
-      if (fresh.track === old.track) fresh.sets = old.sets.map(x => ({ ...x }));
-      fresh.note = old.note;
-      s.exercises[i] = fresh;
+      if (t === 'active' && old.sets.some(set => set.done)) {
+        const pending = old.sets.filter(set => !set.done).length;
+        old.sets = old.sets.filter(set => set.done);
+        if (pending) s.exercises.splice(i + 1, 0, workoutExercise(ex, { sets: pending }, s.id));
+      } else {
+        if (fresh.track === old.track) fresh.sets = old.sets.map(set => ({ ...set }));
+        fresh.note = old.note;
+        s.exercises[i] = fresh;
+      }
     });
   },
   moveExercise(t, from, to) {
@@ -188,12 +203,17 @@ export const sessionActions = {
         if (!isFilled(set, we.track)) return { ok: false, reason: 'empty' };
         set.done = true;
         set.doneAt = Date.now();
-        if (t === 'active' && S.settings.autoRest && we.rest > 0 && !s.pausedAt) {
-          s.rest = { endsAt: Date.now() + we.rest * 1000, total: we.rest, weId, pausedLeft: null };
+        if (t === 'active') {
+          const seconds = set.rest ?? we.rest ?? S.settings.restDefault;
+          const hasNext = s.exercises.some(ex => ex.sets.some(item => !item.done));
+          const startedAt = Date.now();
+          s.rest = S.settings.autoRest && seconds > 0 && !s.pausedAt && hasNext
+            ? { startedAt, endsAt: startedAt + seconds * 1000, total: seconds, weId, setId, pausedLeft: null } : null;
         }
         return { ok: true, done: true };
       }
       set.done = false;
+      if (s.rest?.setId === set.id) s.rest = null;
       return { ok: true, done: false };
     });
   },
@@ -214,7 +234,10 @@ export const workout = {
       const r = S.routines.find(x => x.id === routineId);
       if (!r) return { ok: false, reason: 'missing' };
       s = blankSession({ name: r.name, routineId: r.id, color: r.color, source: 'routine' });
-      s.exercises = r.items.map(it => exById(it.exId) && workoutExercise(exById(it.exId), it, s.id)).filter(Boolean);
+      s.exercises = r.items.map(it => {
+        const ex = exById(it.exId);
+        return ex && !ex.inactive ? workoutExercise(ex, it, s.id) : null;
+      }).filter(Boolean);
     } else if (fromSessionId) {
       const src = S.sessions.find(x => x.id === fromSessionId);
       if (!src) return { ok: false, reason: 'missing' };
@@ -225,9 +248,9 @@ export const workout = {
       }));
     } else {
       s = blankSession({ name: name || '자유 운동' });
-      s.exercises = exIds.map(exById).filter(Boolean).map(ex => workoutExercise(ex, {}, s.id));
+      s.exercises = exIds.map(exById).filter(ex => ex && !ex.inactive).map(ex => workoutExercise(ex, {}, s.id));
     }
-    commit('active', s, { started: true });
+    if (!commit('active', s, { started: true })) return { ok: false, reason: 'storage' };
     return { ok: true, session: s };
   },
   pause() {
@@ -251,12 +274,16 @@ export const workout = {
       if (s.rest.pausedLeft != null) s.rest.pausedLeft = Math.max(0, s.rest.pausedLeft + delta * 1000);
       else s.rest.endsAt = Math.max(Date.now(), s.rest.endsAt + delta * 1000);
       s.rest.total = Math.max(1, s.rest.total + delta);
-      if (restLeft(s) <= 0) s.rest = null;
+      if (restLeft(s) > 0) s.rest.alerted = false;
     });
   },
   startRest(sec) {
-    return mutate('active', s => { s.rest = { endsAt: Date.now() + sec * 1000, total: sec, weId: null, pausedLeft: null }; });
+    return mutate('active', s => {
+      const startedAt = Date.now();
+      s.rest = { startedAt, endsAt: startedAt + sec * 1000, total: sec, weId: null, pausedLeft: s.pausedAt ? sec * 1000 : null };
+    });
   },
+  markRestAlerted() { return mutate('active', s => { if (s.rest) s.rest.alerted = true; }, true); },
   skipRest(silent = false) { return mutate('active', s => { s.rest = null; }, silent); },
   /** 완료: 미완료 세트는 기록에서 제외, 완료 세트가 없는 종목도 제외 */
   finish() {
@@ -268,8 +295,8 @@ export const workout = {
     if (!exercises.length) return { ok: false, reason: 'empty' };
     const done = { ...s, exercises, durationSec, endedAt: now, pausedAt: null, rest: null, status: 'done' };
     delete done.rest; delete done.pausedAt;
-    commit('sessions', upsert(S.sessions, done), false);
-    commit('active', null, { finished: done.id });
+    if (!commit('sessions', upsert(S.sessions, done), false)) return { ok: false, reason: 'storage' };
+    if (!commit('active', null, { finished: done.id })) return { ok: false, reason: 'storage' };
     return { ok: true, session: done };
   },
   discard() { commit('active', null, { discarded: true }); },
@@ -299,7 +326,7 @@ export const drafts = {
     if (!exercises.length) return { ok: false, reason: 'empty' };
     const saved = { ...s, exercises, status: 'done', endedAt: s.startedAt + (s.durationSec || 0) * 1000 };
     delete saved.rest; delete saved.pausedAt;
-    commit('sessions', upsert(S.sessions, saved), false);
+    if (!commit('sessions', upsert(S.sessions, saved), false)) return { ok: false, reason: 'storage' };
     commit('draft', null, { saved: saved.id });
     return { ok: true, session: saved };
   },
@@ -325,7 +352,7 @@ function itemsFromSession(session) {
     const work = we.sets.filter(x => x.kind !== 'W');
     const top = work[work.length - 1] || we.sets[we.sets.length - 1] || {};
     const reps = we.track === 'cardio' ? (top.sec ? Math.round(top.sec / 60) : null) : we.track === 'hold' || we.track === 'stretch' ? (top.sec ?? null) : (top.reps ?? null);
-    return { id: uid(), exId: we.exId, sets: we.sets.length, kg: we.track === 'wr' || we.track === 'bw' ? (top.kg ?? null) : null, reps, rest: we.rest };
+    return { id: uid(), exId: we.exId, sets: we.sets.length, kg: ['wr', 'bw', 'assist'].includes(we.track) ? (top.kg ?? null) : null, reps, rest: we.rest };
   });
 }
 function encodeRoutine(r) {

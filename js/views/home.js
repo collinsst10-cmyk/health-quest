@@ -1,14 +1,12 @@
-// HOME — 오늘의 운동, 주간 현황, 성장 현황, 최근 기록. 모든 수치는 실제 완료 기록에서 계산한다.
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { addDays, weekStart, todayKey, DOW, parseKey } from '../utils/date.js';
-import { workout, elapsedSec, records, exById } from '../workout/state.js';
-import { periodStats, doneSessions, exerciseSeries, change, sessionSummary } from '../workout/calc.js';
-import { dur, vol, w, delta, clock, PART_COLORS } from '../ui/format.js';
-import { sparkline } from '../ui/charts.js';
-import { routineCard } from './training.js';
-import { sessionRow, prLabel } from './shared.js';
-import { PARTS } from '../data/exerciseDb.js';
+import { workout, getState, sessionActions, elapsedSec, restLeft, records, exById } from '../workout/state.js';
+import { periodStats, doneSessions, change, sessionSummary, estimateMinutes } from '../workout/calc.js';
+import { dur, vol, delta, clock } from '../ui/format.js';
+import { sessionRow } from './shared.js';
+import { musclePicker, muscleTile } from '../ui/muscleMap.js';
+import { openLibrary } from './library.js';
 
 function weekBlock(st) {
   const today = todayKey();
@@ -46,84 +44,80 @@ function weekBlock(st) {
   </section>`;
 }
 
-function growthBlock(st) {
-  const since = addDays(todayKey(), -90);
-  const recentList = doneSessions(st.sessions).filter(s => s.date >= since);
-  const freq = {};
-  recentList.forEach(s => s.exercises.forEach(we => { if (we.track === 'wr') freq[we.exId] = (freq[we.exId] || 0) + 1; }));
-  const top = Object.entries(freq).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id);
-  const prs = records().events.slice(-4).reverse();
-  const partWeek = periodStats(st.sessions, weekStart(todayKey()), todayKey()).partSets;
-  const maxPart = Math.max(1, ...Object.values(partWeek));
-  return `<section class="panel growth-panel">
-    <h2 class="block-title">성장 현황 <a href="#/analytics" class="link">분석 ${icon('chevron')}</a></h2>
-    ${top.length ? `<ul class="lift-list">${top.map(id => {
-      const series = exerciseSeries(st.sessions, id).filter(p => p.date >= since);
-      const first = series[0], last = series[series.length - 1];
-      return `<li><a href="#/analytics?ex=${encodeURIComponent(id)}"><span class="ll-name"><b>${esc(exById(id)?.ko || id)}</b><small>최근 최고 ${w(last.kg)} · 추정 1RM ${w(last.e1rm)}</small></span>
-        ${sparkline(series.map(p => p.e1rm))}${delta(change(last.e1rm, first.e1rm))}</a></li>`;
-    }).join('')}</ul>` : '<div class="empty">같은 웨이트 종목을 2회 이상 기록하면 중량 변화가 표시됩니다</div>'}
-
-    <h3 class="sub-title">최근 개인 최고 기록</h3>
-    ${prs.length ? `<ul class="pr-mini">${prs.map(e => `<li><span class="pr-badge sm">PR</span><b>${esc(e.name)}</b><span>${prLabel(e.kind)} ${e.kind === 'reps' ? `${e.value}회` : e.kind === 'sec' ? `${e.value}초` : e.kind === 'km' ? `${e.value.toFixed(2)}km` : w(e.value)}</span><small>${e.date.slice(5).replace('-', '/')}</small></li>`).join('')}</ul>`
-      : '<div class="empty">이전 기록을 넘어서면 여기에 표시됩니다</div>'}
-
-    <h3 class="sub-title">이번 주 부위별 세트</h3>
-    ${Object.keys(partWeek).length ? `<ul class="hbars">${PARTS.filter(p => partWeek[p]).map(p => `<li><span>${p}</span><i style="--w:${(partWeek[p] / maxPart) * 100}%;--c:${PART_COLORS[p]}"></i><b>${partWeek[p]}</b></li>`).join('')}</ul>`
-      : '<div class="empty">이번 주 완료한 세트가 없습니다</div>'}
-  </section>`;
-}
-
 function todayBlock(st) {
+  const active = st.active;
   const today = todayKey();
-  const dow = new Date().getDay();
-  const s = st.active;
-  if (s) {
-    const done = s.exercises.reduce((n, we) => n + we.sets.filter(x => x.done).length, 0);
-    return `<section class="panel today-panel live-card">
-      <div class="tp-head"><span class="live-pill">운동 중</span><b>${esc(s.name)}</b></div>
-      <div class="tp-live"><span data-clock="elapsed">${clock(elapsedSec(s))}</span><small>${s.exercises.length}종목 · ${done}세트 완료</small></div>
-      <a href="#/training" class="btn primary big">${icon('play')} 이어하기</a>
-    </section>`;
-  }
-  const todays = st.routines.filter(r => r.days?.includes(dow));
-  const doneToday = doneSessions(st.sessions).filter(x => x.date === today);
-  const favs = st.routines.filter(r => r.fav && !todays.includes(r)).slice(0, 3);
-  return `<section class="panel today-panel">
-    <h2 class="block-title">오늘의 운동 <span class="muted sm">${parseKey(today).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</span></h2>
-    ${doneToday.length ? `<div class="done-today">${icon('check')} 오늘 ${doneToday.length}회 완료 · ${doneToday.reduce((n, x) => n + sessionSummary(x).sets, 0)}세트</div>` : ''}
-    ${todays.length ? `<div class="rgrid one">${todays.map(r => routineCard(r)).join('')}</div>`
-      : `<div class="no-plan">예정된 루틴이 없습니다${st.routines.length ? '' : ' · <a href="#/routine" class="link">루틴 만들기</a>'}</div>`}
-    ${favs.length ? `<div class="chips wrap fav-start">${favs.map(r => `<button type="button" class="chip" data-action="start-routine" data-id="${r.id}" style="--rc:${r.color}">${icon('play')} ${esc(r.name)}</button>`).join('')}</div>` : ''}
-    <div class="btn-row">
-      <button type="button" class="btn ghost" data-action="start-free">${icon('plus')} 자유 운동 시작</button>
-      <a href="#/training" class="btn ghost">${icon('routine')} 다른 방식으로 시작</a>
+  const routine = st.routines.find(r => r.days?.includes(new Date().getDay()) && r.items.some(it => exById(it.exId)));
+  const previous = doneSessions(st.sessions).at(-1);
+  const complete = previous?.date === today ? previous : null;
+  const rest = active?.rest;
+  const current = active?.exercises.find(we => we.sets.some(set => !set.done));
+  const next = current?.sets.findIndex(set => !set.done) + 1;
+  const artPart = current?.part || (routine && exById(routine.items[0]?.exId)?.part) || (complete && complete.exercises[0]?.part);
+  const summary = complete && sessionSummary(complete);
+  const countdown = rest && restLeft(active);
+  const primary = active ? `<a class="btn primary big" href="#/training">${icon('play')} 운동 복귀</a>`
+    : routine ? `<button class="btn primary big" data-action="start-routine" data-id="${esc(routine.id)}">${icon('play')} 운동 시작</button>`
+      : `<button class="btn primary big" data-action="start-free">${icon('play')} 자유 운동 시작</button>`;
+  return `<section class="today-panel gym-hero">
+    <div class="hero-art" aria-hidden="true">${muscleTile(artPart || '전신')}</div>
+    <div class="hero-content">
+      <div class="hero-state">${active ? rest ? '휴식 중' : '운동 중' : complete ? '오늘 운동 완료' : '오늘의 운동'}</div>
+      <h1>${esc(active ? current?.name || active.name : routine?.name || (complete ? complete.name : '운동 시작'))}</h1>
+      <p>${active ? `<span data-clock="${rest ? 'rest' : 'elapsed'}">${clock(rest ? countdown : elapsedSec(active))}</span>${next ? ` · 다음 ${next}세트` : ''}`
+        : routine ? `${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분${artPart ? ` · ${artPart}` : ''}`
+          : complete ? `${dur(summary.durationSec)} · ${summary.sets}세트 · ${vol(summary.volume)}${records().events.some(e => e.sessionId === complete.id) ? ' · PR' : ''}` : '종목을 고르고 세트를 기록하세요.'}</p>
+      <div class="hero-actions">${primary}${!active && complete ? `<a href="#/history?id=${encodeURIComponent(complete.id)}" class="btn ghost">결과</a>` : ''}</div>
     </div>
   </section>`;
 }
 
+const ui = { rear: false, parts: [] };
+
 export function render(root, st) {
-  const recent = doneSessions(st.sessions).slice(-5).reverse();
-  const isNew = !st.sessions.length;
-  root.innerHTML = `
-  <div class="home">
+  const recent = doneSessions(st.sessions).slice(-4).reverse();
+  const counts = periodStats(st.sessions, addDays(todayKey(), -6), todayKey()).partSets;
+  const previous = recent[0];
+  root.innerHTML = `<div class="home gym-home">
     ${todayBlock(st)}
-    ${isNew ? `<section class="panel welcome">
-      <h2 class="block-title">첫 운동을 기록해 보세요</h2>
-      <p class="muted">세트를 완료할 때마다 자동 저장되고, 기록이 쌓이면 이번 주 현황·중량 변화·개인 최고 기록이 이 화면에 나타납니다.</p>
-    </section>` : `
+    <div class="gym-quick">
+      <button class="btn ghost" data-action="start-free">${icon('plus')} 자유 운동</button>
+      <a class="btn ghost" href="#/routine">${icon('routine')} 나의 루틴</a>
+      <button class="btn ghost" data-action="library">${icon('search')} 운동 도감</button>
+      ${previous ? `<button class="btn ghost" data-action="repeat" data-id="${esc(previous.id)}">${icon('play')} 최근 운동</button>` : ''}
+    </div>
     ${weekBlock(st)}
-    ${growthBlock(st)}
-    <section class="panel recent-panel">
+    <section class="panel map-panel">
+      <h2 class="block-title">MUSCLE MAP <small>최근 7일 · 완료 세트</small></h2>
+      ${musclePicker({ ...ui, counts })}
+      ${ui.parts.length ? `<div class="map-selection"><div>${ui.parts.map(p => `<a class="link" href="#/history?part=${encodeURIComponent(p)}">${p} ${counts[p] || 0}세트 ${icon('chevron')}</a>`).join(' ')}</div><button class="btn primary" data-action="target-start">종목 선택</button></div>` : ''}
+    </section>
+    ${recent.length ? `<section class="panel recent-panel">
       <h2 class="block-title">최근 운동 <a href="#/history" class="link">운동일지 ${icon('chevron')}</a></h2>
       <div class="list-plain">${recent.map(s => sessionRow(s, { href: `#/history?id=${encodeURIComponent(s.id)}` })).join('')}</div>
-    </section>`}
+    </section>` : ''}
   </div>`;
 }
 
+function go(result) {
+  if (result.ok || result.reason === 'active') location.hash = '#/training';
+  else toast('운동을 시작할 수 없습니다', 'warn');
+}
+
 export function onAction(action, el) {
-  const go = r => { if (r.ok) location.hash = '#/training'; else if (r.reason === 'active') toast('진행 중인 운동이 있습니다', 'warn'); };
+  const part = el.dataset.v;
+  if (action === 'muscle-side') { ui.rear = part === 'rear'; return true; }
+  if (action === 'muscle-part') {
+    ui.parts = ui.parts.includes(part) ? ui.parts.filter(p => p !== part) : [...ui.parts, part];
+    return true;
+  }
+  if (action === 'target-start') openLibrary({ mode: 'pick', parts: ui.parts, onPick: ids => {
+    if (getState().active) { sessionActions.addExercises('active', ids); location.hash = '#/training'; }
+    else go(workout.start({ exIds: ids }));
+  } });
+  if (action === 'library') openLibrary({ mode: 'browse' });
   if (action === 'start-free') go(workout.start({}));
   if (action === 'start-routine') go(workout.start({ routineId: el.dataset.id }));
+  if (action === 'repeat') go(workout.start({ fromSessionId: el.dataset.id }));
   return false;
 }
