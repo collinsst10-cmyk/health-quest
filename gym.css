@@ -333,3 +333,26 @@ body::before { display: none; }
 .admin-accounts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 8px; background: var(--surface-2); border-radius: 6px; overflow-wrap: anywhere; font-size: .88rem; }
 .admin-accounts li small { color: var(--accent); font-weight: 800; }
 .admin-email-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+
+/* 관리자모드 — 모바일 미리보기 (넓은 화면: 오른쪽 고정 패널 / 좁은 화면: 전체 화면) */
+.mpreview {
+  position: fixed; z-index: 70; top: var(--top-h); right: 0; bottom: 0; width: min(480px, 100vw);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px 12px;
+  background: var(--frame); border-left: 1px solid var(--line-2); box-shadow: -12px 0 30px rgba(0, 0, 0, .35);
+}
+body:not([data-mode="admin"]) .mpreview { display: none; }
+@media (min-width: 1100px) { body.has-mpreview[data-mode="admin"] .view { padding-right: 492px; width: 100%; } }
+@media (max-width: 1099px) { .mpreview { left: 0; width: auto; border-left: 0; } }
+.mpreview-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: center; }
+.mpreview-bar b { grid-column: 1 / -1; font-size: .95rem; }
+.mpreview-bar .input { min-height: 38px; font-size: .85rem; padding-block: 4px; }
+.mpreview-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.mpreview-tools [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.mpreview-stage { display: flex; justify-content: center; align-items: flex-start; overflow: hidden; min-height: 0; }
+.mpreview-phone {
+  flex: none; box-sizing: content-box; padding: 14px; border-radius: 38px; background: #000;
+  border: 1px solid #3a3536; box-shadow: 0 10px 40px rgba(0, 0, 0, .5), inset 0 0 0 2px #1d1a1b; transform-origin: top left;
+}
+.mpreview-phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 26px; background: var(--frame); }
+.mpreview-note { margin: 0; color: var(--muted); font-size: .76rem; text-align: center; }
+.mpreview-note[data-scale]:not([data-scale=""])::after { content: " · " attr(data-scale); }

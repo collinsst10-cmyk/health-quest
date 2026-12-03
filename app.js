@@ -2,6 +2,7 @@
 import { initState, getState, subscribe, workout, elapsedSec, restLeft, onSaveError } from './js/workout/state.js';
 import { activateMuscleKey } from './js/ui/muscleMap.js';
 import { admin, onAdmin, initAdmin } from './js/social/adminAuth.js';
+import { closeMobilePreview } from './js/ui/mobilePreview.js';
 import { restoreCatalog } from './js/data/catalog.js';
 import { ROUTES, currentRoute } from './js/router.js';
 import { icon, toast } from './js/ui/components.js';
@@ -17,6 +18,8 @@ const topActions = document.getElementById('top-actions');
 const activeBar = document.getElementById('active-bar');
 let route = null;
 let params = new URLSearchParams();
+// 관리자모드의 모바일 미리보기(iframe) 안에서는 회원 화면만 보여준다
+const inPreview = window.self !== window.top;
 
 function renderNav() {
   navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
@@ -27,7 +30,7 @@ function renderNav() {
   const { profile } = getState();
   topActions.innerHTML = `
     <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
-    ${admin.status === 'in' ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
+    ${admin.status === 'in' && !inPreview ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
     <a href="#/mypage" class="top-avatar ${route?.id === 'mypage' ? 'on' : ''}" aria-label="마이페이지">${profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc((profile.nickname || '나').slice(0, 1))}</a>`;
 }
 
@@ -72,6 +75,7 @@ function navigate() {
   const changed = next.route !== route;
   const go = () => {
     route = next.route;
+    if (route.id !== 'admin') closeMobilePreview();
     params = next.params;
     document.title = `${route.ko} · 용원헬스`;
     document.body.dataset.route = route.id;

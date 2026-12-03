@@ -6,6 +6,7 @@ import { exerciseArt } from '../ui/exerciseArt.js';
 import { admin, configured, initAdmin, adminSignIn, adminSignOut, adminChangePassword, saveCatalogAsAdmin, adminErrText } from '../social/adminAuth.js';
 import { promptSheet } from '../ui/sheet.js';
 import { icon } from '../ui/components.js';
+import { toggleMobilePreview, closeMobilePreview, previewOpen } from '../ui/mobilePreview.js';
 
 const ui = { selected: null, query: '', filter: '', busy: false, error: '' };
 const blank = { id: '', ko: '', en: '', part: '가슴', equip: '바벨', type: 'weight', track: 'wr', rest: 120 };
@@ -23,6 +24,7 @@ export function render(root) {
     (ui.filter !== 'missing' || !item.media?.cover) && (ui.filter !== 'inactive' || item.inactive),
   ).sort((a, b) => a.ko.localeCompare(b.ko, 'ko'));
   root.innerHTML = `<div class="page-head admin-head"><h1>운동 도감 관리</h1><div class="head-actions">
+      <button type="button" class="btn ${previewOpen() ? 'primary' : 'ghost'} sm" data-action="admin-mobile-preview" aria-pressed="${previewOpen()}">📱 모바일 미리보기</button>
       <span class="admin-who">${icon('mypage')} ${esc(admin.id)}</span>
       <button type="button" class="btn ghost sm" data-action="admin-password">비밀번호 변경</button>
       <button type="button" class="btn ghost sm" data-action="admin-logout">로그아웃</button>
@@ -86,7 +88,8 @@ function loginScreen() {
 }
 
 export function onAction(action, el) {
-  if (action === 'admin-logout') { adminSignOut(); return false; }
+  if (action === 'admin-logout') { closeMobilePreview(); adminSignOut(); return false; }
+  if (action === 'admin-mobile-preview') { toggleMobilePreview(); return true; }
   if (action === 'admin-password') {
     promptSheet('새 관리자 비밀번호 (8자 이상)', { type: 'password', maxlength: 72 }).then(async v => {
       if (v == null) return;
