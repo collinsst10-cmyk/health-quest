@@ -106,14 +106,14 @@ export function confirmSheet(title, message, { ok = '확인', danger = false } =
 }
 
 /** 한 줄 입력 대화상자 */
-export function promptSheet(title, { value = '', placeholder = '', ok = '저장', multiline = false, maxlength = 200 } = {}) {
+export function promptSheet(title, { value = '', placeholder = '', ok = '저장', multiline = false, maxlength = 200, type = 'text' } = {}) {
   return new Promise(resolve => {
     let done = false;
     openSheet({
       title,
       render: () => `<form class="prompt-form">${multiline
         ? `<textarea id="prompt-v" class="input" rows="4" maxlength="${maxlength}" placeholder="${esc(placeholder)}" autofocus>${esc(value)}</textarea>`
-        : `<input id="prompt-v" class="input" maxlength="${maxlength}" placeholder="${esc(placeholder)}" value="${esc(value)}" autofocus>`}
+        : `<input id="prompt-v" class="input" type="${type === 'password' ? 'password' : 'text'}" ${type === 'password' ? 'autocomplete="new-password"' : ''} maxlength="${maxlength}" placeholder="${esc(placeholder)}" value="${esc(value)}" autofocus>`}
         <div class="btn-row"><button type="button" class="btn ghost" data-sheet-close>취소</button><button class="btn primary">${esc(ok)}</button></div></form>`,
       onAction: (a, el, root) => {
         if (a !== 'submit') return false;

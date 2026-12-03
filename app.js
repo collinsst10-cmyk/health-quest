@@ -1,6 +1,7 @@
 // 용원헬스(YONGWON GYM) — 앱 진입점: 상태 초기화, 라우팅, 전역 이벤트 위임, 운동·휴식 타이머
 import { initState, getState, subscribe, workout, elapsedSec, restLeft, onSaveError } from './js/workout/state.js';
 import { activateMuscleKey } from './js/ui/muscleMap.js';
+import { admin, onAdmin, initAdmin } from './js/social/adminAuth.js';
 import { restoreCatalog } from './js/data/catalog.js';
 import { ROUTES, currentRoute } from './js/router.js';
 import { icon, toast } from './js/ui/components.js';
@@ -26,7 +27,7 @@ function renderNav() {
   const { profile } = getState();
   topActions.innerHTML = `
     <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
-    ${social.admin ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
+    ${admin.status === 'in' ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
     <a href="#/mypage" class="top-avatar ${route?.id === 'mypage' ? 'on' : ''}" aria-label="마이페이지">${profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc((profile.nickname || '나').slice(0, 1))}</a>`;
 }
 
@@ -60,7 +61,7 @@ function renderView({ animate = false } = {}) {
     void viewEl.offsetWidth;
     viewEl.classList.add('enter');
   }
-  document.body.dataset.mode = route.id === 'admin' && social.admin ? 'admin' : 'gym';
+  document.body.dataset.mode = route.id === 'admin' ? 'admin' : 'gym';
   document.body.classList.toggle('is-training', route.id === 'training' && !!state.active);
   renderNav();
   renderActiveBar();
@@ -228,6 +229,7 @@ subscribe(ev => {
   if (ev.external && !sheetOpen()) toast('다른 창에서 바뀐 기록을 반영했습니다');
   renderView();
 });
+onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
 onSocial(() => { if (route) renderView(); });
 window.addEventListener('hashchange', navigate);
 if (!location.hash) history.replaceState(null, '', '#/home');
@@ -237,6 +239,8 @@ if (navigator.serviceWorker) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./gym-worker.js').catch(() => {}));
 }
 initSocial();
+// 관리자 세션이 저장돼 있으면 복원해 상단에 ADMIN MODE 버튼을 보인다 (관리자 화면에서는 화면이 직접 복원)
+try { if (localStorage.getItem('yongwon-gym-admin-auth')) initAdmin(); } catch { /* storage can be disabled */ }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); void syncWakeLock(); });
 void syncWakeLock();
 

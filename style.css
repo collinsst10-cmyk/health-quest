@@ -1,7 +1,7 @@
 /* =========================================================
    용원헬스 YONGWON GYM · 운동 기록 디자인 시스템 — MONO BENTO
-   어두운 무대(프레임) 위의 흰 둥근 카드, 검은 칩, 오렌지 포인트
-   카드 안: Text #141416 · Card #FFFFFF · Soft #F2F2F4 / 무대: #0B0B0D · Accent #FF6B2C
+   어두운 무대(프레임) 위의 흰 둥근 카드, 검은 칩, 네온 레드 포인트
+   카드 안: Text #141416 · Card #FFFFFF · Soft #F2F2F4 / 무대: #0B0B0D · Accent #E51B23
    색 토큰은 '카드 안(--c-*)'과 '무대(--s-*)' 두 벌이며, 요소가 놓인 곳에 따라 자동으로 바뀐다.
    ========================================================= */
 :root {
@@ -20,9 +20,9 @@
 
   --mint: #E7E8EB;
   --ivory: #F4F4F5;
-  --accent: #FF6B2C;
-  --accent-ink: #F25A1D;
-  --accent-soft: rgba(255, 107, 44, .14);
+  --accent: #E51B23;
+  --accent-ink: #FF3B42;
+  --accent-soft: rgba(229, 27, 35, .16);
   --red: #E5484D;
   --red-soft: rgba(229, 72, 77, .1);
   --gold: #F5A524;
@@ -35,8 +35,8 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, .22);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, .45);
   --bg:
-    radial-gradient(ellipse 90% 60% at 50% -10%, #2B2836 0%, transparent 60%),
-    radial-gradient(ellipse 70% 40% at 50% 110%, #1E1C24 0%, transparent 70%),
+    radial-gradient(ellipse 90% 60% at 50% -10%, #3a0a0d 0%, transparent 60%),
+    radial-gradient(ellipse 70% 40% at 50% 110%, #1c0708 0%, transparent 70%),
     #0B0B0D;
 
   --radius: 28px;

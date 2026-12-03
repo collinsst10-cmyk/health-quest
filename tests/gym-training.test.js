@@ -6,6 +6,7 @@ import { sessionSummary } from '../js/workout/calc.js';
 import { catalogExercise, replaceCatalog } from '../js/data/catalog.js';
 import { ROUTES } from '../js/router.js';
 import { social } from '../js/social/social.js';
+import { admin, adminEmail, adminId, ADMIN_DOMAIN } from '../js/social/adminAuth.js';
 
 function storage() {
   const values = new Map();
@@ -107,11 +108,15 @@ test('catalog overrides share stable IDs and admin form uses a server-derived pe
   try {
     assert.ok(!allExercises().some(ex => ex.id === original.id));
     assert.equal(exById(original.id).ko, original.ko);
+    admin.status = 'out';
+    social.admin = true; // 회원 계정의 권한으로는 관리자 화면이 열리지 않는다 (관리자 전용 로그인 필요)
     assert.doesNotMatch(page('admin'), /admin-form/);
-    social.admin = true;
+    assert.match(page('admin'), /data-form="admin-login"/);
+    admin.status = 'in';
     assert.match(page('admin'), /admin-form/);
   } finally {
     social.admin = false;
+    admin.status = 'out';
     replaceCatalog([], false);
   }
 });
@@ -142,4 +147,12 @@ test('TRAIN focus card shows the current set with big inputs and moves on after 
   assert.match(html, /rest-dock on full/, 'rest opens as the large timer');
   assert.ok(getState().active.exercises[0].sets[0].done && getState().active.exercises[0].sets[0].kg === 60, 'completed set keeps its own values');
   workout.discard();
+});
+
+test('admin sign-in IDs map to a reserved non-deliverable domain, emails pass through', () => {
+  assert.equal(adminEmail(' Boss '), `boss@${ADMIN_DOMAIN}`);
+  assert.equal(adminEmail('me@example.com'), 'me@example.com');
+  assert.equal(adminEmail(''), '');
+  assert.equal(adminId(`boss@${ADMIN_DOMAIN}`), 'boss');
+  assert.ok(ADMIN_DOMAIN.endsWith('.invalid'));
 });

@@ -1,5 +1,5 @@
 const prefix = 'yongwon-gym-shell-';
-const version = prefix + '2';
+const version = prefix + '3';
 const assets = [
   './', './index.html', './app.js', './style.css', './gym.css', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
@@ -37,6 +37,7 @@ const assets = [
   './js/data/entryTypes.js',
   './js/game/rules.js',
   './js/game/definitions.js',
+  './js/social/adminAuth.js',
 ];
 
 self.addEventListener('install', event => {
