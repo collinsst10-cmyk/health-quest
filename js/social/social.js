@@ -1,0 +1,320 @@
+// 커뮤니티 서버(Supabase) 연동 — 로그인, 친구, 피드, 공동 목표, 체크인 동기화.
+// 운동 기록 원본은 계속 이 기기(localStorage)에 있고, 서버에는 공유한 요약과 운동한 날짜만 올라간다.
+// 모든 접근 권한은 서버의 RLS 정책(supabase/schema.sql)이 검증하며, 여기의 확인은 화면 표시용일 뿐이다.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { getState, subscribe, updateProfile, records, routines as R } from '../workout/state.js';
+import { addDays, todayKey } from '../utils/date.js';
+import { checkinsFrom, diffCheckins, postFromSession, postStats, statsChanged } from './payload.js';
+
+const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const TOMB_KEY = 'zt.social.tomb.v1';      // 이 기기에서 삭제한 세션 id (서버 정리 대기)
+const INVITE_KEY = 'zt.social.invite.v1';  // 로그인 전에 받은 초대 코드
+const SYNC_DAYS = 180;
+
+export const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+/** status: off(미설정) · loading · error(연결 실패) · out(로그아웃) · in(로그인) */
+export const social = { status: configured ? 'loading' : 'off', user: null, me: null, error: '', incoming: 0, posted: new Set(), recovery: false, syncing: false };
+
+let sb = null;
+const listeners = new Set();
+export const onSocial = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+export const notify = () => listeners.forEach(fn => fn());
+
+const uid = () => social.user?.id;
+const redirectUrl = () => `${location.origin}${location.pathname}`;
+
+// ---------- 오류 메시지 ----------
+export function errText(e) {
+  const m = String(e?.message || e || '');
+  if (/Invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 맞지 않습니다';
+  if (/Email not confirmed/i.test(m)) return '이메일 인증을 먼저 완료하세요. 받은 메일의 링크를 눌러 주세요';
+  if (/already registered|already been registered/i.test(m)) return '이미 가입된 이메일입니다';
+  if (/Password should be|weak password/i.test(m)) return '비밀번호는 6자 이상이어야 합니다';
+  if (/rate limit|too many|over_email_send_rate_limit|For security purposes/i.test(m)) return '요청이 너무 잦습니다. 잠시 후 다시 시도하세요';
+  if (/invalid invite/i.test(m)) return '유효하지 않은 초대 링크입니다';
+  if (/duplicate key|23505/i.test(m)) return '이미 요청했거나 친구입니다';
+  if (/row-level security|permission denied|42501/i.test(m)) return '권한이 없는 요청입니다';
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return '서버에 연결할 수 없습니다. 네트워크를 확인하세요';
+  if (/Unable to validate email|invalid format/i.test(m)) return '이메일 형식이 올바르지 않습니다';
+  return m || '알 수 없는 오류가 발생했습니다';
+}
+const must = ({ data, error }) => { if (error) throw error; return data; };
+
+// ---------- 시작 ----------
+export async function initSocial() {
+  watchSessions();
+  if (!configured) return;
+  try {
+    const { createClient } = await import(CDN);
+    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
+    // 콜백 안에서 다른 Supabase 호출을 기다리면 교착될 수 있어 다음 틱으로 넘긴다
+    sb.auth.onAuthStateChange((event, session) => setTimeout(() => onAuth(event, session), 0));
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw error;
+    cleanAuthUrl();
+    await onAuth('INITIAL', data.session);
+  } catch (e) {
+    social.status = 'error';
+    social.error = errText(e);
+    cleanAuthUrl();
+    notify();
+  }
+}
+
+// 이메일 인증 링크로 돌아왔을 때 주소의 ?code= 를 지운다 (해시 라우팅은 그대로)
+function cleanAuthUrl() {
+  const u = new URL(location.href);
+  let dirty = false;
+  ['code', 'error', 'error_code', 'error_description'].forEach(k => { if (u.searchParams.has(k)) { u.searchParams.delete(k); dirty = true; } });
+  if (dirty) history.replaceState(null, '', `${u.pathname}${u.search}${u.hash}`);
+}
+
+let lastUid = null;
+async function onAuth(event, session) {
+  if (event === 'PASSWORD_RECOVERY') social.recovery = true;
+  const user = session?.user || null;
+  social.user = user;
+  social.status = user ? 'in' : 'out';
+  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; notify(); return; }
+  if (lastUid === user.id && event !== 'USER_UPDATED') { notify(); return; }
+  lastUid = user.id;
+  notify();
+  try {
+    await loadMe();
+    await pushProfile(true);
+    await acceptPendingInvite();
+    await refreshIncoming();
+    await syncAll();
+  } catch (e) { console.warn('[social]', e); }
+  notify();
+}
+
+// ---------- 인증 ----------
+export async function signUp(email, password, nickname) {
+  const data = must(await sb.auth.signUp({ email, password, options: { data: { nickname: (nickname || '').trim().slice(0, 20) }, emailRedirectTo: redirectUrl() } }));
+  return { needsConfirm: !data.session };
+}
+export async function signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); }
+export async function signOut() { must(await sb.auth.signOut()); }
+export async function resetPassword(email) { must(await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() })); }
+export async function updatePassword(password) { must(await sb.auth.updateUser({ password })); social.recovery = false; notify(); }
+
+// ---------- 프로필 ----------
+async function loadMe() {
+  social.me = must(await sb.from('profiles').select('id,nickname,avatar,share_workouts,share_body').eq('id', uid()).single());
+}
+
+/** 이 기기의 닉네임·사진·공개 범위를 서버 프로필에 반영. 첫 로그인 때 이 기기 닉네임이 기본값이면 서버 닉네임을 가져온다. */
+export async function pushProfile(first = false) {
+  if (social.status !== 'in' || !social.me) return;
+  const { profile, settings } = getState();
+  const isDefault = !profile.nickname || profile.nickname === '나';
+  if (first && isDefault && social.me.nickname) { updateProfile({ nickname: social.me.nickname }); }
+  const patch = {
+    nickname: (isDefault ? social.me.nickname : profile.nickname).slice(0, 20) || '운동러',
+    avatar: profile.photo && profile.photo.length <= 60000 ? profile.photo : null,
+    share_workouts: settings.shareWorkouts,
+    share_body: settings.shareBody,
+  };
+  const changed = Object.keys(patch).some(k => social.me[k] !== patch[k]);
+  if (!changed) return;
+  social.me = must(await sb.from('profiles').update(patch).eq('id', uid()).select('id,nickname,avatar,share_workouts,share_body').single());
+}
+
+// ---------- 기록 동기화 (체크인 날짜 + 이미 공유한 게시물 통계) ----------
+const readTomb = () => { try { return JSON.parse(localStorage.getItem(TOMB_KEY)) || []; } catch { return []; } };
+const writeTomb = ids => { try { localStorage.setItem(TOMB_KEY, JSON.stringify(ids.slice(-500))); } catch { /* 저장 공간 부족 */ } };
+
+let prevSessions = null;
+let syncTimer = 0;
+function watchSessions() {
+  prevSessions = getState().sessions;
+  subscribe(ev => {
+    const cur = getState().sessions;
+    if (cur !== prevSessions) {
+      // 이 기기에서 지운 세션만 서버에서도 지운다 (다른 기기에서 올린 기록은 건드리지 않음)
+      const now = new Set(cur.map(s => s.id));
+      const removed = prevSessions.filter(s => s.status === 'done' && !now.has(s.id)).map(s => s.id);
+      if (removed.length && configured) writeTomb([...new Set([...readTomb(), ...removed])]);
+      prevSessions = cur;
+      scheduleSync();
+    }
+    if (ev.changed === 'profile' || ev.changed === 'settings') { clearTimeout(profileTimer); profileTimer = setTimeout(() => pushProfile().catch(e => console.warn('[social]', e)), 800); }
+  });
+}
+let profileTimer = 0;
+function scheduleSync() {
+  if (social.status !== 'in') return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncAll().catch(e => console.warn('[social]', e)), 1500);
+}
+
+export async function syncAll() {
+  if (social.status !== 'in' || social.syncing) return;
+  social.syncing = true;
+  try {
+    const me = uid();
+    const tomb = readTomb();
+    const { sessions } = getState();
+    const local = new Map(sessions.filter(s => s.status === 'done').map(s => [s.id, s]));
+    // 체크인
+    const since = addDays(todayKey(), -SYNC_DAYS);
+    const remote = must(await sb.from('workout_checkins').select('session_id,workout_date').eq('user_id', me).gte('workout_date', since));
+    const { add, remove } = diffCheckins(checkinsFrom(sessions, since), remote.filter(r => local.has(r.session_id) || tomb.includes(r.session_id)));
+    const del = [...new Set([...remove, ...tomb])];
+    if (del.length) must(await sb.from('workout_checkins').delete().eq('user_id', me).in('session_id', del));
+    if (add.length) must(await sb.from('workout_checkins').insert(add.map(x => ({ ...x, user_id: me }))));
+    // 게시물
+    const mine = must(await sb.from('workout_posts').select('id,session_id,title,workout_date,duration_sec,exercise_count,set_count,volume_kg,cardio_km,parts,exercises,prs').eq('user_id', me));
+    const ev = records().events;
+    const gone = mine.filter(p => tomb.includes(p.session_id)).map(p => p.id);
+    if (gone.length) must(await sb.from('workout_posts').delete().in('id', gone));
+    for (const p of mine) {
+      const s = local.get(p.session_id);
+      if (!s) continue;
+      const stats = postStats(s, ev);
+      if (statsChanged(p, stats)) must(await sb.from('workout_posts').update(stats).eq('id', p.id));
+    }
+    social.posted = new Set(mine.filter(p => !gone.includes(p.id)).map(p => p.session_id));
+    if (tomb.length) writeTomb(readTomb().filter(id => !tomb.includes(id)));
+  } finally {
+    social.syncing = false;
+  }
+  notify();
+}
+
+// ---------- 피드 ----------
+const POST_SEL = 'id,user_id,session_id,title,workout_date,duration_sec,exercise_count,set_count,volume_kg,cardio_km,parts,exercises,prs,routine_code,note,photo,visibility,created_at,'
+  + 'author:profiles(id,nickname,avatar),post_likes(user_id),post_comments(id,user_id,body,created_at,author:profiles(id,nickname,avatar))';
+export const PAGE = 15;
+
+/** scope: friends(친구+나) · public(전체 공개) · user(특정 사용자) */
+export async function loadFeed({ scope = 'friends', userId = null, friendIds = [], offset = 0 } = {}) {
+  let q = sb.from('workout_posts').select(POST_SEL).order('created_at', { ascending: false }).range(offset, offset + PAGE - 1);
+  if (scope === 'friends') q = q.in('user_id', [uid(), ...friendIds]);
+  if (scope === 'public') q = q.eq('visibility', 'public');
+  if (scope === 'user') q = q.eq('user_id', userId);
+  const rows = must(await q);
+  rows.forEach(p => p.post_comments?.sort((a, b) => a.created_at.localeCompare(b.created_at)));
+  return rows;
+}
+
+export function routineCodeFor(session) {
+  if (session.routineId && getState().routines.some(r => r.id === session.routineId)) return R.toCode(session.routineId);
+  return R.codeFromSession(session);
+}
+
+export async function sharePost(session, opts) {
+  const row = { ...postFromSession(session, { prEvents: records().events, ...opts }), user_id: uid() };
+  const data = must(await sb.from('workout_posts').upsert(row, { onConflict: 'user_id,session_id' }).select('id').single());
+  social.posted.add(session.id);
+  notify();
+  return data.id;
+}
+export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }
+export async function deletePost(id, sessionId) {
+  must(await sb.from('workout_posts').delete().eq('id', id).eq('user_id', uid()));
+  if (sessionId) social.posted.delete(sessionId);
+}
+export async function setLike(postId, on) {
+  if (on) must(await sb.from('post_likes').insert({ post_id: postId, user_id: uid() }));
+  else must(await sb.from('post_likes').delete().eq('post_id', postId).eq('user_id', uid()));
+}
+export async function addComment(postId, body) {
+  return must(await sb.from('post_comments').insert({ post_id: postId, user_id: uid(), body: body.trim().slice(0, 300) }).select('id,user_id,body,created_at,author:profiles(id,nickname,avatar)').single());
+}
+export async function deleteComment(id) { must(await sb.from('post_comments').delete().eq('id', id)); }
+
+// ---------- 친구 ----------
+const PROFILE_SEL = 'id,nickname,avatar,share_workouts';
+
+/** 내 친구 관계 전체 + 상대 프로필 */
+export async function loadFriendships() {
+  const me = uid();
+  const rows = must(await sb.from('friendships').select('id,requester,addressee,status,created_at').order('created_at', { ascending: false }));
+  const ids = [...new Set(rows.map(r => (r.requester === me ? r.addressee : r.requester)))];
+  const profiles = ids.length ? must(await sb.from('profiles').select(PROFILE_SEL).in('id', ids)) : [];
+  const byId = new Map(profiles.map(p => [p.id, p]));
+  const list = rows.map(r => {
+    const other = r.requester === me ? r.addressee : r.requester;
+    return { id: r.id, status: r.status, incoming: r.addressee === me && r.status === 'pending', outgoing: r.requester === me && r.status === 'pending', user: byId.get(other) || { id: other, nickname: '(알 수 없음)' } };
+  });
+  social.incoming = list.filter(x => x.incoming).length;
+  return list;
+}
+async function refreshIncoming() {
+  const { count } = await sb.from('friendships').select('id', { count: 'exact', head: true }).eq('addressee', uid()).eq('status', 'pending');
+  social.incoming = count || 0;
+}
+
+export async function searchUsers(q) {
+  const term = q.trim().replace(/[%_\\,()*]/g, '');
+  if (!term) return [];
+  return must(await sb.from('profiles').select(PROFILE_SEL).ilike('nickname', `%${term}%`).neq('id', uid()).order('nickname').limit(20));
+}
+export async function getProfile(id) { return must(await sb.from('profiles').select(PROFILE_SEL).eq('id', id).maybeSingle()); }
+
+export async function requestFriend(userId) {
+  must(await sb.from('friendships').insert({ requester: uid(), addressee: userId }));
+}
+export async function acceptFriend(id) { must(await sb.from('friendships').update({ status: 'accepted' }).eq('id', id)); social.incoming = Math.max(0, social.incoming - 1); }
+export async function removeFriendship(id) { must(await sb.from('friendships').delete().eq('id', id)); }
+
+export async function myInviteCode() {
+  const row = must(await sb.from('invites').select('code').eq('user_id', uid()).maybeSingle());
+  if (row) return row.code;
+  return must(await sb.from('invites').insert({ user_id: uid() }).select('code').single()).code;
+}
+export async function regenInviteCode() {
+  must(await sb.from('invites').delete().eq('user_id', uid()));
+  return must(await sb.from('invites').insert({ user_id: uid() }).select('code').single()).code;
+}
+export const inviteUrl = code => `${redirectUrl()}#/community?invite=${encodeURIComponent(code)}`;
+
+/** 초대 링크로 들어왔을 때: 로그인 상태면 바로 수락, 아니면 로그인 후 수락하도록 보관 */
+export async function handleInvite(code) {
+  if (!code) return null;
+  if (social.status !== 'in') { try { localStorage.setItem(INVITE_KEY, code); } catch { /* 무시 */ } return 'saved'; }
+  const inviter = must(await sb.rpc('accept_invite', { code }));
+  return inviter === uid() ? 'self' : inviter;
+}
+let inviteResult = null;
+export const takeInviteResult = () => { const r = inviteResult; inviteResult = null; return r; };
+async function acceptPendingInvite() {
+  const code = localStorage.getItem(INVITE_KEY);
+  if (!code) return;
+  localStorage.removeItem(INVITE_KEY);
+  try { inviteResult = await handleInvite(code); } catch (e) { inviteResult = { error: errText(e) }; }
+}
+export const pendingInvite = () => localStorage.getItem(INVITE_KEY);
+
+/** 사용자들의 운동한 날짜 (서버가 공개 범위·친구 관계·공동 목표 참여 여부로 걸러서 돌려준다) */
+export async function loadCheckins(userIds, since) {
+  if (!userIds.length) return [];
+  return must(await sb.from('workout_checkins').select('user_id,workout_date').in('user_id', userIds).gte('workout_date', since));
+}
+
+// ---------- 공동 목표 ----------
+export async function loadGoals() {
+  const goals = must(await sb.from('group_goals').select('id,owner,title,weekly_target,created_at,goal_members(user_id)').order('created_at', { ascending: false }));
+  const ids = [...new Set(goals.flatMap(g => g.goal_members.map(m => m.user_id)))];
+  const profiles = ids.length ? must(await sb.from('profiles').select(PROFILE_SEL).in('id', ids)) : [];
+  return { goals, profiles: new Map(profiles.map(p => [p.id, p])) };
+}
+export async function createGoal(title, weeklyTarget, memberIds) {
+  const g = must(await sb.from('group_goals').insert({ owner: uid(), title: title.trim().slice(0, 30), weekly_target: weeklyTarget }).select('id').single());
+  if (memberIds.length) must(await sb.from('goal_members').insert(memberIds.map(user_id => ({ goal_id: g.id, user_id }))));
+  return g.id;
+}
+export async function addGoalMembers(goalId, ids) { if (ids.length) must(await sb.from('goal_members').insert(ids.map(user_id => ({ goal_id: goalId, user_id })))); }
+export async function leaveGoal(goalId, userId = uid()) { must(await sb.from('goal_members').delete().eq('goal_id', goalId).eq('user_id', userId)); }
+export async function deleteGoal(goalId) { must(await sb.from('group_goals').delete().eq('id', goalId).eq('owner', uid())); }
+
+// ---------- 내 공유 데이터 삭제 ----------
+export async function wipeMyServerData() {
+  const me = uid();
+  for (const t of ['post_comments', 'post_likes', 'workout_posts', 'workout_checkins']) must(await sb.from(t).delete().eq('user_id', me));
+  social.posted = new Set();
+  notify();
+}

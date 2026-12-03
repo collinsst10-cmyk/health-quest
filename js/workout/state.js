@@ -319,6 +319,23 @@ export function toggleRestDay(date) {
 // ---------- 루틴 ----------
 export const ROUTINE_COLORS = ['#329F87', '#E7AE91', '#5B9BD5', '#9C89D9', '#E3A12F', '#D9707A'];
 
+// ---------- 루틴 코드 ----------
+function itemsFromSession(session) {
+  return session.exercises.map(we => {
+    const work = we.sets.filter(x => x.kind !== 'W');
+    const top = work[work.length - 1] || we.sets[we.sets.length - 1] || {};
+    const reps = we.track === 'cardio' ? (top.sec ? Math.round(top.sec / 60) : null) : we.track === 'hold' || we.track === 'stretch' ? (top.sec ?? null) : (top.reps ?? null);
+    return { id: uid(), exId: we.exId, sets: we.sets.length, kg: we.track === 'wr' || we.track === 'bw' ? (top.kg ?? null) : null, reps, rest: we.rest };
+  });
+}
+function encodeRoutine(r) {
+  const payload = { n: r.name, c: r.color, i: r.items.map(it => {
+    const ex = exById(it.exId);
+    return [it.exId, it.sets, it.kg, it.reps, it.rest, ex?.custom ? { ko: ex.ko, type: ex.type, part: ex.part, track: ex.track } : 0];
+  }) };
+  return `ZTR1.${btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}`;
+}
+
 export const routines = {
   blank: () => ({ id: uid(), name: '', color: ROUTINE_COLORS[0], fav: false, days: [], items: [], createdAt: Date.now(), updatedAt: Date.now() }),
   item: (exId, patch = {}) => {
@@ -344,23 +361,17 @@ export const routines = {
   fromSession(session, name) {
     const r = routines.blank();
     r.name = name || session.name;
-    r.items = session.exercises.map(we => {
-      const work = we.sets.filter(x => x.kind !== 'W');
-      const top = work[work.length - 1] || we.sets[we.sets.length - 1] || {};
-      const reps = we.track === 'cardio' ? (top.sec ? Math.round(top.sec / 60) : null) : we.track === 'hold' || we.track === 'stretch' ? (top.sec ?? null) : (top.reps ?? null);
-      return { id: uid(), exId: we.exId, sets: we.sets.length, kg: we.track === 'wr' || we.track === 'bw' ? (top.kg ?? null) : null, reps, rest: we.rest };
-    });
+    r.items = itemsFromSession(session);
     return routines.save(r);
+  },
+  /** 저장하지 않고 운동 기록을 루틴 공유 코드로 (피드에서 친구가 가져갈 수 있도록) */
+  codeFromSession(session) {
+    return encodeRoutine({ name: session.name, color: ROUTINE_COLORS[0], items: itemsFromSession(session) });
   },
   /** 공유 코드: 다른 사람이 가져갈 수 있도록 루틴을 문자열로 */
   toCode(id) {
     const r = S.routines.find(x => x.id === id);
-    if (!r) return '';
-    const payload = { n: r.name, c: r.color, i: r.items.map(it => {
-      const ex = exById(it.exId);
-      return [it.exId, it.sets, it.kg, it.reps, it.rest, ex?.custom ? { ko: ex.ko, type: ex.type, part: ex.part, track: ex.track } : 0];
-    }) };
-    return `ZTR1.${btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}`;
+    return r ? encodeRoutine(r) : '';
   },
   fromCode(code) {
     const m = String(code).trim().match(/ZTR1\.([A-Za-z0-9+/=]+)/);
@@ -411,12 +422,12 @@ export function updateProfile(patch) { commit('profile', { ...S.profile, ...patc
 // ---------- 데이터 관리 ----------
 export function exportAll() {
   const { sessions: ss, routines: rs, custom, favs, body: b, restDays, settings, profile } = S;
-  return JSON.stringify({ app: 'z-training', version: 2, exportedAt: new Date().toISOString(), sessions: ss, routines: rs, custom, favs, body: b, restDays, settings, profile, legacyEntries: store.loadLegacy() }, null, 2);
+  return JSON.stringify({ app: 'yongwon-gym', version: 2, exportedAt: new Date().toISOString(), sessions: ss, routines: rs, custom, favs, body: b, restDays, settings, profile, legacyEntries: store.loadLegacy() }, null, 2);
 }
 
 export function importAll(json) {
   const d = typeof json === 'string' ? JSON.parse(json) : json;
-  if (!d || d.app !== 'z-training' || !Array.isArray(d.sessions)) throw new Error('invalid');
+  if (!d || !['yongwon-gym', 'z-training'].includes(d.app) || !Array.isArray(d.sessions)) throw new Error('invalid');
   const merge = (cur, inc) => [...cur, ...(Array.isArray(inc) ? inc : []).filter(x => x && x.id && !cur.some(y => y.id === x.id))];
   const validSession = x => x && x.id && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && Array.isArray(x.exercises) && x.status === 'done';
   const before = S.sessions.length;

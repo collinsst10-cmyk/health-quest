@@ -10,7 +10,7 @@ import { byDate, doneSessions, sessionSummary } from '../workout/calc.js';
 import { addDays, weekStart, todayKey, dateKey, parseKey, DOW, pad } from '../utils/date.js';
 import { TYPE_COLORS, dur } from '../ui/format.js';
 import { TYPES } from '../data/exerciseDb.js';
-import { shareText } from '../ui/share.js';
+import { openShare } from './shareSheet.js';
 
 const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '' };
 
@@ -184,7 +184,7 @@ export function onAction(action, el, root, st) {
       if (r.ok) location.hash = '#/training'; else toast('진행 중인 운동이 있습니다', 'warn');
       return false;
     }
-    case 'share': shareText(shareSummary(st.sessions.find(x => x.id === id))); return false;
+    case 'share': openShare(st.sessions.find(x => x.id === id), shareSummary); return false;
     case 'delete': {
       const s = st.sessions.find(x => x.id === id);
       confirmSheet('기록 삭제', `${s.date} 「${s.name}」 기록을 삭제할까요? 통계와 개인 최고 기록이 다시 계산됩니다.`, { ok: '삭제', danger: true }).then(ok => {

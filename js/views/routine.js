@@ -123,7 +123,7 @@ async function menu(id, st, root) {
   else if (v === 'edit') { ui.edit = structuredClone(r); ui.isNew = false; render(root, getState()); }
   else if (v === 'fav') R.toggleFav(id);
   else if (v === 'dup') { const c = R.duplicate(id); toast(`「${c.name}」 생성`); }
-  else if (v === 'share') shareText(`Z-TRAINING 루틴 「${r.name}」\n앱의 루틴 > 코드로 가져오기에 붙여 넣으세요.\n${R.toCode(id)}`, r.name);
+  else if (v === 'share') shareText(`용원헬스 루틴 「${r.name}」\n앱의 루틴 > 코드로 가져오기에 붙여 넣으세요.\n${R.toCode(id)}`, r.name);
   else if (v === 'del' && await confirmSheet('루틴 삭제', `「${r.name}」을 삭제할까요? 지난 운동 기록은 유지됩니다.`, { ok: '삭제', danger: true })) R.remove(id);
 }
 

@@ -1,7 +1,7 @@
 import { toast } from './components.js';
 
 /** 공유 시트가 있으면 사용하고, 없으면 클립보드에 복사한다 */
-export async function shareText(text, title = 'Z-TRAINING') {
+export async function shareText(text, title = '용원헬스') {
   try {
     if (navigator.share) { await navigator.share({ title, text }); return true; }
   } catch (e) {

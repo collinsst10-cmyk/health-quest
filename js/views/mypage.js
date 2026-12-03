@@ -6,6 +6,7 @@ import { updateProfile, updateSettings, exportAll, exportCsv, importAll, resetAl
 import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
 import { todayKey } from '../utils/date.js';
+import { social } from '../social/social.js';
 
 const CAREERS = ['', '6개월 미만', '6개월~1년', '1~3년', '3년 이상'];
 const PREFS = ['웨이트', '맨몸', '유산소', '스트레칭'];
@@ -53,7 +54,8 @@ export function render(root, st) {
       <h2 class="block-title">${icon('lock')} 개인정보 공개 범위</h2>
       <div class="set-line"><span>운동 기록</span><select class="input sm" data-change="setting" data-k="shareWorkouts">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareWorkouts === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="set-line"><span>신체 정보</span><select class="input sm" data-change="setting" data-k="shareBody">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareBody === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <p class="muted sm">계정 서버 연동 전까지 모든 기록은 이 기기에만 저장되며 외부에 공개되지 않습니다.</p>
+      <p class="muted sm">${social.status === 'in' ? '운동 기록 공개 범위는 피드에 올릴 때의 기본값이며, 친구가 내 운동한 날짜를 볼 수 있는지도 정합니다(비공개면 친구도 볼 수 없음. 단, 함께 참여한 공동 목표 안에서는 날짜가 집계됩니다). 신체 정보는 서버로 전송하지 않으므로 이 기기 밖에서는 보이지 않습니다.' : '운동 기록은 이 기기에 저장됩니다. 커뮤니티에 로그인해 직접 공유한 요약과 운동한 날짜만 서버에 올라가며, 신체 정보는 전송하지 않습니다.'}</p>
+      <div class="set-line"><span>커뮤니티 계정</span>${social.status === 'in' ? `<a href="#/community" class="link">${esc(social.me?.nickname || '로그인됨')} ${icon('chevron')}</a>` : social.status === 'off' ? '<span class="muted sm">서버 미연결</span>' : `<a href="#/community" class="link">로그인 ${icon('chevron')}</a>`}</div>
 
       <h2 class="block-title">테마</h2>
       <div class="set-line"><span>화면 모드</span>${seg('theme', s.theme, [['light', '라이트'], ['dark', '다크'], ['system', '시스템']])}</div>
@@ -113,8 +115,8 @@ export function onAction(action, el, root, st) {
     }
     case 'goal': updateSettings({ weeklyGoal: Math.min(7, Math.max(1, s.weeklyGoal + +el.dataset.v)) }); return false;
     case 'set': updateSettings({ [el.dataset.k]: el.dataset.v }); return false;
-    case 'csv': download(`z-training-${todayKey()}.csv`, exportCsv(), 'text/csv'); return false;
-    case 'backup': download(`z-training-backup-${todayKey()}.json`, exportAll(), 'application/json'); return false;
+    case 'csv': download(`yongwon-gym-${todayKey()}.csv`, exportCsv(), 'text/csv'); return false;
+    case 'backup': download(`yongwon-gym-backup-${todayKey()}.json`, exportAll(), 'application/json'); return false;
     case 'reset':
       confirmSheet('운동 데이터 전체 삭제', '운동 기록, 루틴, 신체 기록, 설정이 모두 삭제됩니다. 되돌릴 수 없으니 먼저 백업하세요.', { ok: '전체 삭제', danger: true }).then(ok => {
         if (ok) { resetAll(); toast('운동 데이터를 삭제했습니다'); }
@@ -145,7 +147,7 @@ export async function onChange(kind, el) {
       const n = importAll(await el.files[0].text());
       toast(`복구 완료 · 새 운동 기록 ${n}건`);
     } catch {
-      toast('올바른 Z-TRAINING 백업 파일이 아닙니다', 'warn');
+      toast('올바른 용원헬스 백업 파일이 아닙니다', 'warn');
     }
     el.value = '';
   }
