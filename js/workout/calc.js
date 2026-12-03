@@ -1,0 +1,213 @@
+// 운동 기록 계산 — 저장된 세션(WorkoutSession)만으로 모든 통계·PR을 계산하는 순수 함수 모음.
+// 통계와 PR은 저장하지 않고 항상 다시 계산하므로, 기록을 수정·삭제하면 자동으로 재계산된다.
+
+import { addDays, weekStart, dateKey, parseKey } from '../utils/date.js';
+
+export const sum = (arr, f = x => x) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+const num = v => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
+
+/** Epley 추정 1RM (12회 초과는 정확도가 떨어져 12회로 제한) */
+export const e1rm = (kg, reps) => (kg > 0 && reps > 0 ? kg * (1 + Math.min(reps, 12) / 30) : 0);
+
+/** 세트가 해당 기록 방식에 맞게 값이 채워졌는가 */
+export function isFilled(s, track) {
+  const kg = num(s.kg), reps = num(s.reps), sec = num(s.sec), km = num(s.km);
+  switch (track) {
+    case 'wr': return reps > 0 && reps <= 200 && kg != null && kg >= 0 && kg <= 1000;
+    case 'bw': return reps > 0 && reps <= 500 && (kg == null || (kg >= 0 && kg <= 500));
+    case 'hold':
+    case 'stretch': return sec > 0 && sec <= 7200;
+    case 'cardio': return (sec > 0 && sec <= 86400) || (km > 0 && km <= 500);
+    default: return false;
+  }
+}
+
+/** 완료 처리되고 값이 유효한 세트만 — 운동량 집계의 기준 */
+export const doneSets = we => (we.sets || []).filter(s => s.done && isFilled(s, we.track));
+
+/** 세션 요약. 서로 다른 유형의 운동량은 합산하지 않고 단위별로 따로 집계한다. */
+export function sessionSummary(session) {
+  const exs = (session.exercises || []).map(we => ({ we, sets: doneSets(we) })).filter(x => x.sets.length);
+  const partSets = {};
+  exs.forEach(({ we, sets }) => { partSets[we.part] = (partSets[we.part] || 0) + sets.length; });
+  const wr = exs.filter(x => x.we.track === 'wr');
+  const repsTracks = exs.filter(x => x.we.track === 'wr' || x.we.track === 'bw');
+  const timed = exs.filter(x => x.we.track === 'cardio');
+  return {
+    exercises: exs.length,
+    sets: sum(exs, x => x.sets.length),
+    volume: sum(wr, x => sum(x.sets, s => +s.kg * +s.reps)),
+    reps: sum(repsTracks, x => sum(x.sets, s => +s.reps)),
+    cardioSec: sum(timed, x => sum(x.sets, s => +s.sec)),
+    cardioKm: sum(timed, x => sum(x.sets, s => +s.km)),
+    durationSec: Math.max(0, Math.round(+session.durationSec || 0)),
+    parts: Object.keys(partSets).sort((a, b) => partSets[b] - partSets[a]),
+    partSets,
+    mainType: dominantType(exs),
+  };
+}
+
+function dominantType(exs) {
+  const c = {};
+  exs.forEach(({ we, sets }) => { c[we.type] = (c[we.type] || 0) + sets.length; });
+  return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null;
+}
+
+/** 완료된 세션만, 시작 시각 순 */
+export const doneSessions = sessions => sessions.filter(s => s.status === 'done').sort((a, b) => a.startedAt - b.startedAt);
+
+/** 종목별 최고 기록과 PR 달성 이력. 웜업 세트는 제외, 첫 기록은 기준값일 뿐 PR로 세지 않는다. */
+export function computeRecords(sessions) {
+  const best = new Map();
+  const events = [];
+  for (const s of doneSessions(sessions)) {
+    for (const we of s.exercises) {
+      const sets = doneSets(we).filter(x => x.kind !== 'W');
+      if (!sets.length) continue;
+      const cand = {};
+      if (we.track === 'wr') {
+        cand.e1rm = Math.max(...sets.map(x => e1rm(+x.kg, +x.reps)));
+        cand.kg = Math.max(...sets.map(x => +x.kg));
+        cand.volume = sum(sets, x => +x.kg * +x.reps);
+      } else if (we.track === 'bw') {
+        cand.reps = Math.max(...sets.map(x => +x.reps));
+      } else if (we.track === 'hold' || we.track === 'stretch') {
+        cand.sec = Math.max(...sets.map(x => +x.sec || 0));
+      } else if (we.track === 'cardio') {
+        cand.km = Math.max(...sets.map(x => +x.km || 0));
+        cand.sec = Math.max(...sets.map(x => +x.sec || 0));
+      }
+      const cur = best.get(we.exId) || { exId: we.exId, name: we.name, track: we.track, first: s.date };
+      for (const [k, v] of Object.entries(cand)) {
+        if (!(v > 0)) continue;
+        const prev = cur[k] || 0;
+        if (v > prev + 1e-9) {
+          if (prev > 0 && k !== 'volume' && !(we.track === 'stretch')) {
+            events.push({ sessionId: s.id, date: s.date, exId: we.exId, name: we.name, kind: k, value: v, prev });
+          }
+          cur[k] = v;
+          cur[`${k}Date`] = s.date;
+        }
+      }
+      cur.name = we.name;
+      best.set(we.exId, cur);
+    }
+  }
+  return { best, events };
+}
+
+/** 특정 종목의 가장 최근 완료 기록 (현재 세션 제외, before가 있으면 그 시각 이전 기록만) */
+export function lastPerformance(sessions, exId, excludeId = null, before = Infinity) {
+  const list = doneSessions(sessions);
+  for (let i = list.length - 1; i >= 0; i--) {
+    const s = list[i];
+    if (s.id === excludeId || s.startedAt >= before) continue;
+    const we = s.exercises.find(x => x.exId === exId && doneSets(x).length);
+    if (we) return { session: s, sets: doneSets(we) };
+  }
+  return null;
+}
+
+/** 종목별 세션 단위 추이 */
+export function exerciseSeries(sessions, exId) {
+  return doneSessions(sessions).flatMap(s => {
+    const wes = s.exercises.filter(x => x.exId === exId);
+    const sets = wes.flatMap(doneSets).filter(x => x.kind !== 'W');
+    if (!sets.length) return [];
+    return [{
+      date: s.date, sessionId: s.id,
+      e1rm: Math.max(0, ...sets.map(x => e1rm(+x.kg, +x.reps))),
+      kg: Math.max(0, ...sets.map(x => +x.kg || 0)),
+      reps: Math.max(0, ...sets.map(x => +x.reps || 0)),
+      volume: sum(sets, x => (+x.kg || 0) * (+x.reps || 0)),
+      sec: Math.max(0, ...sets.map(x => +x.sec || 0)),
+      km: sum(sets, x => +x.km || 0),
+      sets: sets.length,
+    }];
+  });
+}
+
+/** 기간 [from, to] (날짜 키, 포함) 통계 */
+export function periodStats(sessions, from, to, weeklyGoal = 3) {
+  const list = doneSessions(sessions).filter(s => (!from || s.date >= from) && (!to || s.date <= to));
+  const sums = list.map(sessionSummary);
+  const totalSec = sum(sums, x => x.durationSec);
+  const days = new Set(list.map(s => s.date));
+  const partSets = {};
+  const partDays = {};
+  list.forEach((s, i) => Object.entries(sums[i].partSets).forEach(([p, n]) => {
+    partSets[p] = (partSets[p] || 0) + n;
+    (partDays[p] ||= new Set()).add(s.date);
+  }));
+  // 주간 목표 달성률: 기간 안의 각 주(월~일)에서 운동한 날 수 / 목표
+  let goalRate = null;
+  if (from && to && weeklyGoal > 0) {
+    const weeks = [];
+    for (let w = weekStart(from); w <= to; w = addDays(w, 7)) weeks.push(w);
+    const rates = weeks.map(w => {
+      const n = [...days].filter(d => d >= w && d <= addDays(w, 6)).length;
+      return Math.min(1, n / weeklyGoal);
+    });
+    goalRate = rates.length ? sum(rates) / rates.length : null;
+  }
+  return {
+    sessions: list.length,
+    days: days.size,
+    totalSec,
+    avgSec: list.length ? totalSec / list.length : 0,
+    sets: sum(sums, x => x.sets),
+    volume: sum(sums, x => x.volume),
+    cardioKm: sum(sums, x => x.cardioKm),
+    partSets,
+    partDays: Object.fromEntries(Object.entries(partDays).map(([k, v]) => [k, v.size])),
+    goalRate,
+    list,
+  };
+}
+
+/** 부위별 마지막 운동 날짜 */
+export function lastTrainedByPart(sessions) {
+  const out = {};
+  doneSessions(sessions).forEach(s => sessionSummary(s).parts.forEach(p => { out[p] = s.date; }));
+  return out;
+}
+
+/** 날짜별 합계 (캘린더·히트맵용) */
+export function byDate(sessions) {
+  const map = new Map();
+  doneSessions(sessions).forEach(s => {
+    const sm = sessionSummary(s);
+    const d = map.get(s.date) || { date: s.date, sessions: [], sets: 0, volume: 0, sec: 0, types: new Set() };
+    d.sessions.push(s);
+    d.sets += sm.sets; d.volume += sm.volume; d.sec += sm.durationSec;
+    if (sm.mainType) d.types.add(sm.mainType);
+    map.set(s.date, d);
+  });
+  return map;
+}
+
+/** 기간을 같은 길이의 구간으로 나눈다 (막대 그래프용). unit: day | week | month */
+export function buckets(from, to, unit) {
+  const out = [];
+  if (unit === 'day') {
+    for (let d = from; d <= to; d = addDays(d, 1)) out.push({ from: d, to: d });
+  } else if (unit === 'week') {
+    for (let w = weekStart(from); w <= to; w = addDays(w, 7)) out.push({ from: w, to: addDays(w, 6) });
+  } else {
+    const start = parseKey(from); start.setDate(1);
+    for (let d = start; dateKey(d) <= to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+      out.push({ from: dateKey(d), to: dateKey(end) });
+    }
+  }
+  return out;
+}
+
+/** 변화율 (이전 값이 0이면 null) */
+export const change = (cur, prev) => (prev > 0 ? (cur - prev) / prev : null);
+
+/** 루틴 예상 시간(분): 세트당 작업 40초 + 휴식 */
+export function estimateMinutes(items, restDefault = 90) {
+  const sec = sum(items, it => (+it.sets || 0) * (40 + (+it.rest || restDefault)));
+  return Math.max(5, Math.round(sec / 60 / 5) * 5);
+}

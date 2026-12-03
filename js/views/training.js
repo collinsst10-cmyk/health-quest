@@ -1,251 +1,257 @@
-import { esc, fmt } from '../utils/dom.js';
-import { todayKey, nowTime, shortDate } from '../utils/date.js';
-import { BODY_PARTS, EXERCISES, partOf } from '../data/exercises.js';
-import { ENTRY_TYPES, INTENSITIES } from '../data/entryTypes.js';
+// TRAINING — 운동 시작, 실시간 기록, 완료 결과
+import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
-import { actions } from '../state.js';
-import { entryList } from './shared.js';
+import { confirmSheet, promptSheet } from '../ui/sheet.js';
+import { openLibrary } from './library.js';
+import { loggerHtml, loggerAction, loggerInput, loggerSort } from './logger.js';
+import { sessionRow, sessionDetail, summaryStats, prLabel } from './shared.js';
+import { getState, subscribe, workout, sessionActions as A, elapsedSec, restLeft, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
+import { sessionSummary, doneSessions, estimateMinutes, change, isFilled } from '../workout/calc.js';
+import { clock, dur, vol, w, delta, partTag, secText, dist } from '../ui/format.js';
+import { shareText } from '../ui/share.js';
+import { parseKey } from '../utils/date.js';
 
-// 화면 로컬 상태 (입력 중인 초안) — 메뉴를 오가도 유지된다
-const ui = {
-  mode: 'workout',
-  part: '가슴',
-  name: '',
-  sets: [{ kg: '', reps: '' }],
-  minutes: '',
-  intensity: '보통',
-  note: '',
-  recType: 'sleep',
-};
+const ui = { resultId: null };
 
-// ---------- 휴식 타이머 (화면 재렌더와 무관하게 동작) ----------
-const timer = { end: 0, total: 0, id: null };
-function tick() {
-  const el = document.getElementById('rest-display');
-  const left = Math.max(0, Math.ceil((timer.end - Date.now()) / 1000));
-  if (el) {
-    el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    el.closest('.rest-timer')?.classList.toggle('running', left > 0);
-    el.closest('.rest-timer')?.style.setProperty('--p', timer.total ? left / timer.total : 0);
-  }
-  if (left <= 0 && timer.id) {
-    clearInterval(timer.id);
-    timer.id = null;
-    navigator.vibrate?.([200, 100, 200]);
-    toast('⏱ 휴식 종료 — 다음 세트!', 'lime');
-  }
-}
-function startTimer(sec) {
-  timer.total = sec;
-  timer.end = Date.now() + sec * 1000;
-  clearInterval(timer.id);
-  timer.id = setInterval(tick, 250);
-  tick();
-}
-function stopTimer() {
-  clearInterval(timer.id);
-  timer.id = null;
-  timer.end = 0;
-  tick();
+// 완료 직후 결과 화면 (상태 이벤트가 화면을 다시 그리기 전에 결과 id를 정한다)
+subscribe(ev => { if (ev.finished) ui.resultId = ev.finished; if (ev.started) ui.resultId = null; });
+
+// ---------- 공용: 루틴 카드 ----------
+export function routineCard(r, { compact = false } = {}) {
+  const exs = r.items.map(it => exById(it.exId)).filter(Boolean);
+  const parts = [...new Set(exs.map(x => x.part))];
+  const sets = r.items.reduce((s, it) => s + (+it.sets || 0), 0);
+  const last = routineLastRun(r.id);
+  const ago = last ? Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(last).setHours(0, 0, 0, 0)) / 86400000) : null;
+  const lastTxt = ago == null ? '실행 기록 없음' : ago === 0 ? '오늘 실행' : `${ago}일 전`;
+  return `<article class="rcard ${compact ? 'compact' : ''}" style="--rc:${r.color}">
+    <div class="rc-main">
+      <div class="rc-title"><b>${esc(r.name)}</b>${r.fav ? `<span class="fav-dot">${icon('star')}</span>` : ''}</div>
+      <div class="rc-parts">${parts.slice(0, 4).map(partTag).join('')}</div>
+      <div class="rc-nums"><span><b>${r.items.length}</b>종목</span><span><b>${sets}</b>세트</span><span><b>${estimateMinutes(r.items, getState().settings.restDefault)}</b>분</span><span class="muted">${lastTxt}</span></div>
+    </div>
+    <button type="button" class="btn primary sm rc-start" data-action="start-routine" data-id="${r.id}">${icon('play')} 시작</button>
+  </article>`;
 }
 
-// ---------- 초안 동기화 ----------
-function syncDraft(root) {
-  const f = root.querySelector('#workout-form');
-  if (!f) return;
-  ui.sets = [...f.querySelectorAll('.set-row')].map(r => ({ kg: r.querySelector('[name=kg]').value, reps: r.querySelector('[name=reps]').value }));
-  ui.minutes = f.elements.minutes.value;
-  ui.note = f.elements.note.value;
-  const custom = f.elements.customName.value.trim();
-  if (custom) ui.name = custom;
-  else if (!EXERCISES[ui.part].includes(ui.name)) ui.name = '';
+// ---------- 시작 화면 ----------
+function startView(st) {
+  const todayDow = new Date().getDay();
+  const todays = st.routines.filter(r => r.days?.includes(todayDow));
+  const others = st.routines.filter(r => !todays.includes(r)).sort((a, b) => (b.fav - a.fav) || (routineLastRun(b.id) - routineLastRun(a.id)));
+  const recent = doneSessions(st.sessions).slice(-5).reverse();
+  return `
+  <div class="page-head"><h1>운동</h1><button type="button" class="btn ghost sm" data-action="library">${icon('search')} 종목 라이브러리</button></div>
+  <div class="train-start">
+    <section class="panel quick-start">
+      <button type="button" class="qs-btn primary" data-action="start-free">${icon('play')}<span><b>빈 운동 시작</b><small>하면서 종목 추가</small></span></button>
+      <button type="button" class="qs-btn" data-action="start-pick">${icon('plus')}<span><b>종목 골라서 시작</b><small>라이브러리에서 선택</small></span></button>
+    </section>
+
+    ${todays.length ? `<section class="block"><h2 class="block-title">오늘의 루틴</h2><div class="rgrid">${todays.map(r => routineCard(r)).join('')}</div></section>` : ''}
+
+    <section class="block">
+      <h2 class="block-title">내 루틴 <a href="#/routine" class="link">관리 ${icon('chevron')}</a></h2>
+      ${others.length ? `<div class="rgrid">${others.slice(0, 6).map(r => routineCard(r, { compact: true })).join('')}</div>`
+        : todays.length ? '' : `<div class="empty-card">저장된 루틴이 없습니다. <a href="#/routine" class="link">루틴 만들기 ${icon('chevron')}</a></div>`}
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">최근 운동 불러오기</h2>
+      ${recent.length ? `<div class="list-card">${recent.map(s => `<div class="repeat-row">${sessionRow(s, { href: `#/history?id=${encodeURIComponent(s.id)}` })}<button type="button" class="btn ghost sm" data-action="repeat" data-id="${esc(s.id)}">다시 하기</button></div>`).join('')}</div>`
+        : '<div class="empty-card">완료한 운동이 아직 없습니다</div>'}
+    </section>
+  </div>`;
 }
 
-function lastRecord(entries, name) {
-  return entries.filter(e => e.type === 'workout' && e.data.name === name && e.data.sets?.length)
-    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
-}
+// ---------- 진행 중 ----------
+function liveView(st) {
+  const s = st.active;
+  const done = s.exercises.reduce((n, we) => n + we.sets.filter(x => x.done).length, 0);
+  const total = s.exercises.reduce((n, we) => n + we.sets.length, 0);
+  const vol0 = sessionSummary(s).volume;
+  const left = restLeft(s);
+  return `
+  <div class="live">
+    <header class="live-bar ${s.pausedAt ? 'paused' : ''}">
+      <button type="button" class="live-name" data-action="rename">${esc(s.name)} ${icon('edit')}</button>
+      <div class="live-clock"><span data-clock="elapsed">${clock(elapsedSec(s))}</span>${s.pausedAt ? '<small>일시정지</small>' : ''}</div>
+      <button type="button" class="icon-btn live-pp" data-action="${s.pausedAt ? 'resume' : 'pause'}" aria-label="${s.pausedAt ? '재개' : '일시정지'}">${icon(s.pausedAt ? 'play' : 'pause')}</button>
+      <button type="button" class="btn primary sm" data-action="finish">완료</button>
+    </header>
+    <div class="live-progress"><div style="--w:${total ? (done / total) * 100 : 0}%"></div></div>
 
-function setsSummary(sets) {
-  return sets.map(s => (+s.kg > 0 ? `${+s.kg}×${+s.reps}` : `${+s.reps}회`)).join(' · ');
-}
-
-// ---------- 렌더 ----------
-function workoutForm(state) {
-  const list = EXERCISES[ui.part];
-  const isCustom = ui.name && !list.includes(ui.name);
-  const last = ui.name ? lastRecord(state.entries, ui.name) : null;
-  const best = ui.name ? state.game.prs.filter(p => p.name === ui.name).pop() : null;
-
-  return `<form id="workout-form" class="panel form-panel" autocomplete="off">
-    <header class="panel-head"><span class="hud-label">STEP 1 · 부위</span></header>
-    <div class="chips scroll-x" role="group" aria-label="운동 부위">
-      ${BODY_PARTS.map(p => `<button type="button" class="chip ${p === ui.part ? 'active' : ''}" data-action="part" data-v="${p}">${p}</button>`).join('')}
+    <div class="live-grid">
+      <div class="live-main">
+        ${loggerHtml(s, 'active')}
+        <label class="field session-note">전체 메모<textarea class="input" data-session-f="note" rows="2" maxlength="500" placeholder="컨디션, 특이사항">${esc(s.note || '')}</textarea></label>
+        <button type="button" class="btn ghost danger-text wide" data-action="discard">${icon('trash')} 이 운동 취소</button>
+      </div>
+      <aside class="live-side">
+        <section class="panel side-stats">
+          <div class="stat-row tight">
+            <div><small>완료 세트</small><b>${done}<i>/${total}</i></b></div>
+            <div><small>볼륨</small><b>${vol(vol0)}</b></div>
+            <div><small>종목</small><b>${s.exercises.length}</b></div>
+          </div>
+          <ol class="side-ex">${s.exercises.map(we => { const d = we.sets.filter(x => x.done).length; return `<li class="${d === we.sets.length && d ? 'ok' : ''}"><span>${esc(we.name)}</span><small>${d}/${we.sets.length}</small></li>`; }).join('')}</ol>
+        </section>
+        <section class="panel side-rest">
+          <div class="hud-label">${icon('timer')} 휴식 타이머</div>
+          <div class="quick-rest">${[60, 90, 120, 180].map(x => `<button type="button" class="chip sm" data-action="rest-start" data-v="${x}">${secText(x)}</button>`).join('')}</div>
+        </section>
+      </aside>
     </div>
 
-    <header class="panel-head"><span class="hud-label">STEP 2 · 종목</span></header>
-    <div class="chips wrap" role="group" aria-label="운동 종목">
-      ${list.map(n => `<button type="button" class="chip ${n === ui.name ? 'active' : ''}" data-action="exercise" data-v="${esc(n)}">${esc(n)}</button>`).join('')}
-    </div>
-    <input name="customName" class="input" placeholder="목록에 없으면 직접 입력" value="${isCustom ? esc(ui.name) : ''}" maxlength="40">
-
-    ${last ? `<div class="last-rec">
-        <div><span class="hud-label">지난 기록 · ${shortDate(last.date)}</span><div class="last-sets">${esc(setsSummary(last.data.sets))}</div>
-        ${best ? `<div class="tile-sub">최근 PR: 추정 1RM ${best.value.toFixed(1)}${best.unit}</div>` : ''}</div>
-        <button type="button" class="btn ghost sm" data-action="load-last" data-id="${last.id}">불러오기</button>
+    <div class="rest-dock ${left > 0 ? 'on' : ''}" aria-live="polite">
+      ${left > 0 ? `<div class="rest-inner" style="--p:${s.rest.total ? left / s.rest.total : 0}">
+        <div class="rest-ring"><span data-clock="rest">${clock(left)}</span><small>휴식</small></div>
+        <button type="button" class="btn ghost sm" data-action="rest-adj" data-v="-15">−15</button>
+        <button type="button" class="btn ghost sm" data-action="rest-adj" data-v="15">+15</button>
+        <button type="button" class="btn primary sm" data-action="rest-skip">건너뛰기</button>
       </div>` : ''}
-
-    <header class="panel-head"><span class="hud-label">STEP 3 · 세트</span><span class="muted sm">중량 0 = 맨몸</span></header>
-    <div class="sets">
-      <div class="set-head"><span>SET</span><span>kg</span><span>회</span><span></span></div>
-      ${ui.sets.map((s, i) => `<div class="set-row">
-          <span class="set-no">${i + 1}</span>
-          <input name="kg" class="input num" type="number" inputmode="decimal" step="0.5" min="0" max="500" value="${esc(s.kg)}" aria-label="${i + 1}세트 중량">
-          <input name="reps" class="input num" type="number" inputmode="numeric" min="1" max="100" value="${esc(s.reps)}" aria-label="${i + 1}세트 횟수">
-          <button type="button" class="icon-btn" data-action="del-set" data-i="${i}" aria-label="${i + 1}세트 삭제" ${ui.sets.length < 2 ? 'disabled' : ''}>${icon('x')}</button>
-        </div>`).join('')}
-      <button type="button" class="btn ghost add-set" data-action="add-set">${icon('plus')} 세트 추가 <small>(이전 세트 복사)</small></button>
-    </div>
-
-    <div class="grid-2">
-      <label class="field">운동 시간(분)<input name="minutes" class="input num" type="number" inputmode="numeric" min="1" max="240" placeholder="자동: 세트×3분" value="${esc(ui.minutes)}"></label>
-      <div class="field">강도
-        <div class="seg" role="group" aria-label="강도">${INTENSITIES.map(v => `<button type="button" class="${v === ui.intensity ? 'active' : ''}" data-action="intensity" data-v="${v}">${v}</button>`).join('')}</div>
-      </div>
-    </div>
-    <label class="field">메모<input name="note" class="input" maxlength="100" placeholder="자세, 컨디션 등" value="${esc(ui.note)}"></label>
-    <details class="when"><summary>날짜·시간 변경 (지난 수련 기록)</summary>
-      <div class="grid-2"><input name="date" type="date" class="input" value="${todayKey()}" max="${todayKey()}"><input name="time" type="time" class="input" value="${nowTime()}"></div>
-    </details>
-    <button type="submit" class="btn primary big">${icon('bolt')} 수련 완료</button>
-  </form>`;
-}
-
-function recoveryForm() {
-  const types = Object.entries(ENTRY_TYPES).filter(([k]) => k !== 'workout');
-  const t = ENTRY_TYPES[ui.recType];
-  return `<section class="panel form-panel">
-    <header class="panel-head"><span class="hud-label">RECOVERY · CONDITION</span><span class="muted sm">휴식·회복도 정식 미션</span></header>
-    <div class="chips wrap">${types.map(([k, v]) => `<button type="button" class="chip ${k === ui.recType ? 'active' : ''}" data-action="rec-type" data-v="${k}">${v.icon} ${v.label}</button>`).join('')}</div>
-    <div class="quick-row">
-      <button type="button" class="btn ghost" data-action="quick-water">💧 물 +1컵</button>
-      <button type="button" class="btn ghost" data-action="quick-sleep">😴 7시간 숙면</button>
-    </div>
-    <form id="rec-form" autocomplete="off">
-      <div class="grid-2">
-        ${t.fields.map(f => {
-          const attrs = `name="${f.k}" ${f.required ? 'required' : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.type === 'number' ? `step="${f.step || 'any'}" inputmode="decimal"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.value != null ? `value="${f.value}"` : ''}`;
-          const input = f.type === 'select'
-            ? `<select class="input" ${attrs}>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select>`
-            : `<input class="input" type="${f.type}" ${attrs}>`;
-          return `<label class="field ${f.wide ? 'wide' : ''}">${esc(f.label)}${input}</label>`;
-        }).join('')}
-      </div>
-      <button type="submit" class="btn primary">${t.icon} ${t.label} 기록</button>
-    </form>
-  </section>`;
-}
-
-export function render(root, state) {
-  const { entries, game } = state;
-  const today = entries.filter(e => e.date === game.today).sort((a, b) => (b.time || '').localeCompare(a.time || ''));
-  const s = game.todayDay.summary;
-
-  root.innerHTML = `
-  <div class="page-head">
-    <div><span class="hud-label">TRAINING LOG</span><h1>수련 기록</h1></div>
-    <div class="head-stats"><span><b>${s.sets}</b>세트</span><span><b>${s.minutes}</b>분</span><span><b>${fmt(s.volume)}</b>kg</span></div>
-  </div>
-
-  <div class="seg big-seg" role="tablist">
-    <button type="button" role="tab" aria-selected="${ui.mode === 'workout'}" class="${ui.mode === 'workout' ? 'active' : ''}" data-action="mode" data-v="workout">🏋️ 운동</button>
-    <button type="button" role="tab" aria-selected="${ui.mode === 'recovery'}" class="${ui.mode === 'recovery' ? 'active' : ''}" data-action="mode" data-v="recovery">🌙 회복·컨디션</button>
-  </div>
-
-  <div class="training-grid">
-    <div>${ui.mode === 'workout' ? workoutForm(state) : recoveryForm()}</div>
-    <div class="side-col">
-      <section class="panel rest-timer ${timer.id ? 'running' : ''}" aria-label="휴식 타이머">
-        <header class="panel-head"><span class="hud-label">${icon('timer')} REST TIMER</span></header>
-        <div class="rest-display" id="rest-display" aria-live="off">0:00</div>
-        <div class="rest-btns">
-          ${[60, 90, 120, 180].map(sec => `<button type="button" class="btn ghost sm" data-action="timer" data-v="${sec}">${sec < 120 ? `${sec}초` : `${sec / 60}분`}</button>`).join('')}
-          <button type="button" class="btn ghost sm" data-action="timer-stop">정지</button>
-        </div>
-      </section>
-
-      <section class="panel">
-        <header class="panel-head"><span class="hud-label">TODAY · ${today.length}건</span><span class="muted sm">+${game.todayXp.earned} EXP</span></header>
-        ${entryList(today, game, { empty: '오늘 기록이 아직 없다. 첫 세트를 기록하자!' })}
-      </section>
-
-      <section class="panel soon">
-        <header class="panel-head"><span class="hud-label">MY ROUTINE</span><span class="tag">2단계</span></header>
-        <div class="tile-sub">자주 하는 종목 묶음을 루틴으로 저장하고 한 번에 불러오는 기능이 추가될 예정이다.</div>
-      </section>
     </div>
   </div>`;
-  tick();
 }
 
-export function onAction(action, el, root, state) {
-  switch (action) {
-    case 'mode': syncDraft(root); ui.mode = el.dataset.v; break;
-    case 'part': syncDraft(root); ui.part = el.dataset.v; if (partOf(ui.name) && !EXERCISES[ui.part].includes(ui.name)) ui.name = ''; break;
-    case 'exercise': syncDraft(root); ui.name = el.dataset.v; root.querySelector('[name=customName]').value = ''; break;
-    case 'intensity': syncDraft(root); ui.intensity = el.dataset.v; break;
-    case 'add-set': {
-      syncDraft(root);
-      const prev = ui.sets[ui.sets.length - 1] || { kg: '', reps: '' };
-      if (ui.sets.length < 30) ui.sets.push({ ...prev });
-      break;
-    }
-    case 'del-set': syncDraft(root); ui.sets.splice(+el.dataset.i, 1); break;
-    case 'load-last': {
-      syncDraft(root);
-      const e = state.entries.find(x => x.id === el.dataset.id);
-      if (e) { ui.sets = e.data.sets.map(s => ({ kg: String(s.kg ?? ''), reps: String(s.reps ?? '') })); toast('지난 기록을 불러왔다'); }
-      break;
-    }
-    case 'timer': startTimer(+el.dataset.v); return false;
-    case 'timer-stop': stopTimer(); return false;
-    case 'rec-type': ui.recType = el.dataset.v; break;
-    case 'quick-water': actions.addEntry('water', { cups: 1 }); toast('💧 물 +1컵'); return false;
-    case 'quick-sleep': actions.addEntry('sleep', { hours: 7, quality: '좋음' }); toast('😴 수면 7시간 기록'); return false;
-    default: return false;
-  }
-  return true; // 다시 그리기
+// ---------- 완료 결과 ----------
+function resultView(st) {
+  const s = st.sessions.find(x => x.id === ui.resultId);
+  if (!s) { ui.resultId = null; return startView(st); }
+  const sm = sessionSummary(s);
+  const prs = records().events.filter(e => e.sessionId === s.id);
+  // 이전 동일 운동: 같은 루틴, 없으면 같은 이름
+  const prev = doneSessions(st.sessions).filter(x => x.id !== s.id && x.startedAt < s.startedAt && (s.routineId ? x.routineId === s.routineId : x.name === s.name)).pop();
+  const psm = prev && sessionSummary(prev);
+  const fromRoutine = s.routineId && st.routines.some(r => r.id === s.routineId);
+  return `
+  <div class="result">
+    <section class="panel result-hero">
+      <div class="result-check">${icon('check')}</div>
+      <h1>운동 완료</h1>
+      <div class="muted">${esc(s.name)} · ${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</div>
+      ${summaryStats(s)}
+      <div class="rc-parts center">${sm.parts.map(partTag).join('')}</div>
+    </section>
+
+    ${prs.length ? `<section class="panel"><h2 class="block-title">${icon('trophy')} 개인 최고 기록 ${prs.length}개</h2>
+      <ul class="pr-list">${prs.map(e => `<li><b>${esc(e.name)}</b><span>${prLabel(e.kind)}</span><span class="pr-val">${fmtPr(e.kind, e.value)} <small>이전 ${fmtPr(e.kind, e.prev)}</small></span></li>`).join('')}</ul></section>` : ''}
+
+    <section class="panel">
+      <h2 class="block-title">이전 동일 운동 대비</h2>
+      ${psm ? `<div class="cmp-grid">
+          <div><small>시간</small><b>${dur(sm.durationSec)}</b>${delta(change(sm.durationSec, psm.durationSec))}</div>
+          <div><small>세트</small><b>${sm.sets}</b>${delta(change(sm.sets, psm.sets))}</div>
+          ${sm.volume || psm.volume ? `<div><small>볼륨</small><b>${vol(sm.volume)}</b>${delta(change(sm.volume, psm.volume))}</div>` : ''}
+        </div><div class="muted sm">비교 대상: ${esc(prev.date)} ${esc(prev.name)}</div>`
+        : '<div class="empty">비교할 이전 동일 운동이 없습니다</div>'}
+    </section>
+
+    <section class="panel">
+      <h2 class="block-title">기록</h2>
+      ${sessionDetail(s)}
+      <button type="button" class="btn ghost sm" data-action="result-note">${icon('note')} ${s.note ? '메모 수정' : '메모 남기기'}</button>
+    </section>
+
+    <div class="btn-col">
+      ${fromRoutine ? '' : `<button type="button" class="btn ghost big" data-action="save-routine">${icon('routine')} 새 루틴으로 저장</button>`}
+      <button type="button" class="btn ghost big" data-action="share">${icon('share')} 운동 결과 공유</button>
+      <button type="button" class="btn primary big" data-action="close-result">확인</button>
+    </div>
+  </div>`;
 }
 
-export function onSubmit(form, root) {
-  if (form.id === 'workout-form') {
-    syncDraft(root);
-    const name = ui.name.trim();
-    if (!name) { toast('종목을 선택하거나 입력하자', 'warn'); return; }
-    const sets = ui.sets.map(s => ({ kg: +s.kg || 0, reps: +s.reps || 0 })).filter(s => s.reps > 0);
-    const minutes = +ui.minutes || 0;
-    if (!sets.length && !minutes) { toast('세트(횟수) 또는 운동 시간을 입력하자', 'warn'); return; }
-    const data = { part: partOf(name) || ui.part, name, sets, intensity: ui.intensity };
-    if (minutes) data.minutes = minutes;
-    if (ui.note.trim()) data.note = ui.note.trim();
-    const date = form.elements.date.value || todayKey();
-    const time = form.elements.time.value || nowTime();
-    // 초안을 먼저 비운 뒤 저장 → 저장 직후 다시 그려질 때 빈 폼이 보인다
-    ui.sets = [{ kg: '', reps: '' }];
-    ui.minutes = ''; ui.note = '';
-    actions.addEntry('workout', data, date, time);
-    toast(`🏋️ ${name} 기록 완료`, 'lime');
-    startTimer(90);
+const fmtPr = (k, v) => (k === 'e1rm' || k === 'kg' ? w(v) : k === 'reps' ? `${v}회` : k === 'sec' ? secText(v) : k === 'km' ? dist(v) : v);
+
+export function render(root, st) {
+  root.innerHTML = st.active ? liveView(st) : ui.resultId ? resultView(st) : startView(st);
+}
+
+// ---------- 이벤트 ----------
+async function begin(opts) {
+  const r = workout.start(opts);
+  if (r.ok) { ui.resultId = null; return; }
+  if (r.reason === 'active') toast('진행 중인 운동이 있습니다. 먼저 완료하거나 취소하세요', 'warn');
+}
+
+async function finish(st) {
+  const s = st.active;
+  const undone = s.exercises.reduce((n, we) => n + we.sets.filter(x => !x.done).length, 0);
+  const filledUndone = s.exercises.reduce((n, we) => n + we.sets.filter(x => !x.done && isFilled(x, we.track)).length, 0);
+  const anyDone = s.exercises.some(we => we.sets.some(x => x.done));
+  if (!anyDone) {
+    if (await confirmSheet('완료한 세트가 없습니다', '저장할 기록이 없습니다. 이 운동을 취소할까요?', { ok: '운동 취소', danger: true })) workout.discard();
     return;
   }
-  if (form.id === 'rec-form') {
-    const t = ENTRY_TYPES[ui.recType];
-    const data = {};
-    t.fields.forEach(f => {
-      const v = form.elements[f.k].value.trim();
-      if (v !== '') data[f.k] = f.type === 'number' ? +v : v;
-    });
-    actions.addEntry(ui.recType, data);
-    toast(`${t.icon} ${t.label} 기록 완료`);
+  if (undone && !await confirmSheet('운동 완료', `완료 체크하지 않은 ${undone}세트${filledUndone ? `(값 입력됨 ${filledUndone})` : ''}는 기록에서 제외됩니다.`, { ok: '완료하고 저장' })) return;
+  const r = workout.finish();
+  if (r.ok) window.scrollTo(0, 0);
+}
+
+export function onAction(action, el, root, st) {
+  const s = st.active;
+  if (s && loggerAction(action, el, 'active', s)) return false;
+  switch (action) {
+    case 'library': openLibrary({ mode: 'browse' }); return false;
+    case 'start-free': begin({}); return false;
+    case 'start-pick': openLibrary({ mode: 'pick', title: '시작할 운동 선택', onPick: ids => begin({ exIds: ids }) }); return false;
+    case 'start-routine': begin({ routineId: el.dataset.id }); return false;
+    case 'repeat': begin({ fromSessionId: el.dataset.id }); return false;
+    case 'rename':
+      promptSheet('운동 이름', { value: s.name, maxlength: 30 }).then(v => { if (v?.trim()) A.setSessionField('active', { name: v.trim() }, false); });
+      return false;
+    case 'pause': workout.pause(); return false;
+    case 'resume': workout.resume(); return false;
+    case 'finish': finish(st); return false;
+    case 'discard':
+      confirmSheet('운동 취소', '진행 중인 기록이 모두 삭제됩니다.', { ok: '운동 취소', danger: true }).then(ok => { if (ok) { workout.discard(); toast('운동을 취소했습니다'); } });
+      return false;
+    case 'rest-adj': workout.adjustRest(+el.dataset.v); return false;
+    case 'rest-skip': workout.skipRest(); return false;
+    case 'rest-start': workout.startRest(+el.dataset.v); return false;
+    case 'close-result': ui.resultId = null; return true;
+    case 'result-note': {
+      const sess = st.sessions.find(x => x.id === ui.resultId);
+      promptSheet('운동 메모', { value: sess?.note || '', multiline: true, maxlength: 500 }).then(v => { if (v != null) Sx.update(sess.id, { note: v.trim() }); });
+      return false;
+    }
+    case 'save-routine': {
+      const sess = st.sessions.find(x => x.id === ui.resultId);
+      promptSheet('루틴 이름', { value: sess.name === '자유 운동' ? '' : sess.name, placeholder: '예: 상체 A', maxlength: 30 }).then(v => {
+        if (v == null) return;
+        const r = routines.fromSession(sess, v.trim() || sess.name);
+        Sx.update(sess.id, { routineId: r.id, name: r.name });
+        toast(`「${r.name}」 루틴으로 저장했습니다`);
+      });
+      return false;
+    }
+    case 'share': {
+      const sess = st.sessions.find(x => x.id === ui.resultId);
+      shareText(shareSummary(sess));
+      return false;
+    }
+    default: return false;
   }
 }
+
+export function shareSummary(s) {
+  const sm = sessionSummary(s);
+  const prs = records().events.filter(e => e.sessionId === s.id);
+  return [
+    `[Z-TRAINING] ${s.name} · ${s.date}`,
+    `${dur(sm.durationSec)} · ${sm.exercises}종목 · ${sm.sets}세트${sm.volume ? ` · ${vol(sm.volume)}` : ''}${sm.cardioKm ? ` · ${dist(sm.cardioKm)}` : ''}`,
+    s.exercises.map(we => `- ${we.name} ${we.sets.length}세트`).join('\n'),
+    prs.length ? `🏆 PR: ${prs.map(e => `${e.name} ${prLabel(e.kind)} ${fmtPr(e.kind, e.value)}`).join(', ')}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+export function onInput(el, root, st) {
+  if (!st.active) return;
+  if (el.dataset.sessionF) { A.setSessionField('active', { [el.dataset.sessionF]: el.value }, true); return; }
+  loggerInput(el, 'active');
+}
+
+export function onSort(name, from, to, st) {
+  if (name === 'exercises' && st.active) loggerSort('active', from, to);
+}
+

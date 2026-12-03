@@ -1,0 +1,84 @@
+// 표시용 포맷 — 저장은 항상 kg·km·초, 화면에서만 사용자의 단위로 바꾼다.
+import { getState } from '../workout/state.js';
+import { esc } from '../utils/dom.js';
+
+const LB = 0.45359237;
+const MI = 1.609344;
+
+export const unit = () => getState().settings.unit;
+export const distUnit = () => getState().settings.distUnit;
+
+const round = (v, d = 1) => { const p = 10 ** d; return Math.round(v * p) / p; };
+
+/** kg → 표시 단위 숫자 */
+export const toW = kg => (kg == null || kg === '' ? null : round(unit() === 'lb' ? +kg / LB : +kg, 2));
+/** 표시 단위 입력 → kg */
+export const fromW = v => (v == null || v === '' ? null : unit() === 'lb' ? +v * LB : +v);
+export const toD = km => (km == null || km === '' ? null : round(distUnit() === 'mi' ? +km / MI : +km, 2));
+export const fromD = v => (v == null || v === '' ? null : distUnit() === 'mi' ? +v * MI : +v);
+
+const nf = (v, d = 1) => (+v || 0).toLocaleString('ko-KR', { maximumFractionDigits: d });
+export const w = (kg, d = 1) => `${nf(toW(kg), d)}${unit()}`;
+export const wNum = (kg, d = 1) => nf(toW(kg), d);
+export const dist = km => `${nf(toD(km), 2)}${distUnit()}`;
+export const big = v => {
+  const n = +v || 0;
+  if (Math.abs(n) >= 10000) return `${nf(n / 1000, 1)}k`;
+  return nf(n, 0);
+};
+/** 볼륨: 큰 수는 t(톤) 대신 k로 줄인다 */
+export const vol = kg => `${big(toW(kg))}${unit()}`;
+
+/** 초 → 52분 / 1시간 5분 */
+export function dur(sec) {
+  const m = Math.round((+sec || 0) / 60);
+  if (m < 60) return `${m}분`;
+  return `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`;
+}
+/** 초 → 12:05 / 1:02:03 */
+export function clock(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
+}
+export const secText = s => (s >= 60 ? `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ''}` : `${s}초`);
+
+/** 세트 한 줄 표기 */
+export function setText(s, track) {
+  switch (track) {
+    case 'wr': return `${wNum(s.kg)}×${s.reps}`;
+    case 'bw': return s.kg > 0 ? `+${wNum(s.kg)}×${s.reps}` : `${s.reps}회`;
+    case 'hold':
+    case 'stretch': return secText(+s.sec || 0);
+    case 'cardio': return [s.sec ? dur(s.sec) : '', s.km ? dist(s.km) : ''].filter(Boolean).join(' · ');
+    default: return '';
+  }
+}
+
+/** 변화량 뱃지 (null이면 비교 불가) */
+export function delta(ratio, { invert = false } = {}) {
+  if (ratio == null || !Number.isFinite(ratio)) return '<span class="delta none">—</span>';
+  const up = ratio >= 0;
+  const good = invert ? !up : up;
+  return `<span class="delta ${Math.abs(ratio) < 0.005 ? 'flat' : good ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(Math.round(ratio * 100))}%</span>`;
+}
+export function deltaAbs(diff, fmtFn = v => nf(v, 1)) {
+  if (diff == null || !Number.isFinite(diff)) return '<span class="delta none">—</span>';
+  if (Math.abs(diff) < 1e-9) return '<span class="delta flat">±0</span>';
+  return `<span class="delta ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : '−'}${fmtFn(Math.abs(diff))}</span>`;
+}
+
+export const SET_KINDS = {
+  W: { short: 'W', label: '웜업 세트' },
+  N: { short: '', label: '일반 세트' },
+  D: { short: 'D', label: '드롭 세트' },
+  F: { short: 'F', label: '실패지점 세트' },
+};
+
+export const PART_COLORS = {
+  가슴: '#329F87', 등: '#5B9BD5', 어깨: '#E3A12F', 하체: '#E7AE91', 이두: '#9C89D9', 삼두: '#D9707A', 복근: '#6FB7A8', 전신: '#8A9A95',
+};
+export const TYPE_COLORS = { weight: '#329F87', bodyweight: '#6FB7A8', cardio: '#5B9BD5', stretch: '#9C89D9', other: '#E7AE91' };
+
+export const partTag = p => `<span class="ptag" style="--c:${PART_COLORS[p] || '#8A9A95'}">${esc(p)}</span>`;

@@ -1,21 +1,26 @@
-// 6개 메뉴 정의 — 메뉴 추가/순서 변경은 여기서만 한다.
+// 메뉴 정의 — 메뉴 추가/순서 변경은 여기서만 한다.
+// 기존 SCOUTER / QUEST(게임) 화면은 js/views/scouter.js, quest.js 에 보존되어 있으며 메뉴에서만 비활성화했다.
 import * as home from './views/home.js';
 import * as training from './views/training.js';
-import * as scouter from './views/scouter.js';
-import * as quest from './views/quest.js';
+import * as routine from './views/routine.js';
+import * as history from './views/history.js';
+import * as analytics from './views/analytics.js';
 import * as community from './views/community.js';
 import * as mypage from './views/mypage.js';
 
 export const ROUTES = [
-  { id: 'home', en: 'HOME', ko: '홈', icon: 'home', view: home },
-  { id: 'training', en: 'TRAINING', ko: '수련', icon: 'training', view: training },
-  { id: 'scouter', en: 'SCOUTER', ko: '스카우터', icon: 'scouter', view: scouter },
-  { id: 'quest', en: 'QUEST', ko: '퀘스트', icon: 'quest', view: quest },
-  { id: 'community', en: 'COMMUNITY', ko: '커뮤니티', icon: 'community', view: community },
-  { id: 'mypage', en: 'MY PAGE', ko: '마이', icon: 'mypage', view: mypage },
+  { id: 'home', en: 'HOME', ko: '홈', icon: 'home', view: home, mobile: true },
+  { id: 'training', en: 'TRAINING', ko: '운동', icon: 'training', view: training, mobile: true },
+  { id: 'routine', en: 'ROUTINE', ko: '루틴', icon: 'routine', view: routine, mobile: true },
+  { id: 'history', en: 'HISTORY', ko: '운동일지', icon: 'history', view: history, mobile: true },
+  { id: 'analytics', en: 'ANALYTICS', ko: '운동분석', icon: 'analytics', view: analytics, mobile: true },
+  { id: 'community', en: 'COMMUNITY', ko: '커뮤니티', icon: 'community', view: community, mobile: false },
+  { id: 'mypage', en: 'MY PAGE', ko: '마이페이지', icon: 'mypage', view: mypage, mobile: false },
 ];
 
 export function currentRoute() {
-  const id = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
-  return ROUTES.find(r => r.id === id) || ROUTES[0];
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [path, query = ''] = raw.split('?');
+  const id = path.split('/')[0];
+  return { route: ROUTES.find(r => r.id === id) || ROUTES[0], params: new URLSearchParams(query) };
 }

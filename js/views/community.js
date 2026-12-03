@@ -1,108 +1,79 @@
-import { esc, fmt } from '../utils/dom.js';
-import { bar, icon, toast } from '../ui/components.js';
-import { DEMO_FRIENDS, DEMO_FEED, DEMO_CHALLENGES } from '../data/community.js';
-import { pageHead } from './shared.js';
+// COMMUNITY — 친구·피드·공동 목표는 회원 서버(4단계)가 필요하다.
+// 서버가 없는 지금은 실제로 동작하는 기능(운동 결과 공유, 루틴 코드 공유·가져오기)만 제공하고,
+// 나머지는 준비 중임을 명확히 표시한다. 시연용 친구 데이터(js/data/community.js)는 보존하되 표시하지 않는다.
+import { esc } from '../utils/dom.js';
+import { icon, toast } from '../ui/components.js';
+import { promptSheet } from '../ui/sheet.js';
+import { doneSessions, sessionSummary } from '../workout/calc.js';
+import { routines as R } from '../workout/state.js';
+import { shareText } from '../ui/share.js';
+import { shareSummary } from './training.js';
+import { sessionRow } from './shared.js';
+import { dur, vol } from '../ui/format.js';
 
-const RANKS = [
-  { id: 'bp', label: '전투력', value: p => p.bp, show: v => fmt(v) },
-  { id: 'week', label: '주간 수련', value: p => p.weekDays, show: v => `${v}일` },
-  { id: 'streak', label: '꾸준함', value: p => p.streak, show: v => `${v}일 연속` },
-  { id: 'growth', label: '성장률', value: p => p.growth, show: v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%` },
-];
+const SCOPE = { public: '전체 공개', friends: '친구 공개', private: '비공개' };
 
-const ui = { rank: 'bp', cheered: new Set() };
-
-function me(g, profile) {
-  return {
-    id: 'me', me: true, name: profile.nickname, level: g.level.lv, bp: g.bp.total,
-    weekDays: g.week.workDays, monthDays: g.month.workDays, monthSets: g.month.sets,
-    streak: g.streak, growth: g.metrics.growth * 100, color: g.tier.color,
-  };
-}
-
-const avatar = p => `<span class="avatar" style="--c:${p.color}">${esc(p.name.slice(0, 1))}</span>`;
-
-export function render(root, { game: g, profile }) {
-  const mine = me(g, profile);
-  const rank = RANKS.find(r => r.id === ui.rank);
-  const board = [mine, ...DEMO_FRIENDS].sort((a, b) => rank.value(b) - rank.value(a));
-  const myPos = board.findIndex(p => p.me) + 1;
-  const trained = g.todayDay.summary.workouts > 0;
-
+export function render(root, st) {
+  const recent = doneSessions(st.sessions).slice(-3).reverse();
+  const last = recent[0];
+  const sm = last && sessionSummary(last);
   root.innerHTML = `
-  ${pageHead('COMMUNITY', '커뮤니티', `<span class="tag demo">친구·피드는 시연 데이터</span>`)}
-  <div class="community-grid">
+  <div class="page-head"><h1>커뮤니티</h1></div>
+  <div class="community">
     <section class="panel">
-      <header class="panel-head"><span class="hud-label">RANKING · 내 순위 ${myPos}위</span></header>
-      <div class="seg" role="tablist">${RANKS.map(r => `<button type="button" role="tab" aria-selected="${r.id === ui.rank}" class="${r.id === ui.rank ? 'active' : ''}" data-action="rank" data-v="${r.id}">${r.label}</button>`).join('')}</div>
-      <ol class="rank-list">
-        ${board.map((p, i) => `<li class="${p.me ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}">
-          <span class="rank-no">${i + 1}</span>${avatar(p)}
-          <div class="r-body"><div class="r-name">${esc(p.name)}${p.me ? ' <small>(나)</small>' : ''}</div><div class="e-sub">Lv.${p.level}</div></div>
-          <b class="r-val">${rank.show(rank.value(p))}</b></li>`).join('')}
-      </ol>
+      <h2 class="block-title">운동 결과 공유</h2>
+      ${last ? `<div class="share-preview">
+          ${sessionRow(last, { href: `#/history?id=${encodeURIComponent(last.id)}` })}
+          <div class="muted sm">${dur(sm.durationSec)} · ${sm.exercises}종목 · ${sm.sets}세트${sm.volume ? ` · ${vol(sm.volume)}` : ''}</div>
+        </div>
+        <button type="button" class="btn primary" data-action="share-last">${icon('share')} 최근 운동 공유</button>`
+        : '<div class="empty">완료한 운동이 있으면 메신저 등으로 결과를 공유할 수 있습니다</div>'}
     </section>
 
     <section class="panel">
-      <header class="panel-head"><span class="hud-label">SHARE · 수련 인증</span></header>
-      <div class="share-box">
-        <p>${trained ? `오늘 ${g.todayDay.summary.sets}세트 · ${g.todayDay.summary.minutes}분 수련 완료! 친구들에게 인증하자.` : '오늘 수련을 완료하면 인증을 공유할 수 있다.'}</p>
-        <div class="quick-row">
-          <button type="button" class="btn primary" data-action="share-today" ${trained ? '' : 'disabled'}>${icon('share')} 오늘 수련 인증</button>
-          <button type="button" class="btn ghost" data-action="invite">${icon('plus')} 친구 초대</button>
-        </div>
+      <h2 class="block-title">루틴 주고받기</h2>
+      <p class="muted sm">루틴 메뉴의 ⋯ → 공유 코드로 친구에게 루틴을 보내고, 받은 코드는 여기서 가져올 수 있습니다.</p>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" data-action="import">${icon('download')} 친구 루틴 가져오기</button>
+        <a href="#/routine" class="btn ghost">${icon('routine')} 내 루틴</a>
       </div>
     </section>
 
     <section class="panel">
-      <header class="panel-head"><span class="hud-label">FRIENDS · ${DEMO_FRIENDS.length}</span></header>
-      <ul class="friend-list">${DEMO_FRIENDS.map(f => `<li>${avatar(f)}<div class="r-body"><div class="r-name">${esc(f.name)} <small>Lv.${f.level}</small></div><div class="e-sub">${esc(f.status)}</div></div>
-        <div class="f-bp"><small>전투력</small><b>${fmt(f.bp)}</b><span class="chg ${f.bp > mine.bp ? 'down' : 'up'}">${f.bp > mine.bp ? `-${fmt(f.bp - mine.bp)}` : `+${fmt(mine.bp - f.bp)}`}</span></div></li>`).join('')}
+      <h2 class="block-title">친구 초대</h2>
+      <button type="button" class="btn ghost" data-action="invite">${icon('link')} 초대 링크 공유</button>
+    </section>
+
+    <section class="panel soon">
+      <h2 class="block-title">친구 · 피드 · 공동 목표 <span class="tag">준비 중</span></h2>
+      <ul class="soon-list">
+        <li>${icon('community')} 친구 검색·요청·수락, 친구별 운동 기록</li>
+        <li>${icon('share')} 운동 완료 피드, 좋아요·댓글</li>
+        <li>${icon('trophy')} 주간 운동 횟수 공동 목표</li>
       </ul>
-    </section>
-
-    <section class="panel">
-      <header class="panel-head"><span class="hud-label">GROUP CHALLENGE</span></header>
-      ${DEMO_CHALLENGES.map(ch => {
-        const myVal = mine[ch.metric] ?? 0;
-        const members = [[`${profile.nickname} (나)`, myVal], ...ch.members].sort((a, b) => b[1] - a[1]);
-        return `<div class="challenge">
-          <div class="q-name">${esc(ch.name)} <small>${esc(ch.desc)}</small></div>
-          ${members.map(([n, v]) => `<div class="ch-row ${n.endsWith('(나)') ? 'me' : ''}"><span>${esc(n)}</span>${bar(v / ch.goal, v >= ch.goal ? 'done' : '')}<b>${v}/${ch.goal}${ch.unit}</b></div>`).join('')}
-        </div>`;
-      }).join('')}
-    </section>
-
-    <section class="panel feed-panel">
-      <header class="panel-head"><span class="hud-label">FEED</span></header>
-      <ul class="feed">${DEMO_FEED.map(p => {
-        const f = DEMO_FRIENDS.find(x => x.id === p.friend);
-        const on = ui.cheered.has(p.id);
-        return `<li>${avatar(f)}<div class="r-body"><div class="r-name">${esc(f.name)} <span class="tag">${esc(p.tag)}</span> <small class="muted">${esc(p.ago)}</small></div><div>${esc(p.text)}</div></div>
-          <button type="button" class="cheer ${on ? 'on' : ''}" data-action="cheer" data-id="${p.id}" aria-pressed="${on}">🔥 ${p.cheers + (on ? 1 : 0)}</button></li>`;
-      }).join('')}</ul>
+      <p class="muted sm">계정 서버 연동 후 제공됩니다. 현재 기록은 이 기기에만 저장되며 다른 사람에게 공개되지 않습니다.</p>
+      <div class="privacy-now">${icon('lock')} 공개 범위 설정: 운동 기록 <b>${SCOPE[st.settings.shareWorkouts]}</b> · 신체 정보 <b>${SCOPE[st.settings.shareBody]}</b> <a href="#/mypage" class="link">변경</a></div>
     </section>
   </div>`;
+  void esc;
 }
 
-async function shareText(text) {
-  try {
-    if (navigator.share) { await navigator.share({ title: 'Z-TRAINING', text }); return; }
-  } catch (e) { if (e?.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); toast('클립보드에 복사했다'); } catch { toast('복사할 수 없는 환경이다', 'warn'); }
-}
-
-export function onAction(action, el, root, { game: g, profile }) {
+export function onAction(action, el, root, st) {
   switch (action) {
-    case 'rank': ui.rank = el.dataset.v; return true;
-    case 'cheer': ui.cheered.has(el.dataset.id) ? ui.cheered.delete(el.dataset.id) : ui.cheered.add(el.dataset.id); return true;
-    case 'share-today': {
-      const s = g.todayDay.summary;
-      shareText(`[Z-TRAINING] ${profile.nickname} · Lv.${g.level.lv} · 전투력 ${fmt(g.bp.total)}\n오늘 ${s.sets}세트 · ${s.minutes}분 · ${fmt(s.volume)}kg 수련 완료! 🔥 ${g.streak}일 연속`);
+    case 'share-last': {
+      const last = doneSessions(st.sessions).pop();
+      if (last) shareText(shareSummary(last));
       return false;
     }
+    case 'import':
+      promptSheet('친구 루틴 가져오기', { placeholder: '받은 메시지나 ZTR1. 코드를 붙여 넣으세요', multiline: true, ok: '가져오기', maxlength: 20000 }).then(v => {
+        if (v == null) return;
+        const r = R.fromCode(v);
+        toast(r ? `「${r.name}」 루틴을 가져왔습니다` : '올바른 루틴 코드가 아닙니다', r ? '' : 'warn');
+      });
+      return false;
     case 'invite':
-      shareText(`Z-TRAINING에서 같이 수련하자! 전투력 ${fmt(g.bp.total)}에 도전해 봐 → ${location.origin}${location.pathname}`);
+      shareText(`Z-TRAINING으로 같이 운동 기록해요 → ${location.origin}${location.pathname}`);
       return false;
     default: return false;
   }
