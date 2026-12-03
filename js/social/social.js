@@ -48,7 +48,8 @@ export async function initSocial() {
   if (!configured) return;
   try {
     const { createClient } = await import(CDN);
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
+    // 관리자 구글 로그인에서 돌아온 주소(?admin=1)의 인증 코드는 관리자 클라이언트(js/social/adminAuth.js)가 처리한다
+    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: !adminReturn(), autoRefreshToken: true } });
     // 콜백 안에서 다른 Supabase 호출을 기다리면 교착될 수 있어 다음 틱으로 넘긴다
     sb.auth.onAuthStateChange((event, session) => setTimeout(() => onAuth(event, session), 0));
     const { data, error } = await sb.auth.getSession();
@@ -66,7 +67,9 @@ export async function initSocial() {
 }
 
 // 이메일 인증 링크로 돌아왔을 때 주소의 ?code= 를 지운다 (해시 라우팅은 그대로)
+const adminReturn = () => new URLSearchParams(location.search).get('admin') === '1';
 function cleanAuthUrl() {
+  if (adminReturn()) return;
   const u = new URL(location.href);
   let dirty = false;
   ['code', 'error', 'error_code', 'error_description'].forEach(k => { if (u.searchParams.has(k)) { u.searchParams.delete(k); dirty = true; } });

@@ -1,7 +1,7 @@
 // 용원헬스(YONGWON GYM) — 앱 진입점: 상태 초기화, 라우팅, 전역 이벤트 위임, 운동·휴식 타이머
 import { initState, getState, subscribe, workout, elapsedSec, restLeft, onSaveError } from './js/workout/state.js';
 import { activateMuscleKey } from './js/ui/muscleMap.js';
-import { admin, onAdmin, initAdmin } from './js/social/adminAuth.js';
+import { admin, onAdmin, initAdmin, isAdminReturn } from './js/social/adminAuth.js';
 import { closeMobilePreview } from './js/ui/mobilePreview.js';
 import { restoreCatalog } from './js/data/catalog.js';
 import { ROUTES, currentRoute } from './js/router.js';
@@ -236,7 +236,8 @@ subscribe(ev => {
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
 onSocial(() => { if (route) renderView(); });
 window.addEventListener('hashchange', navigate);
-if (!location.hash) history.replaceState(null, '', '#/home');
+if (isAdminReturn()) { history.replaceState(null, '', `${location.pathname}${location.search}#/admin`); initAdmin(); }
+else if (!location.hash) history.replaceState(null, '', '#/home');
 navigate();
 setInterval(tick, 250);
 if (navigator.serviceWorker) {

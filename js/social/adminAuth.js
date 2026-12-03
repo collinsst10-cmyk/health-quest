@@ -9,8 +9,11 @@ const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 export const ADMIN_DOMAIN = 'admin.yongwon-gym.invalid';
 export const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
+/** 구글 로그인 후 돌아온 주소인지 (?admin=1). 회원 로그인 클라이언트는 이 주소의 인증 코드를 건드리지 않는다. */
+export const isAdminReturn = () => new URLSearchParams(location.search).get('admin') === '1';
+
 /** status: off(서버 미설정) · loading · out(로그아웃) · in(관리자 로그인) · error */
-export const admin = { status: configured ? 'idle' : 'off', id: '', error: '', busy: false };
+export const admin = { status: configured ? 'idle' : 'off', id: '', email: '', provider: '', error: '', busy: false };
 
 let sb = null;
 let started = null;
@@ -33,6 +36,9 @@ function errText(e) {
   if (/Invalid login credentials/i.test(m)) return '아이디 또는 비밀번호가 맞지 않습니다';
   if (/Email not confirmed/i.test(m)) return '계정 확인이 끝나지 않았습니다. 대시보드에서 계정을 확인 처리하세요';
   if (/rate limit|too many|For security purposes/i.test(m)) return '시도가 너무 잦습니다. 잠시 후 다시 시도하세요';
+  if (/duplicate key|23505/i.test(m)) return '이미 등록된 계정입니다';
+  if (/provider is not enabled|Unsupported provider/i.test(m)) return '구글 로그인이 아직 설정되지 않았습니다';
+  if (/row-level security|permission denied|42501/i.test(m)) return '권한이 없는 요청입니다';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return '서버에 연결할 수 없습니다. 네트워크를 확인하세요';
   return m || '로그인하지 못했습니다';
 }
@@ -41,15 +47,33 @@ async function client() {
   if (!sb) {
     const { createClient } = await import(CDN);
     sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { storageKey: 'yongwon-gym-admin-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      auth: { storageKey: 'yongwon-gym-admin-auth', flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: isAdminReturn() },
     });
   }
   return sb;
 }
 
-async function isAdmin(userId) {
-  const row = must(await sb.from('gym_roles').select('role').eq('user_id', userId).maybeSingle());
-  return row?.role === 'admin';
+/** 서버 판별 함수: gym_roles 의 admin 이거나 로그인 이메일이 접속 허용 계정에 있을 때 true */
+async function isAdmin() {
+  return must(await sb.rpc('is_gym_admin')) === true;
+}
+
+/** 구글 로그인에서 돌아온 주소(?admin=1&code=…)를 관리자 화면 주소로 정리 */
+function cleanReturnUrl() {
+  if (!isAdminReturn()) return '';
+  const u = new URL(location.href);
+  const error = u.searchParams.get('error_description') || u.searchParams.get('error') || '';
+  ['admin', 'code', 'error', 'error_code', 'error_description', 'state'].forEach(k => u.searchParams.delete(k));
+  history.replaceState(null, '', `${u.pathname}${u.search}#/admin`);
+  return error;
+}
+
+function setUser(user) {
+  admin.status = 'in';
+  admin.id = adminId(user.email);
+  admin.email = String(user.email || '').toLowerCase();
+  admin.provider = user.app_metadata?.provider || 'email';
+  admin.error = '';
 }
 
 /** 저장된 관리자 세션 복원 (관리자 화면에 처음 들어올 때 한 번) */
@@ -59,12 +83,20 @@ export function initAdmin() {
     admin.status = 'loading';
     notify();
     try {
+      const returning = isAdminReturn();
       await client();
-      const { data } = await sb.auth.getSession();
+      const { data, error } = await sb.auth.getSession();
+      const returnError = cleanReturnUrl();
+      if (error) throw error;
+      if (returnError) throw Error(returnError);
       const user = data.session?.user;
-      if (user && await isAdmin(user.id)) { admin.status = 'in'; admin.id = adminId(user.email); }
-      else { if (user) await sb.auth.signOut(); admin.status = 'out'; }
-    } catch (e) { admin.status = 'error'; admin.error = errText(e); }
+      if (user && await isAdmin()) { setUser(user); }
+      else {
+        if (user) await sb.auth.signOut();
+        admin.status = 'out';
+        if (user && returning) admin.error = `등록되지 않은 계정입니다 (${user.email})`;
+      }
+    } catch (e) { admin.status = 'out'; admin.error = errText(e); }
     notify();
   })();
   return started;
@@ -75,20 +107,41 @@ export async function adminSignIn(id, password) {
   if (!email || !password) throw Error('아이디와 비밀번호를 입력하세요');
   await client();
   const { user } = must(await sb.auth.signInWithPassword({ email, password })).session || {};
-  if (!user || !await isAdmin(user.id)) {
+  if (!user || !await isAdmin()) {
     await sb.auth.signOut();
     throw Error('관리자 권한이 없는 계정입니다');
   }
-  admin.status = 'in';
-  admin.id = adminId(user.email);
-  admin.error = '';
+  setUser(user);
   notify();
 }
+
+/** 구글 계정으로 로그인: 구글 화면으로 이동했다가 ?admin=1 주소로 돌아온다 */
+export async function adminGoogle() {
+  await client();
+  must(await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${location.origin}${location.pathname}?admin=1`, queryParams: { prompt: 'select_account' } },
+  }));
+}
+
+// ---------- 접속 허용 계정 (관리자만 조회·추가·삭제, 서버 RLS가 검증) ----------
+export async function listAdminEmails() {
+  return must(await sb.from('gym_admin_emails').select('email, added_at').order('added_at'));
+}
+export async function addAdminEmail(email) {
+  const v = String(email || '').trim().toLowerCase();
+  if (!/^[^@s]+@[^@s]+.[^@s]+$/.test(v)) throw Error('이메일 주소를 확인하세요');
+  must(await sb.from('gym_admin_emails').insert({ email: v }));
+}
+export async function removeAdminEmail(email) {
+  must(await sb.from('gym_admin_emails').delete().eq('email', email));
+}
+export const myAdminEmail = async () => (await sb?.auth.getUser())?.data.user?.email || '';
 
 export async function adminSignOut() {
   if (sb) await sb.auth.signOut().catch(() => {});
   admin.status = 'out';
-  admin.id = '';
+  admin.id = ''; admin.email = ''; admin.provider = '';
   notify();
 }
 

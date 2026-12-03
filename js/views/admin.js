@@ -3,12 +3,12 @@ import { toast } from '../ui/components.js';
 import { catalogById, catalogExercise, catalogList } from '../data/catalog.js';
 import { PARTS, EQUIPMENT, TYPES, TRACKS, MOVEMENTS, exerciseMovement } from '../data/exerciseDb.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
-import { admin, configured, initAdmin, adminSignIn, adminSignOut, adminChangePassword, saveCatalogAsAdmin, adminErrText } from '../social/adminAuth.js';
+import { admin, configured, initAdmin, adminSignIn, adminSignOut, adminChangePassword, saveCatalogAsAdmin, adminErrText, adminGoogle, listAdminEmails, addAdminEmail, removeAdminEmail } from '../social/adminAuth.js';
 import { promptSheet } from '../ui/sheet.js';
 import { icon } from '../ui/components.js';
 import { toggleMobilePreview, closeMobilePreview, previewOpen } from '../ui/mobilePreview.js';
 
-const ui = { selected: null, query: '', filter: '', busy: false, error: '' };
+const ui = { selected: null, query: '', filter: '', busy: false, error: '', emails: null, emailError: '', root: null };
 const blank = { id: '', ko: '', en: '', part: '가슴', equip: '바벨', type: 'weight', track: 'wr', rest: 120 };
 const opts = (list, value) => list.map(([id, label]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''}>${esc(label)}</option>`).join('');
 const field = (name, label, value, attrs = '') => `<label class="field">${label}<input class="input" name="${name}" value="${esc(value ?? '')}" ${attrs}></label>`;
@@ -17,7 +17,9 @@ const area = (name, label, value) => `<label class="field">${label}<textarea cla
 const mediaFields = [['cover', '대표 이미지'], ['start', '시작 자세'], ['end', '종료 자세'], ['motion', '동작 GIF'], ['video', '동작 영상']];
 
 export function render(root) {
-  if (admin.status !== 'in') { root.innerHTML = loginScreen(); if (admin.status === 'idle') initAdmin(); return; }
+  ui.root = root;
+  if (admin.status !== 'in') { ui.emails = null; root.innerHTML = loginScreen(); if (admin.status === 'idle') initAdmin(); return; }
+  if (ui.emails === null && !ui.loadingEmails) { ui.loadingEmails = true; loadEmails(); }
   const ex = catalogById(ui.selected) || blank;
   const list = catalogList().filter(item =>
     `${item.ko} ${item.en} ${item.id}`.toLowerCase().includes(ui.query.toLowerCase()) &&
@@ -26,7 +28,7 @@ export function render(root) {
   root.innerHTML = `<div class="page-head admin-head"><h1>운동 도감 관리</h1><div class="head-actions">
       <button type="button" class="btn ${previewOpen() ? 'primary' : 'ghost'} sm" data-action="admin-mobile-preview" aria-pressed="${previewOpen()}">📱 모바일 미리보기</button>
       <span class="admin-who">${icon('mypage')} ${esc(admin.id)}</span>
-      <button type="button" class="btn ghost sm" data-action="admin-password">비밀번호 변경</button>
+      ${admin.provider === 'email' ? '<button type="button" class="btn ghost sm" data-action="admin-password">비밀번호 변경</button>' : ''}
       <button type="button" class="btn ghost sm" data-action="admin-logout">로그아웃</button>
       <a href="#/home" class="btn ghost sm">GYM MODE</a></div></div>
     <div class="admin-grid">
@@ -35,7 +37,8 @@ export function render(root) {
           <select name="filter" class="input" aria-label="등록 상태">${opts([['', '전체'], ['missing', '대표 이미지 미등록'], ['inactive', '비활성']], ui.filter)}</select>
           <button class="btn ghost">검색</button></form>
         <button class="btn primary wide" data-action="new">종목 등록</button>
-        <ul>${list.map(item => `<li><button data-action="select" data-id="${esc(item.id)}" aria-pressed="${ex.id === item.id}"><b>${esc(item.ko)}</b><small>${esc(item.part)} · ${item.inactive ? '비활성' : item.media?.cover ? '이미지 등록' : '기본 도해'}</small></button></li>`).join('')}</ul>
+        <ul class="admin-ex-list">${list.map(item => `<li><button data-action="select" data-id="${esc(item.id)}" aria-pressed="${ex.id === item.id}"><b>${esc(item.ko)}</b><small>${esc(item.part)} · ${item.inactive ? '비활성' : item.media?.cover ? '이미지 등록' : '기본 도해'}</small></button></li>`).join('')}</ul>
+        ${accountsPanel()}
       </section>
       <section class="panel">
         <h2 class="block-title">${ex.id ? esc(ex.ko) : '새 운동 종목'}</h2>
@@ -70,6 +73,26 @@ export function render(root) {
     </div>`;
 }
 
+function accountsPanel() {
+  const rows = ui.emails;
+  return `<div class="admin-accounts">
+    <h2 class="block-title">접속 허용 계정</h2>
+    <p class="muted sm">여기 등록된 구글 계정(이메일)만 관리자모드에 들어올 수 있습니다.</p>
+    ${rows === null ? '<p class="muted sm">불러오는 중…</p>' : `<ul>${rows.map(r => `<li><span>${esc(r.email)}</span>${r.email === admin.email
+      ? '<small>나</small>' : `<button type="button" class="btn ghost sm" data-action="admin-email-del" data-v="${esc(r.email)}">삭제</button>`}</li>`).join('') || '<li class="muted sm">등록된 계정이 없습니다</li>'}</ul>`}
+    <form data-form="admin-email-add" class="admin-email-add">
+      <input class="input" name="email" type="email" placeholder="추가할 구글 이메일" required autocomplete="off" aria-label="추가할 구글 이메일">
+      <button class="btn ghost">추가</button>
+    </form>
+    ${ui.emailError ? `<p role="alert" class="admin-login-err">${esc(ui.emailError)}</p>` : ''}
+  </div>`;
+}
+
+function loadEmails() {
+  listAdminEmails().then(rows => { ui.emails = rows; }).catch(e => { ui.emails = []; ui.emailError = adminErrText(e); })
+    .finally(() => { ui.loadingEmails = false; if (globalThis.location?.hash.startsWith('#/admin') && ui.root) render(ui.root); });
+}
+
 function loginScreen() {
   const wait = admin.status === 'loading' || admin.status === 'idle';
   return `<section class="admin-login" aria-labelledby="admin-login-title">
@@ -77,12 +100,17 @@ function loginScreen() {
     <h1 id="admin-login-title">관리자 접속</h1>
     ${!configured ? '<p class="admin-login-msg">서버가 연결되지 않아 관리자모드를 사용할 수 없습니다.</p>'
       : wait ? '<p class="admin-login-msg">접속 정보를 확인하고 있습니다…</p>'
-      : `<form data-form="admin-login" class="admin-login-form" autocomplete="on">
+      : `<button type="button" class="btn big admin-google" data-action="admin-google" ${admin.busy ? 'disabled' : ''}>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+          Google 계정으로 로그인</button>
+        ${admin.error ? `<p class="admin-login-err" role="alert">${esc(admin.error)}</p>` : ''}
+        <p class="admin-login-msg sm">등록된 계정만 접속할 수 있습니다.</p>
+        <details class="admin-id-login"><summary>아이디로 로그인</summary>
+      <form data-form="admin-login" class="admin-login-form" autocomplete="on">
         <label class="field">아이디<input class="input" name="id" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="80"></label>
         <label class="field">비밀번호<input class="input" name="password" type="password" autocomplete="current-password" required maxlength="72"></label>
-        ${admin.error ? `<p class="admin-login-err" role="alert">${esc(admin.error)}</p>` : ''}
         <button class="btn primary big" ${admin.busy ? 'disabled' : ''}>${admin.busy ? '확인 중…' : '관리자 로그인'}</button>
-      </form>`}
+      </form></details>`}
     <a href="#/home" class="admin-login-back">← GYM MODE로 돌아가기</a>
   </section>`;
 }
@@ -90,6 +118,17 @@ function loginScreen() {
 export function onAction(action, el) {
   if (action === 'admin-logout') { closeMobilePreview(); adminSignOut(); return false; }
   if (action === 'admin-mobile-preview') { toggleMobilePreview(); return true; }
+  if (action === 'admin-google') {
+    admin.busy = true; admin.error = '';
+    adminGoogle().catch(e => { admin.busy = false; admin.error = adminErrText(e); if (ui.root) render(ui.root); });
+    return true;
+  }
+  if (action === 'admin-email-del') {
+    const email = el.dataset.v;
+    removeAdminEmail(email).then(() => { ui.emails = ui.emails.filter(r => r.email !== email); toast(`${email} 접속을 막았습니다`); })
+      .catch(e => { ui.emailError = adminErrText(e); }).finally(() => ui.root && render(ui.root));
+    return false;
+  }
   if (action === 'admin-password') {
     promptSheet('새 관리자 비밀번호 (8자 이상)', { type: 'password', maxlength: 72 }).then(async v => {
       if (v == null) return;
@@ -114,6 +153,13 @@ export function onSubmit(form, root) {
     adminSignIn(data.get('id'), data.get('password'))
       .catch(e => { admin.error = adminErrText(e); })
       .finally(() => { admin.busy = false; if (location.hash.startsWith('#/admin')) render(root); });
+    return false;
+  }
+  if (form.dataset.form === 'admin-email-add') {
+    const email = new FormData(form).get('email');
+    ui.emailError = '';
+    addAdminEmail(email).then(() => { toast('접속 허용 계정을 추가했습니다'); ui.emails = null; })
+      .catch(e => { ui.emailError = adminErrText(e); }).finally(() => ui.root && render(ui.root));
     return false;
   }
   if (admin.status !== 'in' || ui.busy) return false;
