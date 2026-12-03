@@ -130,7 +130,7 @@ export async function listAdminEmails() {
 }
 export async function addAdminEmail(email) {
   const v = String(email || '').trim().toLowerCase();
-  if (!/^[^@s]+@[^@s]+.[^@s]+$/.test(v)) throw Error('이메일 주소를 확인하세요');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw Error('이메일 주소를 확인하세요');
   must(await sb.from('gym_admin_emails').insert({ email: v }));
 }
 export async function removeAdminEmail(email) {
