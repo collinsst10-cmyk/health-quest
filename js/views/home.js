@@ -5,7 +5,7 @@ import { workout, getState, sessionActions, elapsedSec, restLeft, records, exByI
 import { periodStats, doneSessions, change, sessionSummary, estimateMinutes } from '../workout/calc.js';
 import { dur, vol, delta, clock } from '../ui/format.js';
 import { sessionRow } from './shared.js';
-import { musclePicker, muscleTile } from '../ui/muscleMap.js';
+import { musclePicker } from '../ui/muscleMap.js';
 import { openLibrary } from './library.js';
 
 function weekBlock(st) {
@@ -60,7 +60,6 @@ function todayBlock(st) {
     : routine ? `<button class="btn primary big" data-action="start-routine" data-id="${esc(routine.id)}">${icon('play')} 운동 시작</button>`
       : `<button class="btn primary big" data-action="start-free">${icon('play')} 자유 운동 시작</button>`;
   return `<section class="today-panel gym-hero">
-    <div class="hero-art" aria-hidden="true">${muscleTile(artPart || '전신')}</div>
     <div class="hero-content">
       <div class="hero-state">${active ? rest ? '휴식 중' : '운동 중' : complete ? '오늘 운동 완료' : '오늘의 운동'}</div>
       <h1>${esc(active ? current?.name || active.name : routine?.name || (complete ? complete.name : '운동 시작'))}</h1>

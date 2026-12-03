@@ -49,37 +49,9 @@ body::before { display: none; }
   align-items: end;
   padding: clamp(20px, 5vw, 48px);
   color: #faf8f3;
-  background: #17191d;
+  background: radial-gradient(ellipse 70% 120% at 100% 0%, rgba(229, 27, 35, .22), transparent 60%), #141213;
 }
-.gym-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(122deg, transparent 0 40px, #ffffff0a 40px 41px, transparent 41px 66px);
-  mask-image: linear-gradient(90deg, transparent 12%, #000 100%);
-  z-index: -2;
-}
-.hero-art {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: clamp(180px, 49%, 420px);
-  right: 0;
-  top: -24%;
-  height: 172%;
-  transform: rotate(12deg);
-  background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(229, 27, 35, .14) 27px 28px) 50% 0 / 100% 100%, #1a1314;
-  z-index: -1;
-  opacity: .86;
-}
-.hero-art svg { width: 92%; height: 80%; transform: translate(0, 0) rotate(-12deg); }
-.hero-art .muscle-base { fill: #35363c; stroke: #a4a0a0; }
-.hero-art .muscle-zone { fill: #7e1d22; }
-.hero-art .muscle-zone.selected { fill: #c4232b; }
-.hero-content {
-  max-width: min(78%, 650px);
-  background: linear-gradient(90deg, #0d0b0bf2, #0d0b0bc4 58%, transparent);
-}
+.hero-content { max-width: 650px; }
 .hero-state { color: #ff4a50; font-weight: 800; letter-spacing: .06em; font-size: .85rem; }
 .hero-content h1 { margin: 7px 0; font-size: clamp(2.05rem, 5.8vw, 4.2rem); font-weight: 900; letter-spacing: -.065em; line-height: 1.08; overflow-wrap: anywhere; }
 .hero-content p { margin: 0 0 15px; color: #c9c1c1; font-size: .88rem; }
@@ -94,15 +66,14 @@ body::before { display: none; }
 .map-tabs { display: flex; justify-content: center; gap: 6px; }
 .map-tabs button, .map-parts button { border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); color: var(--text); min-height: 44px; padding: 4px 8px; cursor: pointer; }
 .map-tabs button[aria-pressed="true"], .map-parts button[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: transparent; font-weight: 800; }
-.map-figure { display: grid; place-items: center; background: repeating-linear-gradient(0deg, transparent 0 24px, var(--line) 24px 25px); margin: 10px auto; height: 218px; }
+.map-figure { display: grid; place-items: center; background: radial-gradient(ellipse 50% 60% at 50% 45%, rgba(229, 27, 35, .08), transparent 70%); margin: 10px auto; height: 300px; }
 .map-figure svg { height: 100%; max-width: 100%; }
-.muscle-base { fill: #34373f; stroke: #666b74; stroke-width: 1.2; }
-.muscle-line { fill: none; stroke: #797e84; stroke-width: .85; opacity: .6; }
-.muscle-zone { fill: #62656d; stroke: #202226; stroke-width: 1.1; transition: fill .16s; }
+.muscle-base { fill: #262325; }
+.muscle-zone { fill: #403b3d; transition: fill .16s, filter .16s; }
 .muscle-zone[tabindex] { cursor: pointer; }
-.muscle-zone.heated { fill: color-mix(in srgb, #e51b23 calc(var(--intensity) * 100%), #535760); }
-.muscle-zone.secondary { fill: #7a2a2e; }
-.muscle-zone.selected, .muscle-zone[tabindex]:hover, .muscle-zone:focus-visible { fill: #ff3b42; }
+.muscle-zone.heated { fill: color-mix(in srgb, #e51b23 calc(var(--intensity) * 100%), #403b3d); }
+.muscle-zone.secondary { fill: #7a1e23; }
+.muscle-zone.selected, .muscle-zone[tabindex]:hover, .muscle-zone:focus-visible { fill: #ff2b33; filter: drop-shadow(0 0 4px rgba(229, 27, 35, .7)); }
 .muscle-zone:focus-visible { outline: none; stroke: #fff; stroke-width: 2; }
 .map-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; font-size: .8rem; }
 .map-parts button b { font-family: var(--num); margin-left: 3px; }
@@ -350,6 +321,15 @@ body::before { display: none; }
 .panel, .wex, .rcard, .list-card { border-color: rgba(255, 255, 255, .07); }
 .panel:hover, .rcard:hover, .list-card:hover { border-color: rgba(229, 27, 35, .32); }
 .hero-content h1 { text-transform: uppercase; }
-.hero-art { box-shadow: inset 0 0 60px rgba(229, 27, 35, .18); }
 .live-dot, .ab-dot { box-shadow: 0 0 8px var(--accent); }
 .rest-dock.full .rest-ring span { text-shadow: 0 0 18px rgba(229, 27, 35, .45); }
+.admin-google { width: 100%; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 700; }
+.admin-google:hover:not(:disabled) { background: #f4f4f5; }
+.admin-google svg { width: 20px; height: 20px; }
+.admin-id-login summary { cursor: pointer; color: var(--muted); font-size: .88rem; font-weight: 700; padding: 6px 0; }
+.admin-id-login[open] summary { margin-bottom: 10px; }
+.admin-accounts { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.admin-accounts ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; max-height: none; }
+.admin-accounts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 8px; background: var(--surface-2); border-radius: 6px; overflow-wrap: anywhere; font-size: .88rem; }
+.admin-accounts li small { color: var(--accent); font-weight: 800; }
+.admin-email-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
