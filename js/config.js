@@ -3,5 +3,5 @@
 // anon 키는 브라우저에 공개되도록 설계된 키이며, 데이터 접근은 supabase/schema.sql 의 RLS 정책이 서버에서 검증한다.
 // service_role 키는 절대 여기에 넣지 않는다.
 // 비워 두면 커뮤니티 기능만 꺼지고, 운동 기록은 지금처럼 이 기기에만 저장된다.
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://ebjaryjojwwysceltpih.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_qTTp9FElVhhpesLhQ37v3Q_5q0Xlzvg'; // publishable 키(공개용). secret 키는 넣지 않는다.
