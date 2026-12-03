@@ -1,5 +1,5 @@
 const prefix = 'yongwon-gym-shell-';
-const version = prefix + '4';
+const version = prefix + '6';
 const assets = [
   './', './index.html', './app.js', './style.css', './gym.css', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
@@ -42,7 +42,8 @@ const assets = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache => cache.addAll(assets)));
+  // 항상 서버 우선이라 새 버전을 기다리지 않고 바로 적용해도 안전하다
+  event.waitUntil(caches.open(version).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -63,7 +64,8 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(version);
     try {
-      const live = await fetch(request);
+      // GitHub Pages는 파일을 10분 캐시한다. 배포 직후 새 파일과 옛 파일이 섞이지 않도록 매번 서버에 최신인지 확인한다.
+      const live = await fetch(request, { cache: 'no-cache' });
       if (live.ok) {
         await cache.put(request, live.clone()).catch(() => {});
         return live;
