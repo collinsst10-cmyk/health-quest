@@ -177,8 +177,26 @@ function resultView(st) {
 
 const fmtPr = (k, v) => (k === 'e1rm' || k === 'kg' ? w(v) : k === 'reps' ? `${v}회` : k === 'sec' ? secText(v) : k === 'km' ? dist(v) : v);
 
+// 현재 세트 카드에서 세트 완료·운동 넘김·휴식 건너뛰기를 하면, 카드가 화면에서 벗어나 있을 때만 부드럽게 맞춘다.
+// (아래 전체 세트 목록을 고치는 중에는 화면을 끌어올리지 않는다)
+let alignFocus = 0; // 요청 시각 — 바로 이어지는 다시 그리기에서만 유효
+function keepFocusInView(root) {
+  if (Date.now() - alignFocus > 800) return;
+  alignFocus = 0;
+  requestAnimationFrame(() => {
+    const card = root.querySelector('.focus') || root.querySelector('.srow:not(.done)');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    const bar = root.querySelector('.live-bar')?.getBoundingClientRect().bottom || 0;
+    const dock = root.querySelector('.rest-dock.on .rest-inner')?.getBoundingClientRect().top || innerHeight;
+    if (r.top >= bar - 1 && r.bottom <= dock) return;
+    card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+
 export function render(root, st) {
   root.innerHTML = st.active ? liveView(st) : ui.resultId ? resultView(st) : startView(st);
+  if (st.active) keepFocusInView(root); else alignFocus = 0;
 }
 
 // ---------- 이벤트 ----------
@@ -207,6 +225,7 @@ export function onAction(action, el, root, st) {
   if (s && action === 'toggle-done' && el.closest('.focus')) {
     // 포커스한 운동의 세트를 모두 끝내면 다음 미완료 운동으로 자동 이동
     const weId = el.closest('[data-we]').dataset.we;
+    alignFocus = Date.now();
     loggerAction(action, el, 'active', s);
     const we = getState().active?.exercises.find(x => x.id === weId);
     if (we && !we.sets.some(x => !x.done)) { ui.focus = null; return true; }
@@ -216,7 +235,7 @@ export function onAction(action, el, root, st) {
   switch (action) {
     case 'focus-go': {
       const we = s?.exercises[+el.dataset.v];
-      if (we) ui.focus = we.id;
+      if (we) { ui.focus = we.id; alignFocus = Date.now(); }
       return true;
     }
     case 'rest-mini': ui.restMini = !ui.restMini; return true;
@@ -236,8 +255,8 @@ export function onAction(action, el, root, st) {
       return false;
     case 'rest-adj': workout.adjustRest(+el.dataset.v); return false;
     case 'rest-skip':
+      alignFocus = Date.now();
       workout.skipRest();
-      (root.querySelector('.focus') || root.querySelector('.srow:not(.done)'))?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return false;
     case 'rest-start': workout.startRest(+el.dataset.v); return false;
     case 'close-result': ui.resultId = null; return true;

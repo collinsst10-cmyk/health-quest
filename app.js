@@ -36,7 +36,8 @@ function renderNav() {
 
 function renderActiveBar() {
   const s = getState().active;
-  const show = s && route?.id !== 'training';
+  // 홈은 큰 '운동 이어하기' 버튼이 같은 역할을 하므로 바를 띄우지 않는다
+  const show = s && route?.id !== 'training' && route?.id !== 'home';
   document.body.classList.toggle('has-active', !!show);
   if (!show) { activeBar.innerHTML = ''; return; }
   const left = restLeft(s);
@@ -70,9 +71,16 @@ function renderView({ animate = false } = {}) {
   renderActiveBar();
 }
 
+// 메뉴마다 스크롤 위치를 기억해 돌아왔을 때 다시 맞출 필요가 없게 한다
+const scrollMemo = new Map();
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
 function navigate() {
   const next = currentRoute();
   const changed = next.route !== route;
+  if (changed && route) scrollMemo.set(route.id, window.scrollY);
+  // 메뉴 순서로 슬라이드 방향을 정한다 (왼쪽 메뉴로 가면 왼쪽에서 밀려 들어옴)
+  document.documentElement.dataset.nav = route && changed && ROUTES.indexOf(next.route) < ROUTES.indexOf(route) ? 'back' : 'forward';
   const go = () => {
     route = next.route;
     if (route.id !== 'admin') closeMobilePreview();
@@ -81,15 +89,27 @@ function navigate() {
     document.body.dataset.route = route.id;
     route.view.onEnter?.(params, getState());
     renderView({ animate: changed && !document.startViewTransition });
-    if (changed) { window.scrollTo(0, 0); viewEl.focus({ preventScroll: true }); }
+    if (changed) {
+      // 특정 항목을 여는 이동이면 맨 위, 메뉴만 오가면 이전에 보던 위치로
+      window.scrollTo(0, next.params.toString() ? 0 : scrollMemo.get(route.id) || 0);
+      viewEl.focus({ preventScroll: true });
+    }
   };
-  if (changed && route && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (changed && route && document.startViewTransition && !reduceMotion.matches) {
     // 빠르게 메뉴를 옮기거나 화면 크기가 바뀌면 전환이 취소되는데, 이는 정상이므로 오류로 남기지 않는다
     const t = document.startViewTransition(go);
     [t.ready, t.finished, t.updateCallbackDone].forEach(p => p?.catch(() => {}));
   }
   else go();
 }
+
+// 지금 보고 있는 메뉴를 다시 누르면 부드럽게 맨 위로
+navEl.addEventListener('click', e => {
+  const item = e.target.closest('.nav-item');
+  if (!item || item.dataset.route !== route?.id || location.hash.includes('?')) return;
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+});
 
 // ---------- 전역 이벤트 위임 ----------
 document.addEventListener('keydown', activateMuscleKey);
