@@ -48,19 +48,19 @@ export function orb(star, on = true) {
   const r = star >= 6 ? 7 : star >= 4 ? 8.5 : 10;
   return `<svg class="orb ${on ? 'on' : 'off'}" viewBox="0 0 100 100" aria-label="${star}성 구슬 ${on ? '획득' : '미획득'}">
     <circle cx="50" cy="50" r="46" fill="${on ? 'url(#g-orb)' : 'url(#g-orb-off)'}"/>
-    ${STAR_POS[star].map(([x, y]) => `<path d="${starPath(x, y, r)}" fill="${on ? '#e02a1b' : '#3a4a40'}"/>`).join('')}
+    ${STAR_POS[star].map(([x, y]) => `<path d="${starPath(x, y, r)}" fill="${on ? '#e02a1b' : '#c9d3cf'}"/>`).join('')}
     <ellipse cx="36" cy="28" rx="16" ry="9" fill="#fff" opacity="${on ? 0.55 : 0.12}" transform="rotate(-30 36 28)"/>
   </svg>`;
 }
 
 // ---------- 캐릭터 (오리지널 전사 실루엣, 전투력 등급에 따라 오라 색 변화) ----------
-export function fighter(color = '#b6ff3b', size = '') {
+export function fighter(color = '#2f9e83', size = '') {
   return `<svg class="fighter ${size}" viewBox="0 0 120 120" aria-hidden="true">
     <defs><radialGradient id="aura-${color.slice(1)}" cx="50%" cy="55%" r="50%">
       <stop offset="0" stop-color="${color}" stop-opacity=".55"/><stop offset=".7" stop-color="${color}" stop-opacity=".12"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
     <path class="aura" d="M60 6c8 14 20 10 22 26 10-6 18 4 14 16 10 4 12 18 2 26 8 10 0 26-14 26H36c-14 0-22-16-14-26-10-8-8-22 2-26-4-12 4-22 14-16 2-16 14-12 22-26z" fill="url(#aura-${color.slice(1)})"/>
-    <path d="M30 118c0-22 12-38 30-38s30 16 30 38z" fill="#13281c" stroke="${color}" stroke-width="2"/>
-    <path d="M47 84l13 18 13-18" fill="none" stroke="${color}" stroke-width="2"/>
+    <path d="M30 118c0-22 12-38 30-38s30 16 30 38z" fill="${color}"/>
+    <path d="M47 84l13 18 13-18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="52" y="66" width="16" height="16" rx="5" fill="#e8c9a8"/>
     <circle cx="60" cy="52" r="20" fill="#f1d3b2"/>
     <path d="M38 50c0-16 10-25 22-25s22 9 22 25l-6-4-4-10-6 6-6-9-6 9-6-6-4 10z" fill="#101a14"/>
@@ -72,7 +72,7 @@ export function fighter(color = '#b6ff3b', size = '') {
 }
 
 // ---------- 스카우터 원형 게이지 ----------
-export function gauge(p, color = '#b6ff3b') {
+export function gauge(p, color = '#2f9e83') {
   const R = 88, C = 2 * Math.PI * R, arc = C * 0.75;
   const ticks = Array.from({ length: 31 }, (_, i) => {
     const a = (135 + i * 9) * Math.PI / 180;

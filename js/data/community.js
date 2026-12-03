@@ -2,11 +2,11 @@
 // 화면은 이 모양의 데이터만 기대하므로 같은 필드로 내려주면 그대로 동작한다.
 
 export const DEMO_FRIENDS = [
-  { id: 'f1', name: '번개주먹', level: 22, bp: 18420, weekDays: 4, monthDays: 9, streak: 12, growth: 6.2, color: '#ff8a1f', status: '하체 수련 완료' },
-  { id: 'f2', name: '새벽러너', level: 15, bp: 9870, weekDays: 5, monthDays: 11, streak: 21, growth: 3.1, color: '#4dffd2', status: '러닝 5km' },
-  { id: 'f3', name: '스쿼트요정', level: 18, bp: 13250, weekDays: 3, monthDays: 8, streak: 5, growth: 11.4, color: '#ffe14d', status: '스쿼트 PR 갱신!' },
-  { id: 'f4', name: '철판김', level: 27, bp: 24100, weekDays: 2, monthDays: 6, streak: 2, growth: 1.8, color: '#ff4136', status: '휴식일 🌙' },
-  { id: 'f5', name: '헬린이탈출', level: 7, bp: 4310, weekDays: 3, monthDays: 7, streak: 8, growth: 14.9, color: '#b6ff3b', status: '첫 풀업 성공' },
+  { id: 'f1', name: '번개주먹', level: 22, bp: 18420, weekDays: 4, monthDays: 9, streak: 12, growth: 6.2, color: '#f07f63', status: '하체 수련 완료' },
+  { id: 'f2', name: '새벽러너', level: 15, bp: 9870, weekDays: 5, monthDays: 11, streak: 21, growth: 3.1, color: '#4b93d6', status: '러닝 5km' },
+  { id: 'f3', name: '스쿼트요정', level: 18, bp: 13250, weekDays: 3, monthDays: 8, streak: 5, growth: 11.4, color: '#e3a12f', status: '스쿼트 PR 갱신!' },
+  { id: 'f4', name: '철판김', level: 27, bp: 24100, weekDays: 2, monthDays: 6, streak: 2, growth: 1.8, color: '#8d7fdc', status: '휴식일 🌙' },
+  { id: 'f5', name: '헬린이탈출', level: 7, bp: 4310, weekDays: 3, monthDays: 7, streak: 8, growth: 14.9, color: '#2f9e83', status: '첫 풀업 성공' },
 ];
 
 export const DEMO_FEED = [

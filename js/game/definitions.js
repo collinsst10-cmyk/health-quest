@@ -20,12 +20,12 @@ export const LEVEL_TITLES = [
 
 /** 전투력 등급 (스카우터 판독 결과) */
 export const POWER_TIERS = [
-  { min: 0, name: '일반인', color: '#cfe8d6' },
-  { min: 2000, name: '수련생', color: '#b6ff3b' },
-  { min: 5000, name: '숙련자', color: '#4dffd2' },
-  { min: 10000, name: '강자', color: '#ffe14d' },
-  { min: 20000, name: '초인', color: '#ff8a1f' },
-  { min: 50000, name: '측정 불가', color: '#ff4136' },
+  { min: 0, name: '일반인', color: '#7f9590' },
+  { min: 2000, name: '수련생', color: '#2f9e83' },
+  { min: 5000, name: '숙련자', color: '#4b93d6' },
+  { min: 10000, name: '강자', color: '#d9952a' },
+  { min: 20000, name: '초인', color: '#f07f63' },
+  { min: 50000, name: '측정 불가', color: '#d9465a' },
 ];
 
 const pct = (cur, goal) => Math.min(1, goal ? cur / goal : 0);
