@@ -74,10 +74,10 @@ function page1(st, today) {
 
   const cta = active
     ? `<a href="#/training" class="hm-cta live" aria-label="진행 중인 운동 이어하기">
-        <span class="cta-ico" aria-hidden="true">${icon('play')}</span><span class="cta-div" aria-hidden="true"></span><span class="cta-txt">${rest ? '휴식 중' : active.pausedAt ? '일시정지' : '운동 이어하기'}</span>
+        <span class="cta-txt"><span class="cta-play" aria-hidden="true">${icon('play')}</span>${rest ? '휴식 중' : active.pausedAt ? '일시정지' : '운동 이어하기'}</span>
         <em data-clock="${rest ? 'rest' : 'elapsed'}">${clock(rest ? restLeft(active) : elapsedSec(active))}</em>${ARROW}<i class="cta-slash" aria-hidden="true"></i>
       </a>`
-    : `<button type="button" class="hm-cta" data-action="start-main"><span class="cta-ico" aria-hidden="true">${icon('play')}</span><span class="cta-div" aria-hidden="true"></span><span class="cta-txt">운동 시작하기 ${ARROW}</span><i class="cta-slash" aria-hidden="true"></i></button>`;
+    : `<button type="button" class="hm-cta" data-action="start-main"><span class="cta-txt"><span class="cta-play" aria-hidden="true">${icon('play')}</span>운동 시작하기 ${ARROW}</span><i class="cta-slash" aria-hidden="true"></i></button>`;
   const sub = active
     ? `<p class="hm-note">${esc(active.name)} 진행 중</p>`
     : `<div class="hm-subs">
