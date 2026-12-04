@@ -24,11 +24,13 @@
 관리자 로그인용으로 `...?admin=1` 만 넣어 두었다면 위 주소를 추가하세요.
 
 ## 3. 구글 로그인
-2026-12-04 확인 결과 Supabase의 Google 로그인은 **꺼져 있습니다**. 아래 순서로 켭니다.
-1. Google Cloud Console → **API 및 서비스 → 사용자 인증 정보 → OAuth 클라이언트 ID 만들기**(웹 애플리케이션).
+2026-12-04 적용 완료: 구글 클라우드 프로젝트 `yongwon-gym-2730`, OAuth 클라이언트 "YONGWON GYM Supabase", 게시 상태 **프로덕션**.
+1. Google Cloud Console → **Google 인증 플랫폼 → 클라이언트 → 클라이언트 만들기**(웹 애플리케이션).
 2. **승인된 리디렉션 URI**: `https://ebjaryjojwwysceltpih.supabase.co/auth/v1/callback`
-3. 받은 클라이언트 ID·보안 비밀을 Supabase **Authentication → Sign In / Providers → Google** 에 넣고 켭니다.
-4. **OAuth 동의 화면**을 "프로덕션"으로 게시해야 테스트 사용자 외 누구나 로그인할 수 있습니다.
+3. **브랜딩**: 앱 이름, 지원 이메일, 홈페이지 `https://collinsst10-cmyk.github.io/health-quest/`, 개인정보처리방침 `https://collinsst10-cmyk.github.io/health-quest/privacy.html`, 승인된 도메인 `collinsst10-cmyk.github.io`·`ebjaryjojwwysceltpih.supabase.co`. 개인정보처리방침 링크가 없으면 **앱 게시** 버튼이 눌리지 않습니다.
+4. **대상 → 앱 게시**로 "프로덕션 단계"로 바꿔야 테스트 사용자 외 누구나 로그인할 수 있습니다. 이메일·프로필만 요청하므로 구글 심사는 필요 없습니다. 로고를 올리면 심사가 필요해지니 올리지 마세요.
+5. 클라이언트 ID·보안 비밀번호를 Supabase **Authentication → Sign In / Providers → Google** 에 넣고 켭니다. 구글은 보안 비밀번호를 만든 뒤 다시 보여 주지 않으므로, 잃어버리면 클라이언트 화면 ⓘ → **클라이언트 보안 비밀번호 추가**로 새로 만들어 넣습니다.
+- 구글 계정 선택 화면에 "ebjaryjojwwysceltpih.supabase.co(으)로 이동"이라고 보이는 것은 정상입니다(앱 이름으로 바꾸려면 Supabase 유료 사용자 지정 도메인이 필요).
 
 ## 4. 카카오 로그인
 1. https://developers.kakao.com → 로그인 → **내 애플리케이션 → 애플리케이션 추가하기** (앱 이름: 용원헬스).
