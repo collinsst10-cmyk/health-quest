@@ -3,12 +3,13 @@ import { toast } from '../ui/components.js';
 import { catalogById, catalogExercise, catalogList } from '../data/catalog.js';
 import { PARTS, EQUIPMENT, TYPES, TRACKS, MOVEMENTS, exerciseMovement } from '../data/exerciseDb.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
+import { renderImageLibrary, onImageAction, imageState } from './adminImages.js';
 import { admin, configured, initAdmin, adminSignIn, adminSignOut, adminChangePassword, saveCatalogAsAdmin, adminErrText, adminGoogle, listAdminEmails, addAdminEmail, removeAdminEmail } from '../social/adminAuth.js';
 import { promptSheet } from '../ui/sheet.js';
 import { icon } from '../ui/components.js';
 import { toggleMobilePreview, closeMobilePreview, previewOpen } from '../ui/mobilePreview.js';
 
-const ui = { selected: null, query: '', filter: '', busy: false, error: '', emails: null, emailError: '', root: null };
+const ui = { tab: 'catalog', selected: null, query: '', filter: '', busy: false, error: '', emails: null, emailError: '', root: null };
 const blank = { id: '', ko: '', en: '', part: '가슴', equip: '바벨', type: 'weight', track: 'wr', rest: 120 };
 const opts = (list, value) => list.map(([id, label]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''}>${esc(label)}</option>`).join('');
 const field = (name, label, value, attrs = '') => `<label class="field">${label}<input class="input" name="${name}" value="${esc(value ?? '')}" ${attrs}></label>`;
@@ -23,7 +24,7 @@ export function render(root) {
   const ex = catalogById(ui.selected) || blank;
   const list = catalogList().filter(item =>
     `${item.ko} ${item.en} ${item.id}`.toLowerCase().includes(ui.query.toLowerCase()) &&
-    (ui.filter !== 'missing' || !item.media?.cover) && (ui.filter !== 'inactive' || item.inactive),
+    (ui.filter !== 'missing' || (!item.media?.cover && !imageState(item.id).served)) && (ui.filter !== 'inactive' || item.inactive),
   ).sort((a, b) => a.ko.localeCompare(b.ko, 'ko'));
   root.innerHTML = `<div class="page-head admin-head"><h1>운동 도감 관리</h1><div class="head-actions">
       <button type="button" class="btn ${previewOpen() ? 'primary' : 'ghost'} sm" data-action="admin-mobile-preview" aria-pressed="${previewOpen()}">📱 모바일 미리보기</button>
@@ -31,13 +32,15 @@ export function render(root) {
       ${admin.provider === 'email' ? '<button type="button" class="btn ghost sm" data-action="admin-password">비밀번호 변경</button>' : ''}
       <button type="button" class="btn ghost sm" data-action="admin-logout">로그아웃</button>
       <a href="#/home" class="btn ghost sm">GYM MODE</a></div></div>
-    <div class="admin-grid">
+    <div class="admin-tabs" role="tablist">${[['catalog', '종목 편집'], ['images', '이미지 라이브러리']].map(([id, label]) =>
+      `<button type="button" role="tab" class="btn sm ${ui.tab === id ? 'primary' : 'ghost'}" aria-selected="${ui.tab === id}" data-action="admin-tab" data-v="${id}">${label}</button>`).join('')}</div>
+    ${ui.tab === 'images' ? renderImageLibrary(catalogList()) : `<div class="admin-grid">
       <section class="panel admin-list">
         <form data-form="admin-search"><label class="field">종목 검색<input class="input" name="query" type="search" value="${esc(ui.query)}"></label>
           <select name="filter" class="input" aria-label="등록 상태">${opts([['', '전체'], ['missing', '대표 이미지 미등록'], ['inactive', '비활성']], ui.filter)}</select>
           <button class="btn ghost">검색</button></form>
         <button class="btn primary wide" data-action="new">종목 등록</button>
-        <ul class="admin-ex-list">${list.map(item => `<li><button data-action="select" data-id="${esc(item.id)}" aria-pressed="${ex.id === item.id}"><b>${esc(item.ko)}</b><small>${esc(item.part)} · ${item.inactive ? '비활성' : item.media?.cover ? '이미지 등록' : '기본 도해'}</small></button></li>`).join('')}</ul>
+        <ul class="admin-ex-list">${list.map(item => `<li><button data-action="select" data-id="${esc(item.id)}" aria-pressed="${ex.id === item.id}"><b>${esc(item.ko)}</b><small>${esc(item.part)} · ${item.inactive ? '비활성' : item.media?.cover || imageState(item.id).served ? '이미지 등록' : '기본 도해'}</small></button></li>`).join('')}</ul>
         ${accountsPanel()}
       </section>
       <section class="panel">
@@ -70,7 +73,7 @@ export function render(root) {
         </details>
         ${ui.error ? `<p role="alert">${esc(ui.error)}</p>` : ''}
       </section>
-    </div>`;
+    </div>`}`;
 }
 
 function accountsPanel() {
@@ -137,6 +140,8 @@ export function onAction(action, el) {
     return false;
   }
   if (admin.status !== 'in' || ui.busy) return false;
+  if (action === 'admin-tab') { ui.tab = el.dataset.v; return true; }
+  if (action.startsWith('img-')) return onImageAction(action, el, catalogList());
   if (action === 'select') ui.selected = el.dataset.id;
   else if (action === 'new') ui.selected = null;
   else return false;

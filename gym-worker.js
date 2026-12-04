@@ -1,6 +1,9 @@
 const prefix = 'yongwon-gym-shell-';
 // 버전은 js/version.js의 APP_VERSION을 app.js가 등록 주소(?v=)로 넘겨 준다
 const version = prefix + (new URL(self.location.href).searchParams.get('v') || 'dev');
+// 운동 그림 라이브러리: 버전 폴더(v1, v2…)의 파일은 절대 바뀌지 않으므로 한 번 받으면 앱 버전이 바뀌어도 계속 쓴다
+const mediaCache = 'yongwon-gym-media-v1';
+const isLibraryImage = url => /\/assets\/exercises\/[a-z0-9-]+\/[a-z0-9-]+\/v\d+\/[a-z]+\.(?:png|jpe?g|webp)$/.test(url.pathname);
 const assets = [
   './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
@@ -36,6 +39,9 @@ const assets = [
   './js/workout/store.js',
   './js/data/catalog.js',
   './js/ui/exerciseArt.js',
+  './js/ui/exerciseImage.js',
+  './js/views/adminImages.js',
+  './assets/exercises/library.js',
   './js/ui/muscleMap.js',
   './js/views/admin.js',
   './js/data/entryTypes.js',
@@ -54,7 +60,6 @@ const assets = [
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
   './assets/icons/apple-touch-icon.png?v=2',
   ...['chest', 'back', 'shoulders', 'legs', 'arms', 'abs', 'cardio', 'full-body'].map(f => './assets/workout/body-parts/' + f + '.jpg'),
-  ...['bench-press.jpg', 'incline-dumbbell-press.jpg', 'lat-pulldown.webp', 'barbell-row.webp', 'squat.jpg', 'deadlift.webp', 'pull-up.webp', 'chin-up.webp'].map(f => './assets/workout/exercises/' + f),
   ...['anatomy-front',
  'anatomy-back', 'char-tired', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'char-' + n)].map(f => './assets/game/' + f + '.webp'),
 ];
@@ -75,6 +80,16 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (isLibraryImage(url)) {
+    event.respondWith(caches.open(mediaCache).then(async cache => {
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      const live = await fetch(request);
+      if (live.ok) await cache.put(request, live.clone()).catch(() => {});
+      return live;
+    }));
+    return;
+  }
   const inShell = assets.some(file => new URL(file, self.registration.scope).href === url.href);
   // An authentication redirect must still reach the existing auth handler.
   const navigation = request.mode === 'navigate' && !url.search && url.href.startsWith(self.registration.scope);

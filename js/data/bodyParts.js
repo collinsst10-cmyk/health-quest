@@ -35,18 +35,13 @@ export function equipKind(ex) {
   return 'other';
 }
 
-/** 제공된 운동 시범 이미지 (없는 종목은 기존 공통 썸네일을 쓴다) */
-export const EXERCISE_IMAGES = {
-  'bench-press': 'bench-press.jpg',
-  'incline-db-press': 'incline-dumbbell-press.jpg',
-  'lat-pulldown': 'lat-pulldown.webp',
-  'barbell-row': 'barbell-row.webp',
-  squat: 'squat.jpg',
-  deadlift: 'deadlift.webp',
-  'pull-up': 'pull-up.webp',
-  'chin-up': 'chin-up.webp',
-};
-export const exerciseImage = id => (EXERCISE_IMAGES[id] ? `./assets/workout/exercises/${EXERCISE_IMAGES[id]}` : '');
+/** 운동 시범 그림은 공통 라이브러리(assets/exercises · js/ui/exerciseImage.js)에서 가져온다.
+ *  새 그림을 만들 때 쓰는 기본 프롬프트 (관리자 요청 파일과 tools/exercise-images.mjs 가 함께 쓴다) */
+export function exerciseImagePrompt(ex) {
+  const name = ex.en ? `${ex.en} (${ex.ko})` : ex.ko;
+  return `${name} 운동 시범 일러스트. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 동작을 보여 줌. `
+    + '정확한 자세와 장비, 깔끔한 흰색·연회색 배경, 검정·차콜 인물, 주동근만 선명한 빨강으로 강조. 글자·로고·워터마크 없음. 가로 4:3.';
+}
 
 /**
  * 유산소 기록 항목 — 운동마다 실제로 잴 수 있는 값만 보여 준다.

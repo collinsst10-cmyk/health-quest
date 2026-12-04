@@ -1,7 +1,7 @@
 import { esc } from '../utils/dom.js';
 import { muscleTile, muscleArt } from './muscleMap.js';
 import { muscleGroups } from '../data/exerciseDb.js';
-import { exerciseImage } from '../data/bodyParts.js';
+import { ExerciseImage, exerciseImageSrc } from './exerciseImage.js';
 
 /**
  * 운동 목록용 작은 그림: 사진 → 동작 도해 → 주동근(진한 빨강)·보조근(어두운 빨강)을 칠한 근육 그림 순.
@@ -10,7 +10,8 @@ import { exerciseImage } from '../data/bodyParts.js';
 export function exerciseThumb(ex) {
   if (ex.media?.cover) return `<span class="ex-thumb photo"><img loading="lazy" decoding="async" src="${esc(ex.media.cover)}" alt=""></span>`;
   // 앱에 들어 있는 운동 시범 이미지 (관리자가 그림을 따로 넣지 않은 기본 종목)
-  if (exerciseImage(ex.id)) return `<span class="ex-thumb photo demo"><img loading="lazy" decoding="async" src="${exerciseImage(ex.id)}" alt=""></span>`;
+  // 공통 운동 그림 라이브러리(assets/exercises)에 검수 완료된 그림이 있는 종목
+  if (exerciseImageSrc(ex.id)) return `<span class="ex-thumb photo demo">${ExerciseImage(ex.id)}</span>`;
   const frames = poses[ex.id];
   if (frames) return `<span class="ex-thumb pose">${figure(frames.at(-1))}</span>`;
   const main = muscleGroups(ex.primary);
@@ -59,7 +60,10 @@ function figure(frame) {
 }
 
 export function exerciseArt(ex, detail = false) {
-  const media = ex.media?.cover || !exerciseImage(ex.id) ? (ex.media || {}) : { ...ex.media, cover: exerciseImage(ex.id) };
+  // 관리자가 넣은 주소가 우선, 없으면 공통 라이브러리 그림(상세 화면은 원본, 시작·종료 자세가 있으면 함께)
+  const pick = variant => exerciseImageSrc(ex.id, variant);
+  const media = ex.media?.cover || !pick('original') ? (ex.media || {})
+    : { ...ex.media, cover: pick(detail ? 'original' : 'thumbnail'), start: ex.media?.start || pick('start'), end: ex.media?.end || pick('end') };
 
   const frames = poses[ex.id];
   const image = (src, alt) => `<img loading="lazy" decoding="async" src="${esc(src)}" alt="${esc(alt)}"><span class="media-fallback" hidden>${muscleTile(ex.part)}</span>`;
