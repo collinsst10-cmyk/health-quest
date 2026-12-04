@@ -8,6 +8,7 @@ body.gated .view { margin: 0 auto !important; max-width: none !important; paddin
   padding: calc(env(safe-area-inset-top) + 32px) 22px calc(env(safe-area-inset-bottom) + 28px);
 }
 .login-gate.lg-wait { align-items: center; text-align: center; }
+.lg-wait .brand-mark { background: #000 url('./assets/icons/icon-192.png') center / cover no-repeat; box-shadow: none; }
 .lg-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 .lg-brand .brand-mark { width: 40px; height: 40px; border-radius: 12px; }
 .lg-brand .brand-text { font-size: 1.25rem; }
