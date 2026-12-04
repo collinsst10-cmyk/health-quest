@@ -192,9 +192,13 @@ function watchSessions() {
       scheduleSync();
     }
     if (ev.changed === 'profile' || ev.changed === 'settings') { clearTimeout(profileTimer); profileTimer = setTimeout(() => pushProfile().catch(e => console.warn('[social]', e)), 800); }
+    // 공개 ↔ 숨김을 바꾸면 크루에 올린 운동 요약도 비우거나 다시 채운다
+    const hideNow = getState().settings.shareWorkouts === 'private';
+    if (hideNow !== prevHide) { prevHide = hideNow; scheduleSync(); }
   });
 }
 let profileTimer = 0;
+let prevHide = null;
 function scheduleSync() {
   if (social.status !== 'in') return;
   clearTimeout(syncTimer);
@@ -211,11 +215,20 @@ export async function syncAll() {
     const local = new Map(sessions.filter(s => s.status === 'done').map(s => [s.id, s]));
     // 체크인
     const since = addDays(todayKey(), -SYNC_DAYS);
-    const remote = must(await sb.from('workout_checkins').select('session_id,workout_date').eq('user_id', me).gte('workout_date', since));
-    const { add, remove } = diffCheckins(checkinsFrom(sessions, since), remote.filter(r => local.has(r.session_id) || tomb.includes(r.session_id)));
+    // 크루(회원 모두 공개)용 운동 요약 칸이 서버에 있으면 요약도 함께 맞춘다. 「숨김」이면 요약은 비워 올린다.
+    const crew = await hasCrewSummary();
+    const remote = must(await sb.from('workout_checkins').select(crew ? 'session_id,workout_date,summary' : 'session_id,workout_date').eq('user_id', me).gte('workout_date', since));
+    const hide = getState().settings.shareWorkouts === 'private';
+    const mineNow = checkinsFrom(sessions, since, crew).map(x => (crew && hide ? { ...x, summary: {} } : x));
+    const { add, remove } = diffCheckins(mineNow, remote.filter(r => local.has(r.session_id) || tomb.includes(r.session_id)));
     const del = [...new Set([...remove, ...tomb])];
     if (del.length) must(await sb.from('workout_checkins').delete().eq('user_id', me).in('session_id', del));
-    if (add.length) must(await sb.from('workout_checkins').insert(add.map(x => ({ ...x, user_id: me }))));
+    if (add.length && crew) must(await sb.from('workout_checkins').upsert(add.map(x => ({ ...x, user_id: me })), { onConflict: 'user_id,session_id' }));
+    else if (add.length) {
+      const changed = add.filter(x => remote.some(r => r.session_id === x.session_id)).map(x => x.session_id);
+      if (changed.length) must(await sb.from('workout_checkins').delete().eq('user_id', me).in('session_id', changed));
+      must(await sb.from('workout_checkins').insert(add.map(x => ({ ...x, user_id: me }))));
+    }
     // 게시물
     const mine = must(await sb.from('workout_posts').select('id,session_id,title,workout_date,duration_sec,exercise_count,set_count,volume_kg,cardio_km,parts,exercises,prs').eq('user_id', me));
     const ev = records().events;
@@ -342,10 +355,40 @@ async function acceptPendingInvite() {
 }
 export const pendingInvite = () => localStorage.getItem(INVITE_KEY);
 
-/** 사용자들의 운동한 날짜 (서버가 공개 범위·친구 관계·공동 목표 참여 여부로 걸러서 돌려준다) */
+/** 사용자들의 운동한 날짜 (서버가 공개 범위·공동 목표 참여 여부로 걸러서 돌려준다) */
 export async function loadCheckins(userIds, since) {
   if (!userIds.length) return [];
   return must(await sb.from('workout_checkins').select('user_id,workout_date').in('user_id', userIds).gte('workout_date', since));
+}
+
+/** 서버에 크루용 운동 요약 칸(supabase/crew_open.sql)이 있는지 — 없으면 날짜만 쓰는 예전 방식으로 동작 */
+let crewSummary = null;
+export async function hasCrewSummary() {
+  if (crewSummary !== null) return crewSummary;
+  const { error } = await sb.from('workout_checkins').select('summary').limit(1);
+  crewSummary = !error;
+  social.crewOpen = crewSummary;
+  return crewSummary;
+}
+
+/** 크루: 앱 회원 모두와, 최근 운동(날짜+요약). 「숨김」인 회원의 기록은 서버가 돌려주지 않는다 */
+export async function loadCrew(since) {
+  const members = must(await sb.from('profiles').select(PROFILE_SEL).order('nickname').limit(500));
+  const crew = await hasCrewSummary();
+  const ids = members.map(m => m.id);
+  const rows = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    rows.push(...must(await sb.from('workout_checkins').select(crew ? 'user_id,session_id,workout_date,summary' : 'user_id,session_id,workout_date')
+      .in('user_id', ids.slice(i, i + 100)).gte('workout_date', since).order('workout_date', { ascending: false }).limit(5000)));
+  }
+  return { members, checkins: rows, crew };
+}
+
+/** 한 사람의 운동 기록 (최근 since 이후) */
+export async function loadMemberRecords(userId, since) {
+  const crew = await hasCrewSummary();
+  return must(await sb.from('workout_checkins').select(crew ? 'user_id,session_id,workout_date,summary' : 'user_id,session_id,workout_date')
+    .eq('user_id', userId).gte('workout_date', since).order('workout_date', { ascending: false }));
 }
 
 // ---------- 공동 목표 ----------

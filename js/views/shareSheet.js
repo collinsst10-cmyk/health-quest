@@ -6,7 +6,8 @@ import { shareText } from '../ui/share.js';
 import { getState } from '../workout/state.js';
 import { social, configured, sharePost, routineCodeFor, errText } from '../social/social.js';
 
-export const SCOPES = [['friends', '친구 공개'], ['public', '전체 공개'], ['private', '숨김 (나만 보기)']];
+// 회원끼리만 쓰는 앱이라 공개는 하나(멤버 공개). 'public'은 예전 값으로 같은 뜻.
+export const SCOPES = [['friends', '멤버에게 공개'], ['private', '숨김 (나만 보기)']];
 
 /** 사진을 640px JPEG data URL로 줄인다 (서버 한도 200,000자) */
 export function shrinkPhoto(file, max = 640) {
@@ -41,7 +42,7 @@ export function openShare(session, textFn) {
     });
     return;
   }
-  const f = { visibility: getState().settings.shareWorkouts === 'public' ? 'public' : getState().settings.shareWorkouts === 'private' ? 'private' : 'friends', note: session.note || '', routine: true, photo: null, busy: false, err: '' };
+  const f = { visibility: getState().settings.shareWorkouts === 'private' ? 'private' : 'friends', note: session.note || '', routine: true, photo: null, busy: false, err: '' };
   const already = social.posted.has(session.id);
   openSheet({
     title: already ? '피드 게시물 다시 올리기' : '피드에 공유',

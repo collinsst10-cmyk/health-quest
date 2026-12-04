@@ -1,11 +1,12 @@
-// COMMUNITY — 친구, 운동 공유 피드, 공동 목표 (Supabase).
+// COMMUNITY(크루) — 앱 회원 모두의 운동 기록, 공유 피드, 공동 목표 (Supabase).
+// 앱을 쓰는 사람은 모두 지인이라 친구 맺기 없이 서로의 기록을 본다(사용자 결정, 2026-12-05). 「숨김」으로 둔 사람은 빠진다.
 // 서버가 설정되지 않았거나 로그아웃 상태여도 이 기기에서 동작하는 기능(텍스트 공유·루틴 코드)은 그대로 쓸 수 있다.
 // 화면의 버튼 표시는 편의일 뿐이고, 누가 무엇을 보고 쓸 수 있는지는 서버 RLS 정책이 결정한다.
 import { confirmLogout } from './login.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { openSheet, promptSheet, confirmSheet, choose, closeSheet } from '../ui/sheet.js';
-import { doneSessions, sessionSummary } from '../workout/calc.js';
+import { doneSessions, sessionSummary, e1rm } from '../workout/calc.js';
 import { routines as R, getState, updateSettings } from '../workout/state.js';
 import { shareText } from '../ui/share.js';
 import { shareSummary } from './training.js';
@@ -17,22 +18,22 @@ import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
 
 const { social, notify, errText } = S;
-const SCOPE_LABEL = { public: '전체 공개', friends: '친구 공개', private: '숨김' };
-const PRIVACY_LABEL = { public: '전체 공개', friends: '친구 공개', private: '숨김' };
-const VIS_ICON = { public: 'globe', friends: 'community', private: 'lock' };
+// 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
+const SCOPE_LABEL = { public: '공개', friends: '공개', private: '숨김' };
+const PRIVACY_LABEL = SCOPE_LABEL;
+const VIS_ICON = { public: 'community', friends: 'community', private: 'lock' };
 
 const blank = () => ({
   uid: null,
   tab: 'feed',
-  scope: 'friends',
   feed: { items: null, loading: false, more: true, err: '' },
-  friends: { list: null, checkins: [], loading: false, err: '', p: null },
+  crew: { members: null, checkins: [], summary: true, loading: false, err: '', p: null },
   goals: { data: null, checkins: [], loading: false, err: '' },
-  search: { q: '', results: null, loading: false },
-  detail: { id: null, profile: null, posts: null, checkins: [], loading: false, err: '' },
+  detail: { id: null, profile: null, posts: null, records: [], loading: false, err: '' },
   auth: { mode: 'in', busy: false, err: '', msg: '' },
   invite: { code: null, busy: false },
   open: new Set(),
+  rank: { by: 'days', period: 'week' },
 });
 let ui = blank();
 
@@ -59,8 +60,6 @@ function bestText(x) {
 }
 const prVal = (k, v) => (k === 'e1rm' || k === 'kg' ? w(v) : k === 'reps' ? `${v}회` : k === 'sec' ? secText(v) : k === 'km' ? dist(v) : v);
 
-const rel = id => ui.friends.list?.find(f => f.user.id === id) || null;
-const friendIds = () => (ui.friends.list || []).filter(f => f.status === 'accepted').map(f => f.user.id);
 const thisWeek = () => { const ws = weekStart(todayKey()); return [ws, addDays(ws, 6)]; };
 
 // ---------- 데이터 불러오기 ----------
@@ -70,22 +69,20 @@ function guard(slot, fn) {
   slot.p = fn().catch(e => { slot.err = errText(e); }).finally(() => { slot.loading = false; notify(); });
   return slot.p;
 }
-function loadFriends(force = false) {
-  const f = ui.friends;
-  if (f.list && !force) return Promise.resolve();
-  return guard(f, async () => {
-    const list = await S.loadFriendships();
-    const ids = list.filter(x => x.status === 'accepted').map(x => x.user.id);
-    f.checkins = await S.loadCheckins(ids, addDays(weekStart(todayKey()), -21));
-    f.list = list;
+const CREW_SINCE = () => addDays(weekStart(todayKey()), -21); // 최근 4주(이번 주 포함)
+function loadCrew(force = false) {
+  const c = ui.crew;
+  if (c.members && !force) return Promise.resolve();
+  return guard(c, async () => {
+    const r = await S.loadCrew(CREW_SINCE());
+    Object.assign(c, { members: r.members, checkins: r.checkins, summary: r.crew });
   });
 }
 function loadFeed(reset = true) {
   const f = ui.feed;
   return guard(f, async () => {
-    await loadFriends();
     const offset = reset ? 0 : (f.items?.length || 0);
-    const rows = await S.loadFeed({ scope: ui.scope, friendIds: friendIds(), offset });
+    const rows = await S.loadFeed({ scope: 'all', offset });
     f.items = reset ? rows : [...(f.items || []), ...rows];
     f.more = rows.length === S.PAGE;
   });
@@ -93,7 +90,7 @@ function loadFeed(reset = true) {
 function loadGoals() {
   const g = ui.goals;
   return guard(g, async () => {
-    await loadFriends();
+    loadCrew();
     const data = await S.loadGoals();
     const ids = [...new Set(data.goals.flatMap(x => x.goal_members.map(m => m.user_id)))];
     g.checkins = await S.loadCheckins(ids, thisWeek()[0]);
@@ -102,18 +99,16 @@ function loadGoals() {
 }
 function loadDetail(id) {
   const d = ui.detail;
-  if (d.id !== id) Object.assign(d, { id, profile: null, posts: null, checkins: [], err: '' });
+  if (d.id !== id) Object.assign(d, { id, profile: null, posts: null, records: [], err: '' });
   return guard(d, async () => {
-    await loadFriends();
     d.profile = await S.getProfile(id);
     if (!d.profile) throw new Error('사용자를 찾을 수 없습니다');
-    d.posts = await S.loadFeed({ scope: 'user', userId: id });
-    d.checkins = await S.loadCheckins([id], addDays(weekStart(todayKey()), -21));
+    [d.records, d.posts] = await Promise.all([S.loadMemberRecords(id, addDays(weekStart(todayKey()), -83)), S.loadFeed({ scope: 'user', userId: id })]);
   });
 }
 function refreshTab() {
   if (ui.tab === 'feed') loadFeed();
-  if (ui.tab === 'friends') loadFriends(true);
+  if (ui.tab === 'members') loadCrew(true);
   if (ui.tab === 'goals') loadGoals();
 }
 
@@ -213,80 +208,72 @@ function feedTab() {
   const f = ui.feed;
   if (!f.items && !f.loading && !f.err) loadFeed();
   return `${shareCard()}
-    <div class="cm-scope" role="group" aria-label="피드 범위">${[['friends', '친구 피드'], ['public', '전체 공개']].map(([v, l]) => `<button type="button" class="wp-chip ${ui.scope === v ? 'on' : ''}" data-action="scope" data-v="${v}" aria-pressed="${ui.scope === v}">${l}</button>`).join('')}</div>
     ${f.err ? `<div class="empty">${esc(f.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
     ${f.items?.length ? `<div class="feed">${f.items.map(postCard).join('')}</div>` : ''}
-    ${f.items && !f.items.length ? `<div class="empty-card">${ui.scope === 'friends'
-      ? `아직 게시물이 없습니다.<br>운동을 마친 뒤 결과 화면의 <b>운동 결과 공유</b>로 피드에 올리거나, 친구를 초대해 보세요.<div class="btn-row center"><a href="#/training" class="btn primary sm">운동 시작</a><button type="button" class="btn ghost sm" data-action="tab" data-v="friends">친구 찾기</button></div>`
-      : '전체 공개로 올라온 게시물이 없습니다'}</div>` : ''}
+    ${f.items && !f.items.length ? `<div class="empty-card">아직 공유한 글이 없어요.<br>운동을 마친 뒤 <b>공유</b>를 누르면 사진·메모와 함께 여기에 올라가요. 멤버들의 운동 기록은 <b>멤버</b> 탭에서 바로 볼 수 있어요.<div class="btn-row center"><button type="button" class="btn ghost sm" data-action="tab" data-v="members">멤버 보기</button></div></div>` : ''}
     ${f.loading ? '<div class="loading">불러오는 중…</div>' : f.items?.length && f.more ? `<button type="button" class="btn ghost wide" data-action="more">더 보기</button>` : ''}`;
 }
 
-// ---------- 친구 ----------
-function friendRow(f) {
+// ---------- 멤버 ----------
+const recsOf = (rows, id) => rows.filter(c => c.user_id === id);
+const volOf = rows => rows.reduce((n, c) => n + (+c.summary?.volume_kg || 0), 0);
+const isHidden = p => p.share_workouts === 'private' && p.id !== social.user.id;
+
+// 랭킹: 기준(운동한 날 / 총 무게) × 기간(이번 주 / 최근 4주). 「숨김」 멤버는 순위에서 빠진다.
+const RANK_BY = [['days', '운동 빈도'], ['vol', '총 무게']];
+const RANK_PERIOD = [['week', '이번 주'], ['4w', '최근 4주']];
+function memberStats(m) {
   const [ws, we] = thisWeek();
-  const n = weekDays(ui.friends.checkins, f.user.id, ws, we);
-  const last = ui.friends.checkins.filter(c => c.user_id === f.user.id).map(c => c.workout_date).sort().pop();
-  const hidden = f.user.share_workouts === 'private';
-  return `<li class="friend">${userLink(f.user)}
-    <span class="fr-stat">${hidden ? `${icon('lock')} 기록 비공개` : `${weekDots(ws, we, new Set(ui.friends.checkins.filter(c => c.user_id === f.user.id).map(c => c.workout_date)))}<small>이번 주 <b>${n}</b>일${last ? ` · 최근 ${esc(shortDate(last))}` : ''}</small>`}</span>
-    <a class="icon-btn sm" href="#/community?user=${encodeURIComponent(f.user.id)}" aria-label="${esc(f.user.nickname)} 기록 보기">${icon('chevron')}</a></li>`;
+  const from = ui.rank.period === 'week' ? ws : CREW_SINCE();
+  const rows = recsOf(ui.crew.checkins, m.id);
+  const inP = rows.filter(c => c.workout_date >= from && c.workout_date <= we);
+  return { rows, days: new Set(inP.map(c => c.workout_date)).size, vol: volOf(inP), week: new Set(rows.filter(c => c.workout_date >= ws).map(c => c.workout_date)), last: rows[0] };
 }
 
-function relButton(id) {
-  const r = rel(id);
-  if (!r) return `<button type="button" class="btn primary sm" data-action="request" data-id="${id}">${icon('userplus')} 친구 요청</button>`;
-  if (r.status === 'accepted') return '<span class="tag">친구</span>';
-  if (r.incoming) return `<button type="button" class="btn primary sm" data-action="accept" data-id="${r.id}">수락</button>`;
-  return '<span class="tag">요청함</span>';
+function memberCard({ m, st, rank }) {
+  const [ws, we] = thisWeek();
+  const me = m.id === social.user.id;
+  const href = `#/community?user=${encodeURIComponent(m.id)}`;
+  if (isHidden(m)) {
+    return `<li><a class="cm-mem is-hidden" href="${href}"><span class="cm-rank">–</span>${ava(m)}<span class="cm-mem-main"><b>${esc(m.nickname)}</b><small>${icon('lock')} 기록 숨김</small></span></a></li>`;
+  }
+  const byVol = ui.rank.by === 'vol';
+  const main = byVol ? (st.vol ? esc(vol(st.vol)) : '0') : `${st.days}<i>일</i>`;
+  const sub = byVol ? `${st.days}일` : (ui.crew.summary && st.vol ? esc(vol(st.vol)) : '');
+  return `<li><a class="cm-mem ${rank <= 3 && (byVol ? st.vol : st.days) ? `top top${rank}` : ''} ${me ? 'me' : ''}" href="${href}" aria-label="${rank}위 ${esc(m.nickname)} 기록 보기">
+    <span class="cm-rank">${rank}</span>${ava(m)}
+    <span class="cm-mem-main"><b>${esc(m.nickname)}${me ? ' <i class="cm-me">나</i>' : ''}</b>
+      <small>${st.last ? `최근 ${esc(shortDate(st.last.workout_date))}${st.last.summary?.title ? ` · ${esc(st.last.summary.title)}` : ''}` : '최근 4주 기록 없음'}</small>
+      ${weekDots(ws, we, st.week)}</span>
+    <span class="cm-mem-nums"><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</span></a></li>`;
 }
 
-function friendsTab() {
-  const f = ui.friends;
-  if (!f.list && !f.loading && !f.err) loadFriends();
-  const list = f.list || [];
-  const incoming = list.filter(x => x.incoming), outgoing = list.filter(x => x.outgoing), friends = list.filter(x => x.status === 'accepted');
-  const s = ui.search;
-  return `<section class="panel">
-      <h2 class="block-title">친구 초대</h2>
-      <p class="muted sm">초대 링크를 받은 사람이 로그인하면 요청·수락 없이 바로 친구가 됩니다. 믿을 수 있는 사람에게만 보내세요.</p>
-      <button type="button" class="cm-invite" data-action="invite" ${ui.invite.busy ? 'disabled' : ''}>${icon('link')} 초대 링크 보내기</button>
-      <button type="button" class="cm-link-btn" data-action="invite-regen">이전 링크 막고 새로 만들기</button>
+function membersTab() {
+  const c = ui.crew;
+  if (!c.members && !c.loading && !c.err) loadCrew();
+  if (ui.rank.by === 'vol' && !c.summary) ui.rank.by = 'days';
+  const key = x => (ui.rank.by === 'vol' ? x.st.vol : x.st.days);
+  const all = (c.members || []).map(m => ({ m, st: memberStats(m) }));
+  const shown = all.filter(x => !isHidden(x.m)).sort((a, b) => key(b) - key(a) || (ui.rank.by === 'vol' ? b.st.days - a.st.days : b.st.vol - a.st.vol) || (b.st.last?.workout_date || '').localeCompare(a.st.last?.workout_date || ''));
+  // 같은 기록이면 같은 순위
+  let prev = null, rank = 0;
+  shown.forEach((x, i) => { const k = `${key(x)}`; if (k !== prev) { rank = i + 1; prev = k; } x.rank = rank; });
+  const hidden = all.filter(x => isHidden(x.m));
+  const seg = (list, cur, act) => list.map(([v, l]) => `<button type="button" class="${cur === v ? 'on' : ''}" data-action="${act}" data-v="${v}" aria-pressed="${cur === v}" ${act === 'rank-by' && v === 'vol' && !c.summary ? 'disabled' : ''}>${l}</button>`).join('');
+  return `<section class="cm-rank-head">
+      <div class="cm-rank-title"><b>${icon('trophy')} 크루 랭킹</b><span>멤버 ${c.members ? c.members.length : '–'}명</span></div>
+      <div class="wp-seg cm-rank-by" role="group" aria-label="랭킹 기준">${seg(RANK_BY, ui.rank.by, 'rank-by')}</div>
+      <div class="cm-rank-period" role="group" aria-label="기간">${RANK_PERIOD.map(([v, l]) => `<button type="button" class="wp-chip ${ui.rank.period === v ? 'on' : ''}" data-action="rank-period" data-v="${v}" aria-pressed="${ui.rank.period === v}">${l}</button>`).join('')}</div>
     </section>
-
-    <section class="panel">
-      <h2 class="block-title">닉네임으로 찾기</h2>
-      <form class="search-box" data-form="search" role="search">
-        ${icon('search')}<input id="fr-q" name="q" class="input" placeholder="닉네임" value="${esc(s.q)}" maxlength="20" autocomplete="off">
-        <button class="btn primary sm">검색</button>
-      </form>
-      ${s.loading ? '<div class="loading">검색 중…</div>' : s.results ? (s.results.length
-        ? `<ul class="friends">${s.results.map(p => `<li class="friend">${userLink(p)}<span class="push">${relButton(p.id)}</span></li>`).join('')}</ul>`
-        : '<div class="empty">일치하는 사용자가 없습니다</div>') : ''}
-    </section>
-
-    ${incoming.length ? `<section class="panel">
-      <h2 class="block-title">받은 친구 요청 <span class="tag">${incoming.length}</span></h2>
-      <ul class="friends">${incoming.map(r => `<li class="friend">${userLink(r.user)}<span class="push btn-row">
-        <button type="button" class="btn ghost sm" data-action="decline" data-id="${r.id}">거절</button>
-        <button type="button" class="btn primary sm" data-action="accept" data-id="${r.id}">수락</button></span></li>`).join('')}</ul>
-    </section>` : ''}
-
-    <section class="panel">
-      <h2 class="block-title">내 친구 <span class="muted sm">${friends.length}명</span></h2>
-      ${f.err ? `<div class="empty">${esc(f.err)}</div>` : ''}
-      ${f.loading && !f.list ? '<div class="loading">불러오는 중…</div>' : friends.length ? `<ul class="friends">${friends.map(friendRow).join('')}</ul>` : '<div class="empty">아직 친구가 없습니다. 초대 링크를 보내거나 닉네임으로 찾아보세요</div>'}
-    </section>
-
-    ${outgoing.length ? `<section class="panel">
-      <h2 class="block-title">보낸 요청</h2>
-      <ul class="friends">${outgoing.map(r => `<li class="friend">${userLink(r.user)}<span class="push"><button type="button" class="btn ghost sm" data-action="decline" data-id="${r.id}">요청 취소</button></span></li>`).join('')}</ul>
-    </section>` : ''}`;
+    ${c.err ? `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
+    ${!c.members ? '<div class="loading">불러오는 중…</div>' : `<ul class="cm-mems">${[...shown, ...hidden].map(memberCard).join('')}</ul>`}
+    ${c.members && !c.summary ? '<p class="muted sm">총 무게·운동 이름은 서버 설정을 마치면 보여요. 지금은 운동한 날만 보여요.</p>' : ''}
+    <button type="button" class="cm-link-btn cm-applink" data-action="invite">${icon('link')} 앱 링크 보내기</button>`;
 }
 
-function weeksGrid(checkins, userId) {
+function weeksGrid(rows) {
   const start = addDays(weekStart(todayKey()), -21);
-  const days = new Set(checkins.filter(c => c.user_id === userId).map(c => c.workout_date));
+  const days = new Set(rows.map(c => c.workout_date));
   const today = todayKey();
   return `<div class="wk-grid" role="img" aria-label="최근 4주 운동한 날">
     ${'월화수목금토일'.split('').map(d => `<span class="wk-h">${d}</span>`).join('')}
@@ -294,26 +281,57 @@ function weeksGrid(checkins, userId) {
   </div>`;
 }
 
+/** 종목별 최고 기록 (무게×횟수 종목, 추정 1RM이 높은 순) */
+function bestLifts(rows) {
+  const best = new Map();
+  for (const c of rows) for (const x of c.summary?.exercises || []) {
+    if (x.track !== 'wr' || !x.best?.kg) continue;
+    const e = e1rm(+x.best.kg, +x.best.reps);
+    const cur = best.get(x.name);
+    if (!cur || e > cur.e) best.set(x.name, { x, e, date: c.workout_date });
+  }
+  return [...best.values()].sort((a, b) => b.e - a.e).slice(0, 6);
+}
+
+function recordRow(c) {
+  const sm = c.summary || {};
+  const ex = sm.exercises || [];
+  const stats = [sm.duration_sec ? dur(sm.duration_sec) : '', ex.length ? `${ex.length}종목` : '', sm.set_count ? `${sm.set_count}세트` : '', +sm.volume_kg ? vol(+sm.volume_kg) : ''].filter(Boolean).join(' · ');
+  const head = `<span class="cm-rec-date">${esc(shortDate(c.workout_date))}<small>${DOW[parseKey(c.workout_date).getDay()]}</small></span>
+    <span class="cm-rec-main"><b>${esc(sm.title || '운동')}</b><small>${stats || '운동함'}</small></span>`;
+  if (!ex.length) return `<li class="cm-rec"><div class="cm-rec-row">${head}</div></li>`;
+  return `<li class="cm-rec"><details><summary class="cm-rec-row">${head}${icon('chevron', 'cm-rec-go')}</summary>
+    <ul class="post-ex">${ex.map(x => `<li><span>${esc(x.name)}</span><small>${x.sets}세트${bestText(x) ? ` · ${esc(bestText(x))}` : ''}</small></li>`).join('')}</ul></details></li>`;
+}
+
 function detailView() {
   const d = ui.detail;
-  const back = `<a href="#/community?tab=friends" class="back-link">${icon('back')} 친구</a>`;
+  const back = `<a href="#/community?tab=members" class="back-link">${icon('back')} 멤버</a>`;
   if (d.err) return `${back}<div class="empty-card">${esc(d.err)}</div>`;
   if (!d.profile) return `${back}<div class="loading">불러오는 중…</div>`;
-  const p = d.profile, r = rel(p.id), isFriend = r?.status === 'accepted';
+  const p = d.profile, me = p.id === social.user.id;
   const [ws, we] = thisWeek();
-  return `${back}
-    <section class="panel friend-head">
-      ${ava(p, 'lg')}<div><h2>${esc(p.nickname)}</h2><span class="muted sm">${isFriend ? '친구' : r?.incoming ? '나에게 친구 요청을 보냈습니다' : r?.outgoing ? '친구 요청을 보냈습니다' : '친구가 아닙니다'}</span></div>
-      <span class="push btn-row">${isFriend ? `<button type="button" class="btn ghost sm" data-action="unfriend" data-id="${r.id}">친구 끊기</button>` : relButton(p.id)}</span>
-    </section>
-    ${isFriend ? `<section class="panel">
-      <h2 class="block-title">최근 4주 운동한 날 ${p.share_workouts === 'private' ? '' : `<span class="muted sm">이번 주 ${weekDays(d.checkins, p.id, ws, we)}일</span>`}</h2>
-      ${p.share_workouts === 'private' ? `<div class="empty">${icon('lock')} 운동 기록을 비공개로 설정한 친구입니다</div>` : weeksGrid(d.checkins, p.id)}
-    </section>` : ''}
-    <section class="panel">
-      <h2 class="block-title">공유한 운동</h2>
-      ${d.posts?.length ? `<div class="feed">${d.posts.map(postCard).join('')}</div>` : d.loading ? '<div class="loading">불러오는 중…</div>' : `<div class="empty">${isFriend ? '볼 수 있는 게시물이 없습니다' : '전체 공개 게시물이 없습니다. 친구가 되면 친구 공개 게시물도 볼 수 있습니다'}</div>`}
+  const four = d.records.filter(c => c.workout_date >= CREW_SINCE());
+  const week = d.records.filter(c => c.workout_date >= ws && c.workout_date <= we);
+  const hasSummary = d.records.some(c => c.summary && Object.keys(c.summary).length);
+  const lifts = bestLifts(d.records);
+  const head = `<section class="cm-hero cm-person">
+      <div class="cm-hero-top">${ava(p, 'lg')}<div class="cm-hero-name"><small>${me ? 'ME' : 'CREW'}</small><b>${esc(p.nickname)}</b></div></div>
+      ${isHidden(p) ? '' : `<div class="cm-hero-stats cm-hero-3">
+        <div><b>${new Set(week.map(c => c.workout_date)).size}<i>일</i></b><small>이번 주</small></div>
+        <div><b>${new Set(four.map(c => c.workout_date)).size}<i>일</i></b><small>최근 4주</small></div>
+        <div><b>${hasSummary ? esc(vol(volOf(four))) : '–'}</b><small>4주 총 무게</small></div>
+      </div>`}
     </section>`;
+  if (isHidden(p)) return `${back}${head}<div class="empty-card">${icon('lock')} 운동 기록을 숨김으로 둔 멤버예요</div>`;
+  return `${back}${head}
+    <section class="panel"><h2 class="block-title">최근 4주 운동한 날</h2>${weeksGrid(four)}</section>
+    ${lifts.length ? `<section class="panel"><h2 class="block-title">최고 기록 <span class="muted sm">최근 12주 · 추정 1RM 순</span></h2>
+      <ul class="cm-lifts">${lifts.map(l => `<li><span>${esc(l.x.name)}</span><b>${esc(bestText(l.x))}</b><small>${esc(shortDate(l.date))}</small></li>`).join('')}</ul></section>` : ''}
+    <section class="panel"><h2 class="block-title">최근 운동 <span class="muted sm">최근 12주</span></h2>
+      ${d.loading && !d.records.length ? '<div class="loading">불러오는 중…</div>' : d.records.length ? `<ul class="cm-recs">${d.records.slice(0, 30).map(recordRow).join('')}</ul>` : '<div class="empty">최근 12주 동안 기록이 없어요</div>'}
+    </section>
+    ${d.posts?.length ? `<section class="panel"><h2 class="block-title">공유한 글</h2><div class="feed">${d.posts.map(postCard).join('')}</div></section>` : ''}`;
 }
 
 // ---------- 공동 목표 ----------
@@ -341,20 +359,21 @@ function goalCard(g, profiles) {
 function goalsTab() {
   const g = ui.goals;
   if (!g.data && !g.loading && !g.err) loadGoals();
+  if (!ui.crew.members && !ui.crew.loading) loadCrew();
   return `<button type="button" class="cm-invite" data-action="goal-new">${icon('plus')} 새 함께 목표 만들기</button>
     ${g.err ? `<div class="empty">${esc(g.err)}</div>` : ''}
     ${g.data ? (g.data.goals.length ? g.data.goals.map(x => goalCard(x, g.data.profiles)).join('')
-      : '<div class="empty-card">친구와 함께할 주간 운동 횟수 목표를 만들어 보세요. 참여자별 이번 주 달성 현황이 표시됩니다.</div>') : '<div class="loading">불러오는 중…</div>'}`;
+      : '<div class="empty-card">멤버와 함께할 주간 운동 횟수 목표를 만들어 보세요. 참여자별 이번 주 달성 현황이 표시됩니다.</div>') : '<div class="loading">불러오는 중…</div>'}`;
 }
 
 // ---------- 화면 ----------
 function meBar() {
   const m = social.me;
-  const list = ui.friends.list || [];
-  const nf = list.filter(f => f.status === 'accepted').length;
   const [ws, we] = thisWeek();
   const mine = doneSessions(getState().sessions).filter(x => x.date >= ws && x.date <= we);
   const days = new Set(mine.map(x => x.date));
+  const weekVol = mine.reduce((n, x) => n + (sessionSummary(x).volume || 0), 0);
+  const shareW = getState().settings.shareWorkouts;
   return `<section class="cm-hero">
     <div class="cm-hero-top">${ava(m || { nickname: '?' }, 'lg')}
       <div class="cm-hero-name"><small>CREW</small><b>${esc(m?.nickname || '…')}</b></div>
@@ -362,12 +381,12 @@ function meBar() {
       <button type="button" class="cm-ibtn" data-action="account" aria-label="계정 메뉴">${icon('settings')}</button>
     </div>
     <div class="cm-hero-stats">
-      <div><b>${ui.friends.list ? nf : '–'}</b><small>친구</small></div>
       <div><b>${days.size}<i>일</i></b><small>이번 주 운동</small></div>
+      <div><b>${weekVol ? esc(vol(weekVol)) : '0'}</b><small>이번 주 총 무게</small></div>
       ${weekDots(ws, we, days)}
     </div>
-    <button type="button" class="cm-privacy v-${getState().settings.shareWorkouts}" data-action="privacy">${icon(VIS_ICON[getState().settings.shareWorkouts] || 'community')}
-      <span>내 운동 기록 <b>${PRIVACY_LABEL[getState().settings.shareWorkouts] || '친구 공개'}</b></span><em>바꾸기 ${icon('chevron')}</em></button>
+    <button type="button" class="cm-privacy v-${shareW}" data-action="privacy">${icon(VIS_ICON[shareW] || 'community')}
+      <span>내 운동 기록 <b>${shareW === 'private' ? '숨김' : '멤버에게 공개'}</b></span><em>바꾸기 ${icon('chevron')}</em></button>
     ${social.syncing ? '<p class="cm-sync">기록 맞추는 중…</p>' : ''}
   </section>`;
 }
@@ -399,19 +418,18 @@ export function render(root, st, params) {
   if (ui.uid !== social.user.id) ui = { ...blank(), uid: social.user.id, tab: ui.tab };
   const inv = S.takeInviteResult();
   if (inv?.error) toast(inv.error, 'warn');
-  else if (inv && inv !== 'self' && inv !== 'saved') { toast('초대 링크로 친구가 되었습니다!'); ui.tab = 'friends'; ui.friends.list = null; }
+  else if (inv && inv !== 'self' && inv !== 'saved') { ui.tab = 'members'; ui.crew.members = null; }
   const user = params?.get('user');
   if (user) {
     if (ui.detail.id !== user && !ui.detail.loading) loadDetail(user);
     root.innerHTML = `${head}<div class="community wp cm">${detailView()}</div>`;
     return;
   }
-  const inc = social.incoming;
   root.innerHTML = `${head}<div class="community wp cm">
     ${social.recovery ? recoveryForm() : ''}
     ${meBar()}
-    <div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['friends', `친구${inc ? ` <i class="badge">${inc}</i>` : ''}`], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>
-    ${ui.tab === 'feed' ? feedTab() : ui.tab === 'friends' ? friendsTab() : goalsTab()}
+    <div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>
+    ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : feedTab()}
     <details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>
   </div>`;
 }
@@ -422,13 +440,13 @@ export function onEnter(params) {
     S.handleInvite(invite).then(r => {
       if (r === 'saved') { if (social.status === 'out') toast('로그인하면 초대한 친구와 연결됩니다'); }
       else if (r === 'self') toast('내 초대 링크입니다');
-      else if (r) { toast('친구가 되었습니다!'); ui.tab = 'friends'; ui.friends.list = null; }
+      else if (r) { ui.tab = 'members'; ui.crew.members = null; }
     }).catch(e => toast(errText(e), 'warn')).finally(() => { history.replaceState(null, '', '#/community'); notify(); });
   }
   const t = params.get('tab');
-  if (t) ui.tab = t;
+  if (t) ui.tab = t === 'friends' ? 'members' : t;
   // 다른 화면에서 공유·수정했을 수 있으므로 들어올 때마다 새로 불러온다
-  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.friends.list = null; ui.goals.data = null; }
+  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; }
   if (params.get('user')) ui.detail.id = null;
 }
 
@@ -451,8 +469,9 @@ export function onAction(action, el, root, st) {
       return false;
     case 'reload': location.reload(); return false;
     case 'tab': ui.tab = el.dataset.v; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
-    case 'scope': ui.scope = el.dataset.v; ui.feed.items = null; loadFeed(); return true;
     case 'more': loadFeed(false); return true;
+    case 'rank-by': ui.rank.by = el.dataset.v; return true;
+    case 'rank-period': ui.rank.period = el.dataset.v; return true;
     case 'refresh': S.syncAll().catch(() => {}); refreshTab(); return true;
     case 'account':
       choose('계정', [
@@ -463,7 +482,7 @@ export function onAction(action, el, root, st) {
       ]).then(async v => {
         if (v === 'profile') location.hash = '#/mypage';
         if (v === 'logout') confirmLogout().catch(fail);
-        if (v === 'wipe' && await confirmSheet('공유 데이터 삭제', '피드에 올린 내 게시물·댓글·좋아요와 친구에게 보이는 운동한 날짜를 모두 지웁니다. 내 운동 기록 자체는 계정에 그대로 남습니다. 지운 내용은 되돌릴 수 없습니다.', { ok: '공유 데이터 삭제', danger: true })) {
+        if (v === 'wipe' && await confirmSheet('공유 데이터 삭제', '피드에 올린 내 게시물·댓글·좋아요와 멤버에게 보이는 운동 기록 요약을 모두 지웁니다. 내 운동 기록 자체는 계정에 그대로 남습니다. 지운 내용은 되돌릴 수 없습니다.', { ok: '공유 데이터 삭제', danger: true })) {
           try { await S.wipeMyServerData(); toast('공유 데이터를 삭제했습니다'); } catch (e) { fail(e); }
         }
       });
@@ -499,7 +518,7 @@ export function onAction(action, el, root, st) {
       const p = findPost(id);
       if (!p) return false;
       choose('이 게시물 공개 범위', SCOPES.map(([v, l]) => ({ label: l, value: v, icon: VIS_ICON[v], active: p.visibility === v,
-        hint: v === 'private' ? '친구에게 안 보이고 나만 봐요' : v === 'public' ? '친구가 아닌 사람도 볼 수 있어요' : '친구만 볼 수 있어요' })))
+        hint: v === 'private' ? '멤버에게 안 보이고 나만 봐요' : '앱 멤버 모두가 볼 수 있어요' })))
         .then(async v => {
           if (!v || v === p.visibility) return;
           try { await S.updatePost(id, { visibility: v }); p.visibility = v; toast(v === 'private' ? '게시물을 숨겼어요' : `${SCOPE_LABEL[v]}로 바꿨어요`); notify(); } catch (e) { fail(e); }
@@ -509,10 +528,10 @@ export function onAction(action, el, root, st) {
     case 'privacy': {
       const cur = getState().settings.shareWorkouts;
       choose('내 운동 기록 공개', [
-        { value: 'friends', label: '친구 공개', icon: 'community', active: cur === 'friends', hint: '친구가 내 운동한 날을 볼 수 있어요' },
-        { value: 'public', label: '전체 공개', icon: 'globe', active: cur === 'public', hint: '새로 공유하는 글의 기본값도 전체 공개' },
-        { value: 'private', label: '숨김', icon: 'lock', active: cur === 'private', hint: '친구에게 운동한 날이 안 보이고, 새 글은 나만 보기로' },
+        { value: 'friends', label: '멤버에게 공개', icon: 'community', active: cur !== 'private', hint: '앱 멤버가 내 운동 기록(날짜·운동·무게)을 볼 수 있어요' },
+        { value: 'private', label: '숨김', icon: 'lock', active: cur === 'private', hint: '멤버 목록에 기록이 안 보이고, 새 글은 나만 보기로' },
       ]).then(async v => {
+        if (v === 'friends' && cur === 'public') return;
         if (!v || v === cur) return;
         updateSettings({ shareWorkouts: v });
         if (v === 'private' && await confirmSheet('이미 공유한 글도 숨길까요?', '지금까지 피드에 올린 내 게시물을 모두 숨김(나만 보기)으로 바꿉니다. 나중에 게시물마다 다시 공개할 수 있어요.', { ok: '모두 숨기기' })) {
@@ -521,7 +540,7 @@ export function onAction(action, el, root, st) {
             [...(ui.feed.items || []), ...(ui.detail.posts || [])].forEach(p => { if (p.user_id === social.user.id) p.visibility = 'private'; });
             toast('내 게시물을 모두 숨겼어요');
           } catch (e) { fail(e); }
-        } else toast(v === 'private' ? '운동 기록을 숨겼어요' : `운동 기록을 ${PRIVACY_LABEL[v]}로 바꿨어요`);
+        } else toast(v === 'private' ? '운동 기록을 숨겼어요' : '운동 기록을 멤버에게 공개했어요');
         notify();
       });
       return false;
@@ -554,27 +573,7 @@ export function onAction(action, el, root, st) {
       return false;
     }
     case 'invite':
-    case 'invite-regen':
-      ui.invite.busy = true;
-      (async () => {
-        if (action === 'invite-regen' && !await confirmSheet('초대 링크 새로 만들기', '이전에 보낸 초대 링크는 더 이상 쓸 수 없게 됩니다.', { ok: '새로 만들기' })) return;
-        const code = action === 'invite' ? await S.myInviteCode() : await S.regenInviteCode();
-        await shareText(`용원헬스에서 같이 운동 기록해요! 아래 링크로 들어와 로그인하면 바로 친구가 됩니다.\n${S.inviteUrl(code)}`, '용원헬스 친구 초대');
-      })().catch(fail).finally(() => { ui.invite.busy = false; notify(); });
-      return true;
-    case 'request':
-      S.requestFriend(id).then(() => { toast('친구 요청을 보냈습니다'); return loadFriends(true); }).catch(fail);
-      return false;
-    case 'accept':
-      S.acceptFriend(id).then(() => { toast('친구가 되었습니다'); ui.feed.items = null; return loadFriends(true); }).catch(fail);
-      return false;
-    case 'decline':
-      S.removeFriendship(id).then(() => loadFriends(true)).catch(fail);
-      return false;
-    case 'unfriend':
-      confirmSheet('친구 끊기', '친구 관계를 끊으면 서로의 친구 공개 게시물과 운동한 날짜를 볼 수 없습니다.', { ok: '친구 끊기', danger: true }).then(ok => {
-        if (ok) S.removeFriendship(id).then(() => { ui.feed.items = null; ui.detail.id = null; return loadFriends(true); }).catch(fail);
-      });
+      shareText(`용원헬스에서 같이 운동 기록해요! 아래 링크로 들어와 로그인하면 서로의 운동 기록을 볼 수 있어요.\n${location.origin}${location.pathname}`, '용원헬스').catch(fail);
       return false;
     case 'goal-new': openGoalSheet(); return false;
     case 'goal-menu': {
@@ -582,14 +581,15 @@ export function onAction(action, el, root, st) {
       if (!g) return false;
       const owner = g.owner === social.user.id;
       choose(g.title, owner
-        ? [{ label: '친구 추가', icon: 'userplus', value: 'add' }, { sep: true }, { label: '목표 삭제', icon: 'trash', value: 'delete', danger: true }]
+        ? [{ label: '멤버 추가', icon: 'userplus', value: 'add' }, { sep: true }, { label: '목표 삭제', icon: 'trash', value: 'delete', danger: true }]
         : [{ label: '목표에서 나가기', icon: 'logout', value: 'leave', danger: true }]).then(async v => {
         try {
           if (v === 'add') {
             const inGoal = new Set(g.goal_members.map(m => m.user_id));
-            const cand = (ui.friends.list || []).filter(f => f.status === 'accepted' && !inGoal.has(f.user.id));
-            if (!cand.length) { toast('추가할 수 있는 친구가 없습니다'); return; }
-            const u = await choose('친구 추가', cand.map(f => ({ label: f.user.nickname, value: f.user.id })));
+            await loadCrew();
+            const cand = (ui.crew.members || []).filter(m => !inGoal.has(m.id));
+            if (!cand.length) { toast('추가할 수 있는 멤버가 없습니다'); return; }
+            const u = await choose('멤버 추가', cand.map(m => ({ label: m.nickname, value: m.id })));
             if (u) { await S.addGoalMembers(g.id, [u]); toast('참여자를 추가했습니다'); loadGoals(); }
           }
           if (v === 'delete' && await confirmSheet('목표 삭제', `「${g.title}」 목표를 모든 참여자에게서 삭제합니다.`, { ok: '삭제', danger: true })) { await S.deleteGoal(g.id); loadGoals(); }
@@ -609,15 +609,15 @@ export function onAction(action, el, root, st) {
 
 function openGoalSheet() {
   const f = { title: '', target: 3, picked: new Set(), busy: false, err: '' };
-  const friends = (ui.friends.list || []).filter(x => x.status === 'accepted');
+  const friends = (ui.crew.members || []).filter(m => m.id !== social.user.id);
   openSheet({
     title: '새 공동 목표',
     render: () => `<form class="goal-form">
       <label class="field">목표 이름<input id="g-title" class="input" maxlength="30" required placeholder="예: 12월 주 3회 운동" value="${esc(f.title)}"></label>
       <div class="field">주간 운동 횟수<div class="stepper"><button type="button" class="icon-btn" data-action="t" data-v="-1" aria-label="줄이기">${icon('minus')}</button><b>${f.target}<small>회</small></b><button type="button" class="icon-btn" data-action="t" data-v="1" aria-label="늘리기">${icon('plus')}</button></div></div>
-      <div class="field">함께할 친구
-        ${friends.length ? `<div class="pick-list">${friends.map(x => `<label class="check-line"><input type="checkbox" data-u="${x.user.id}" ${f.picked.has(x.user.id) ? 'checked' : ''}> ${ava(x.user)} ${esc(x.user.nickname)}</label>`).join('')}</div>`
-          : '<span class="muted sm">친구가 없어도 혼자 시작할 수 있고, 나중에 친구를 추가할 수 있습니다</span>'}</div>
+      <div class="field">함께할 멤버
+        ${friends.length ? `<div class="pick-list">${friends.map(x => `<label class="check-line"><input type="checkbox" data-u="${x.id}" ${f.picked.has(x.id) ? 'checked' : ''}> ${ava(x)} ${esc(x.nickname)}</label>`).join('')}</div>`
+          : '<span class="muted sm">혼자 시작하고 나중에 멤버를 추가할 수도 있어요</span>'}</div>
       ${f.err ? `<p class="danger-text sm">${esc(f.err)}</p>` : ''}
       <div class="btn-row"><button type="button" class="btn ghost" data-sheet-close>취소</button><button class="btn primary" ${f.busy ? 'disabled' : ''}>${f.busy ? '만드는 중…' : '만들기'}</button></div>
     </form>`,
@@ -646,15 +646,6 @@ export function onSubmit(form, root, st) {
   if (kind === 'newpw') {
     S.updatePassword(form.elements.password.value).then(() => toast('비밀번호를 변경했습니다')).catch(fail);
     return false;
-  }
-  if (kind === 'search') {
-    const q = val('q');
-    ui.search = { q, results: null, loading: !!q };
-    if (q) {
-      Promise.all([S.searchUsers(q), loadFriends()]).then(([res]) => { ui.search.results = res; })
-        .catch(e => { ui.search.results = []; toast(errText(e), 'warn'); }).finally(() => { ui.search.loading = false; notify(); });
-    }
-    return true;
   }
   if (kind === 'comment') {
     const id = form.dataset.id, body = val('body');

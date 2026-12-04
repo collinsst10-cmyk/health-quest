@@ -27,7 +27,12 @@ export const big = v => {
   return nf(n, 0);
 };
 /** 볼륨: 큰 수는 t(톤) 대신 k로 줄인다 */
-export const vol = kg => `${big(toW(kg))}${unit()}`;
+// 총 무게: 1만 이상은 「18.4톤」(kg) / 「18.4k lb」처럼 줄인다 (예전엔 18.4kkg로 겹쳐 보였음)
+export const vol = kg => {
+  const n = +toW(kg) || 0;
+  if (Math.abs(n) >= 10000) return unit() === 'lb' ? `${nf(n / 1000, 1)}k lb` : `${nf(n / 1000, 1)}톤`;
+  return `${nf(n, 0)}${unit()}`;
+};
 
 /** 초 → 52분 / 1시간 5분 */
 export function dur(sec) {

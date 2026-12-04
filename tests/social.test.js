@@ -42,7 +42,20 @@ test('체크인: 완료 세션 날짜만, 바뀐 것만 추가·삭제', () => {
   const remote = [{ session_id: b.id, workout_date: '2026-11-30' }, { session_id: 'gone', workout_date: '2026-12-01' }];
   const { add, remove } = diffCheckins(local, remote);
   assert.deepEqual(add, local, '날짜가 바뀐 세션은 다시 넣는다');
-  assert.deepEqual(remove.sort(), [b.id, 'gone'].sort());
+  assert.deepEqual(remove, ['gone'], '로컬에 없는 세션만 지운다(날짜가 바뀐 것은 고쳐 올림)');
+});
+
+test('크루 요약: 운동 요약을 함께 올리고, 서버 키 순서가 달라도 같으면 다시 올리지 않는다', () => {
+  const s = session('2026-12-01', [we('스쿼트', 'wr', [set(100, 5), set(100, 5)])]);
+  const local = checkinsFrom([s], '2026-11-30', true);
+  assert.equal(local[0].summary.volume_kg, 1000);
+  assert.equal(local[0].summary.exercises[0].name, '스쿼트');
+  assert.equal('note' in local[0].summary, false);
+  const flip = o => (Array.isArray(o) ? o.map(flip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => [k, flip(v)])) : o);
+  const remote = [{ session_id: s.id, workout_date: '2026-12-01', summary: flip(JSON.parse(JSON.stringify(local[0].summary))) }];
+  assert.deepEqual(diffCheckins(local, remote).add, []);
+  remote[0].summary = {};
+  assert.equal(diffCheckins(local, remote).add.length, 1, '요약이 비어 있으면(숨김을 푼 뒤 등) 다시 올린다');
 });
 
 test('주간 운동일: 하루 여러 번은 1일, 사용자·기간별', () => {
