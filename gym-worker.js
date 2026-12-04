@@ -13,6 +13,7 @@ const assets = [
   './js/data/exerciseMore.js',
   './js/data/exerciseTiers.js',
   './js/views/status.js',
+  './js/data/subParts.js',
   './js/views/picker.js',
   './js/router.js',
   './js/social/payload.js',

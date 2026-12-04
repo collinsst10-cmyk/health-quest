@@ -9,11 +9,12 @@ import { matchExercise } from '../data/exerciseDb.js';
 import { BODY_PARTS, bodyPartById, bodyPartImage, inBodyPart, bodyPartOf, equipKind, EQUIP_KINDS } from '../data/bodyParts.js';
 import { getState, allExercises, exById, workout, sessionActions as A, elapsedSec, toggleFavExercise } from '../workout/state.js';
 import { lastPerformance } from '../workout/calc.js';
+import { subPartsOf, subPartById } from '../data/subParts.js';
 import { tierOf, TIER_INFO, TIER_ORDER, TIER_BASIS, TIER_SOURCES } from '../data/exerciseTiers.js';
 
 const VIEW_KEY = 'yongwon-gym-pick-view';
 const savedView = () => { try { return localStorage.getItem(VIEW_KEY) === 'rec' ? 'rec' : 'all'; } catch { return 'all'; } };
-const ui = { q: '', equip: 'all', part: null, searchOpen: false, view: savedView() };
+const ui = { q: '', equip: 'all', sub: 'all', part: null, searchOpen: false, view: savedView() };
 
 /** 이 화면이 부위·운동 선택을 보여야 하는가 (진행 중 운동이 있으면 ?pick 또는 ?part 일 때만) */
 export const isPicking = (st, params) => !!(params?.get('part') || params?.get('pick')) || !st.active;
@@ -126,8 +127,28 @@ function recommendHtml(st, bp, all) {
     </details>`;
 }
 
+/** 세부 부위 아이콘: 해부도에서 그 근육 자리만 확대 */
+const IMG_RATIO = 1086 / 1448;
+function subIcon(c, zoom = 3.2) {
+  const fit = (f, z) => Math.min(100, Math.max(0, ((f * z - 0.5) / (z - 1)) * 100));
+  return `<span class="wp-sub-ico" aria-hidden="true" style="background-image:url(./assets/game/anatomy-${c.side === 'back' ? 'back' : 'front'}.webp);background-size:${zoom * 100}% auto;background-position:${fit(c.x / 100, zoom).toFixed(1)}% ${fit(c.y / 100, zoom / IMG_RATIO).toFixed(1)}%"></span>`;
+}
+
+/** 세부 부위 칩 (전체 · 전면 · 측면 · 후면 …) — 해당 운동이 있는 칩만 */
+function subChips(bp, whole) {
+  const subs = subPartsOf(bp.id).map(sp => ({ sp, n: whole.filter(sp.test).length })).filter(x => x.n);
+  if (subs.length < 2) return '';
+  return `<div class="wp-subs" role="group" aria-label="${esc(bp.ko)} 세부 부위">
+    <button type="button" class="wp-sub ${ui.sub === 'all' ? 'on' : ''}" data-action="wp-sub" data-v="all" aria-pressed="${ui.sub === 'all'}"><span class="wp-sub-ico all" aria-hidden="true">${esc(bp.ko)}</span><b>전체</b><small>${whole.length}</small></button>
+    ${subs.map(({ sp, n }) => `<button type="button" class="wp-sub ${ui.sub === sp.id ? 'on' : ''}" data-action="wp-sub" data-v="${sp.id}" aria-pressed="${ui.sub === sp.id}">${subIcon(sp.crop)}<b>${esc(sp.ko)}</b><small>${n}</small></button>`).join('')}
+  </div>`;
+}
+
 function partHtml(st, bp) {
-  const all = exercisesOf(bp);
+  const whole = exercisesOf(bp);
+  const sub = subPartById(bp.id, ui.sub);
+  if (!sub) ui.sub = 'all';
+  const all = sub ? whole.filter(sub.test) : whole;
   const kinds = Object.keys(EQUIP_KINDS).filter(k => all.some(ex => equipKind(ex) === k));
   if (ui.equip !== 'all' && !kinds.includes(ui.equip)) ui.equip = 'all';
   const rec = ui.view === 'rec';
@@ -136,12 +157,13 @@ function partHtml(st, bp) {
     <header class="wp-hero">
       <img src="${bodyPartImage(bp.id)}" alt="">
       <a href="#/training${st.active ? '?pick=1' : ''}" class="wp-hero-back" aria-label="부위 다시 고르기">${icon('back')}<span>부위</span></a>
-      <div class="wp-hero-txt"><small>${bp.en}</small><h1>${bp.ko}</h1><span>${all.length}개 운동 · 눌러서 기록 시작</span></div>
+      <div class="wp-hero-txt"><small>${bp.en}</small><h1>${bp.ko}</h1><span>${whole.length}개 운동 · 눌러서 기록 시작</span></div>
     </header>
     <div class="wp-seg" role="tablist" aria-label="운동 보기 방식">
       <button type="button" role="tab" class="${rec ? '' : 'on'}" aria-selected="${!rec}" data-action="wp-view" data-v="all">전체 목록</button>
       <button type="button" role="tab" class="${rec ? 'on' : ''}" aria-selected="${rec}" data-action="wp-view" data-v="rec">추천 <small>S·A·B·C급</small></button>
     </div>
+    ${subChips(bp, whole)}
     ${rec ? `<div class="wp-results wp-rec">${recommendHtml(st, bp, all)}</div>` : `${search(`${bp.ko} 운동 검색`)}
     ${kinds.length > 1 ? `<div class="wp-filters" role="group" aria-label="기구 유형">
       ${[['all', '전체'], ...kinds.map(k => [k, EQUIP_KINDS[k]])].map(([k, l]) => `<button type="button" class="wp-chip ${ui.equip === k ? 'on' : ''}" data-action="wp-equip" data-v="${k}" aria-pressed="${ui.equip === k}">${l}</button>`).join('')}
@@ -154,7 +176,7 @@ export function pickerHtml(st, params) {
   const bp = bodyPartById(params?.get('part'));
   // 부위가 바뀌면 검색어·필터를 비운다
   const key = bp?.id || 'parts';
-  if (ui.part !== key) { ui.part = key; ui.q = ''; ui.equip = 'all'; ui.searchOpen = false; }
+  if (ui.part !== key) { ui.part = key; ui.q = ''; ui.equip = 'all'; ui.sub = 'all'; ui.searchOpen = false; }
   return bp ? partHtml(st, bp) : partsHtml(st);
 }
 
@@ -196,6 +218,7 @@ export function pickerAction(action, el, onPicked) {
     }
     case 'wp-fav': toggleFavExercise(el.dataset.id); return false;
     case 'wp-equip': ui.equip = el.dataset.v; return true;
+    case 'wp-sub': ui.sub = el.dataset.v; return true;
     case 'wp-view':
       // 전체 목록 / 추천: 마지막에 고른 쪽을 기억한다
       ui.view = el.dataset.v === 'rec' ? 'rec' : 'all';
@@ -220,7 +243,7 @@ export function pickerInput(el, root) {
   const bp = bodyPartById(ui.part);
   const results = root.querySelector('.wp-results');
   if (!results) return true;
-  if (bp) results.innerHTML = partResults(st, bp);
+  if (bp) { const sub = subPartById(bp.id, ui.sub); const whole = exercisesOf(bp); results.innerHTML = partResults(st, bp, sub ? whole.filter(sub.test) : whole); }
   else {
 
     results.hidden = !ui.q;

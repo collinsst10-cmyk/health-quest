@@ -667,3 +667,19 @@ dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
 .st-go { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; min-height: 52px; border-radius: 16px; background: var(--wp-red); color: #fff; font-weight: 800; text-decoration: none; }
 .st-go .ico { width: 16px; height: 16px; }
 .st-head { display: block; }
+
+/* ---------- 부위 안 세부 부위 칩 (어깨: 전면·측면·후면 …) ---------- */
+.wp-subs { display: flex; gap: 8px; margin: 0 -4px 12px; padding: 2px 4px 4px; overflow-x: auto; scrollbar-width: none; }
+.wp-subs::-webkit-scrollbar { display: none; }
+.wp-sub {
+  flex: none; display: grid; justify-items: center; gap: 4px; min-width: 74px; padding: 8px 8px 7px; border-radius: 16px; cursor: pointer;
+  background: #fff; border: 1.5px solid #e6e8eb; color: var(--wp-ink); font: inherit; transition: border-color .15s, box-shadow .15s;
+}
+.wp-sub b { font-size: .8rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.wp-sub small { margin-top: -3px; color: #8b9199; font: 700 .66rem/1 var(--num); }
+.wp-sub-ico { display: block; width: 46px; height: 46px; border-radius: 12px; background-color: #f2f1ee; background-repeat: no-repeat; }
+.wp-sub-ico.all { display: grid; place-items: center; background: var(--wp-gray); color: var(--wp-ink); font-size: .82rem; font-weight: 900; }
+.wp-sub.on { border-color: var(--wp-red); box-shadow: 0 0 0 1px var(--wp-red), 0 6px 14px -8px rgba(229, 30, 42, .6); }
+.wp-sub.on .wp-sub-ico.all { background: var(--wp-red); color: #fff; }
+.wp-sub.on small { color: var(--wp-red); }
+.wp-sub:focus-visible { outline: 3px solid var(--wp-red); outline-offset: 2px; }
