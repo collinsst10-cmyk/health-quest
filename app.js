@@ -216,14 +216,17 @@ async function syncWakeLock() {
   }
 }
 
-function beep() {
+// 휴식 종료 알림음. long이면 세 번씩 두 묶음으로 더 길게 울린다
+function beep(long = false) {
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.22, 0.44].forEach((t, i) => {
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    (long ? [0, 0.22, 0.44, 0.9, 1.12, 1.34] : [0, 0.22, 0.44]).forEach((t, i) => {
       const o = audio.createOscillator(), g = audio.createGain();
-      o.frequency.value = i === 2 ? 1180 : 880;
+      o.type = 'square';
+      o.frequency.value = i % 3 === 2 ? 1180 : 880;
       g.gain.setValueAtTime(0.0001, audio.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.3, audio.currentTime + t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.18);
       o.connect(g).connect(audio.destination);
       o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.2);
@@ -237,10 +240,24 @@ document.addEventListener('click', async event => {
   try { await audio.resume(); beep(); } catch { /* audio is optional */ }
 });
 
+// 초과된 뒤에도 15초마다 한 번씩 최대 4번 더 알린다 (휴식을 끝내거나 시간을 늘리면 멈춤)
+let nag = null;
+function restNag(s, overtime) {
+  const key = s.rest.startedAt;
+  if (nag?.key !== key) nag = { key, n: 0 };
+  const due = Math.floor(overtime / 15);
+  if (overtime > 75 || due <= nag.n || nag.n >= 4) return;
+  nag.n = due;
+  const { settings } = getState();
+  if (settings.vibrate) navigator.vibrate?.([300, 120, 300]);
+  if (settings.sound) beep();
+}
+
 function restDone() {
   const { settings } = getState();
-  if (settings.vibrate) navigator.vibrate?.([200, 100, 200]);
-  if (settings.sound) beep();
+  nag = null;
+  if (settings.vibrate) navigator.vibrate?.([400, 150, 400, 150, 400]);
+  if (settings.sound) beep(true);
   if (!document.querySelector('dialog.rest-dock[open]')) toast('휴식 끝 · 다음 세트!', 'lime');
   if (document.hidden && settings.notify && window.Notification?.permission === 'granted') {
     try { new Notification('휴식 종료', { body: '다음 세트를 시작하세요', tag: 'zt-rest' }); } catch { /* 일부 브라우저는 페이지 알림 미지원 */ }
@@ -262,11 +279,12 @@ function tick() {
     dock?.classList.toggle('ending', left > 0 && left <= 10);
     dock?.classList.toggle('expired', ended);
     const label = dock?.querySelector('[data-rest-label]');
-    const status = ended ? '휴식 종료 · 초과' : paused ? '휴식 일시정지' : '남은 휴식';
+    const status = ended ? '휴식 끝 · 다음 세트!' : paused ? '휴식 일시정지' : '남은 휴식';
     if (label && label.textContent !== status) label.textContent = status;
     const less = dock?.querySelector('#rest-less');
     if (less) less.disabled = ended;
     if (ended && !paused && !s.rest.alerted) { workout.markRestAlerted(); restDone(); }
+    else if (ended && !paused && overtime >= 15) restNag(s, overtime);
   }
 }
 

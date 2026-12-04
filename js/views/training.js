@@ -83,8 +83,13 @@ function liveView(st, setsOpen, optionsOpen) {
   const nextSet = nextExercise?.sets[nextIndex];
   const nextNumber = nextSet?.kind === 'W' ? '웜업' : nextSet && `${nextExercise.sets.slice(0, nextIndex + 1).filter(set => set.kind !== 'W').length}세트`;
   const restTag = ui.restMini ? 'div' : 'dialog';
+  const ready = !s.rest && s.restReady;
+  const readyWe = ready ? s.exercises.find(we => we.id === ready.weId) : null;
+  const readyIdx = readyWe ? readyWe.sets.findIndex(set => set.id === ready.setId) : -1;
+  const readySet = readyWe?.sets[readyIdx];
+  const readyLabel = readySet ? `${readyWe.name} ${readySet.kind === 'W' ? '웜업' : `${readyWe.sets.slice(0, readyIdx + 1).filter(set => set.kind !== 'W').length}세트`} 완료` : '세트 완료';
   return `
-  <div class="live ${s.rest ? 'has-rest' : ''}">
+  <div class="live ${s.rest ? 'has-rest' : ''} ${ready ? 'has-ready' : ''}">
     <header class="live-bar ${s.pausedAt ? 'paused' : ''}">
       <button type="button" class="live-name" data-action="rename">${esc(s.name)} ${icon('edit')}</button>
       <div class="live-clock"><span data-clock="elapsed">${clock(elapsedSec(s))}</span>${s.pausedAt ? '<small>일시정지</small>' : ''}</div>
@@ -121,9 +126,14 @@ function liveView(st, setsOpen, optionsOpen) {
       </aside>
     </div>
 
+    ${ready ? `<div class="rest-ready" role="region" aria-label="휴식 시작">
+      <div class="rr-text"><small>${icon('check')} ${esc(readyLabel)}</small><b>쉬는 시간 <span>${clock(ready.seconds)}</span></b></div>
+      <button type="button" class="btn primary rr-go" data-action="rest-ready-start">${icon('timer')} 휴식 시작</button>
+      <button type="button" class="rr-close" data-action="rest-ready-close" aria-label="휴식 없이 계속">${icon('x')}</button>
+    </div>` : ''}
     ${s.rest ? `<${restTag} class="rest-dock on ${ui.restMini ? 'mini' : 'full'} ${left > 0 && left <= 10 ? 'ending' : ''} ${ended ? 'expired' : ''}" aria-label="휴식 타이머">
       <div class="rest-inner" style="--p:${s.rest.total ? Math.min(1, left / s.rest.total) : 0}">
-        <div class="rest-head"><span>${icon('timer')} <b data-rest-label role="status">${ended ? '휴식 종료 · 초과' : paused ? '휴식 일시정지' : '남은 휴식'}</b></span>
+        <div class="rest-head"><span>${icon('timer')} <b data-rest-label role="status">${ended ? '휴식 끝 · 다음 세트!' : paused ? '휴식 일시정지' : '남은 휴식'}</b></span>
           <span class="rest-elapsed">운동 <b data-clock="elapsed">${clock(elapsedSec(s))}</b></span>
           <button type="button" id="rest-size" class="rest-size" data-action="rest-mini" aria-label="${ui.restMini ? '타이머 크게 보기' : '타이머 작게 보기'}">${ui.restMini ? '크게' : '작게'}</button></div>
         <div class="rest-ring" role="timer"><span data-clock="rest">${ended ? `+${clock(overtime)}` : clock(left)}</span></div>
@@ -284,6 +294,8 @@ export function onAction(action, el, root, st) {
       root.querySelector('.focus-done, .focus-allset .primary')?.focus({ preventScroll: true });
       return false;
     case 'rest-start': workout.startRest(+el.dataset.v); return false;
+    case 'rest-ready-start': workout.startRest(); return false;
+    case 'rest-ready-close': workout.dismissRestReady(); return false;
     case 'close-result': ui.resultId = null; return true;
     case 'result-note': {
       const sess = st.sessions.find(x => x.id === ui.resultId);

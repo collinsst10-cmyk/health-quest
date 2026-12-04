@@ -40,6 +40,13 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   sessionActions.updateSet('active', id, sets[0].id, { kg: 60, reps: 8 });
   assert.ok(sessionActions.toggleDone('active', id, sets[0].id).ok);
 
+  // 세트를 끝내면 휴식은 바로 시작되지 않고 '휴식 시작' 버튼이 뜬다
+  assert.equal(getState().active.rest, null);
+  assert.equal(getState().active.restReady.seconds, 75);
+  assert.match(page('training'), /data-action="rest-ready-start"[\s\S]*휴식 시작/);
+  assert.doesNotMatch(page('training'), /rest-dock on/);
+  workout.startRest();
+  assert.equal(getState().active.restReady, null);
   const rest = getState().active.rest;
   assert.equal(rest.endsAt - rest.startedAt, 75000);
   assert.equal(restLeft(getState().active, rest.endsAt - 12000), 12);
@@ -152,8 +159,18 @@ test('TRAIN focus card shows the current set with big inputs and moves on after 
   assert.equal(sessionActions.toggleDone('active', we.id, we.sets[0].id).ok, true);
   html = page('training');
   assert.match(html, /class="focus-setno "[^>]*><b>2<\/b>/);
+  assert.match(html, /data-action="rest-ready-start"/, 'set completion offers a rest start button');
+  assert.match(html, /벤치프레스 1세트 완료|1세트 완료/);
+  workout.startRest();
+  html = page('training');
   assert.match(html, /<dialog class="rest-dock on full/, 'rest opens as a full-screen dialog');
+  assert.doesNotMatch(html, /rest-ready-start/);
   assert.ok(getState().active.exercises[0].sets[0].done && getState().active.exercises[0].sets[0].kg === 60, 'completed set keeps its own values');
+  sessionActions.updateSet('active', we.id, we.sets[1].id, { kg: 60, reps: 8 });
+  sessionActions.toggleDone('active', we.id, we.sets[1].id);
+  assert.ok(getState().active.restReady);
+  sessionActions.toggleDone('active', we.id, we.sets[1].id);
+  assert.equal(getState().active.restReady, null, 'undoing the set removes the rest offer');
   workout.discard();
 });
 

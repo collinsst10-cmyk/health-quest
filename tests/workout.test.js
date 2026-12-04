@@ -133,7 +133,10 @@ test('상태: 진행 중 운동 중복 방지, 자동 저장, 완료 시 미완�
   assert.ok(JSON.parse(storage.getItem('zt.active.v1')).exercises[0].sets[0].kg === 60, '입력 즉시 저장');
   const t = st.sessionActions.toggleDone('active', w.id, w.sets[0].id);
   assert.ok(t.ok);
-  assert.ok(st.getState().active.rest, '세트 완료 시 휴식 타이머 시작');
+  assert.equal(st.getState().active.rest, null, '세트 완료만으로는 휴식을 시작하지 않음');
+  assert.ok(st.getState().active.restReady, '세트 완료 시 휴식 시작 버튼 준비');
+  st.workout.startRest();
+  assert.ok(st.getState().active.rest, '버튼을 누르면 휴식 타이머 시작');
   const fail = st.sessionActions.toggleDone('active', w.id, w.sets[1].id);
   assert.equal(fail.ok, false);
   const fin = st.workout.finish();

@@ -1,5 +1,5 @@
 const prefix = 'yongwon-gym-shell-';
-const version = prefix + '12';
+const version = prefix + '13';
 const assets = [
   './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',

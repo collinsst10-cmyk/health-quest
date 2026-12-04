@@ -205,7 +205,7 @@ export const sessionActions = {
       if (set) Object.assign(set, patch);
     }, silent);
   },
-  /** 세트 완료 토글. 값이 비어 있으면 placeholder(이전 기록/목표)로 채운다. 완료 시 휴식 타이머 시작. */
+  /** 세트 완료 토글. 값이 비어 있으면 placeholder(이전 기록/목표)로 채운다. 완료 시 '휴식 시작' 버튼을 준비한다. */
   toggleDone(t, weId, setId, fill = {}) {
     return mutate(t, s => {
       const we = findWe(s, weId); const set = we?.sets.find(x => x.id === setId);
@@ -219,14 +219,15 @@ export const sessionActions = {
         if (t === 'active') {
           const seconds = set.rest ?? exerciseRest(we);
           const hasNext = s.exercises.some(ex => ex.sets.some(item => !item.done));
-          const startedAt = Date.now();
-          s.rest = S.settings.autoRest && seconds > 0 && !s.pausedAt && hasNext
-            ? { startedAt, endsAt: startedAt + seconds * 1000, total: seconds, weId, setId, pausedLeft: null } : null;
+          // 휴식은 자동으로 시작하지 않고, '휴식 시작' 버튼을 띄워 사용자가 누르면 시작한다
+          s.rest = null;
+          s.restReady = seconds > 0 && hasNext ? { seconds, weId, setId, at: Date.now() } : null;
         }
         return { ok: true, done: true };
       }
       set.done = false;
       if (s.rest?.setId === set.id) s.rest = null;
+      if (s.restReady?.setId === set.id) s.restReady = null;
       return { ok: true, done: false };
     });
   },
@@ -294,12 +295,17 @@ export const workout = {
       if (adjusted > 0) s.rest.alerted = false;
     });
   },
+  /** 휴식 시작. sec를 주지 않으면 방금 끝낸 세트의 휴식 시간으로 시작한다 */
   startRest(sec) {
     return mutate('active', s => {
+      const ready = s.restReady;
+      sec = sec || ready?.seconds || S.settings.restDefault;
       const startedAt = Date.now();
-      s.rest = { startedAt, endsAt: startedAt + sec * 1000, total: sec, weId: null, pausedLeft: s.pausedAt ? sec * 1000 : null };
+      s.rest = { startedAt, endsAt: startedAt + sec * 1000, total: sec, weId: ready?.weId ?? null, setId: ready?.setId ?? null, pausedLeft: s.pausedAt ? sec * 1000 : null };
+      s.restReady = null;
     });
   },
+  dismissRestReady() { return mutate('active', s => { s.restReady = null; }); },
   markRestAlerted() { return mutate('active', s => { if (s.rest) s.rest.alerted = true; }, true); },
   skipRest(silent = false) { return mutate('active', s => { s.rest = null; }, silent); },
   /** 완료: 미완료 세트는 기록에서 제외, 완료 세트가 없는 종목도 제외 */
@@ -311,7 +317,7 @@ export const workout = {
     const exercises = s.exercises.map(we => ({ ...we, sets: doneSets(we) })).filter(we => we.sets.length);
     if (!exercises.length) return { ok: false, reason: 'empty' };
     const done = { ...s, exercises, durationSec, endedAt: now, pausedAt: null, rest: null, status: 'done' };
-    delete done.rest; delete done.pausedAt;
+    delete done.rest; delete done.restReady; delete done.pausedAt;
     if (!commit('sessions', upsert(S.sessions, done), false)) return { ok: false, reason: 'storage' };
     if (!commit('active', null, { finished: done.id })) return { ok: false, reason: 'storage' };
     return { ok: true, session: done };
@@ -342,7 +348,7 @@ export const drafts = {
     const exercises = s.exercises.map(we => ({ ...we, sets: doneSets(we) })).filter(we => we.sets.length);
     if (!exercises.length) return { ok: false, reason: 'empty' };
     const saved = { ...s, exercises, status: 'done', endedAt: s.startedAt + (s.durationSec || 0) * 1000 };
-    delete saved.rest; delete saved.pausedAt;
+    delete saved.rest; delete saved.restReady; delete saved.pausedAt;
     if (!commit('sessions', upsert(S.sessions, saved), false)) return { ok: false, reason: 'storage' };
     commit('draft', null, { saved: saved.id });
     return { ok: true, session: saved };

@@ -283,6 +283,40 @@ dialog.rest-dock.full .rest-adj .btn:disabled { opacity: .48; cursor: default; }
 body:has(dialog.rest-dock[open]) { overflow: hidden; }
 .rest-dock.mini.expired .rest-inner { background: #6a171d; color: #fff; }
 .rest-dock.mini.expired .rest-ring span { color: #fff; }
+
+/* 세트 완료 후 '휴식 시작' 버튼: 화면 아래에 크게 띄운다 */
+.rest-ready {
+  position: fixed; z-index: 45; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
+  bottom: calc(var(--safe-b) + 10px); max-width: 620px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
+  padding: 10px 10px 10px 16px; border-radius: 18px; background: #101113; color: #f7f7f8;
+  border: 1px solid #ffffff24; box-shadow: 0 14px 40px #00000080; animation: rr-in .22s ease-out;
+}
+.rr-text { display: grid; gap: 2px; min-width: 0; }
+.rr-text small { display: flex; gap: 4px; align-items: center; color: #b7b9bf; font-size: .78rem; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rr-text small svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+.rr-text b { font-size: 1rem; }
+.rr-text b span { font-family: var(--num); font-variant-numeric: tabular-nums; color: #ff6369; }
+.rr-go { min-height: 56px; padding-inline: 18px; border-radius: 14px; font-size: 1.05rem; font-weight: 800; background: var(--accent); color: #fff; animation: rr-glow 1.6s ease-in-out infinite; }
+.rr-go svg { width: 20px; height: 20px; }
+.rr-close { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #ffffff12; color: #c7c8cb; cursor: pointer; display: grid; place-items: center; }
+.rr-close svg { width: 18px; height: 18px; }
+.live.has-ready { padding-bottom: 110px; }
+@keyframes rr-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes rr-glow { 50% { box-shadow: 0 0 0 6px #e51b2340; } }
+@media (max-width: 959px) { body:not(.is-training) .rest-ready { bottom: calc(var(--nav-h) + var(--safe-b) + 8px); } }
+
+/* 휴식 시간 초과: 화면이 붉게 깜빡이고 숫자가 흔들린다 */
+dialog.rest-dock.full.expired { animation: rest-flash 1s steps(1, end) infinite; }
+dialog.rest-dock.full.expired .rest-inner { background: transparent; }
+dialog.rest-dock.full.expired .rest-ring { animation: rest-shake .5s ease-in-out infinite; }
+.rest-dock.mini.expired .rest-inner { animation: rest-flash-mini 1s steps(1, end) infinite; }
+@keyframes rest-flash { 0% { background: #6a171d; } 50% { background: #c4161f; } }
+@keyframes rest-flash-mini { 0% { background: #6a171d; } 50% { background: #c4161f; } }
+@keyframes rest-shake { 0%, 100% { transform: translateX(0) scale(1); } 25% { transform: translateX(-6px) scale(1.02); } 75% { transform: translateX(6px) scale(1.02); } }
+@media (prefers-reduced-motion: reduce) {
+  dialog.rest-dock.full.expired, dialog.rest-dock.full.expired .rest-ring, .rest-dock.mini.expired .rest-inner, .rr-go, .rest-ready { animation: none; }
+}
 @media (max-height: 520px) {
   dialog.rest-dock.full .rest-ring { width: min(78vw, 37dvh); }
   dialog.rest-dock.full .rest-ring span { font-size: min(22vw, 11dvh); }
