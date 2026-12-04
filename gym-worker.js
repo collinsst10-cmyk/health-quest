@@ -15,7 +15,7 @@ const assets = [
   './js/views/status.js',
   './js/data/subParts.js',
   './assets/workout/sub/chest-upper.webp', './assets/workout/sub/chest-mid.webp', './assets/workout/sub/chest-lower.webp',
-  './assets/workout/sub/shoulder-front.webp', './assets/workout/sub/shoulder-side.webp', './assets/workout/sub/shoulder-rear.webp',
+  './assets/workout/sub/shoulder-front.webp', './assets/workout/sub/shoulder-side.webp', './assets/workout/sub/shoulder-rear.webp', './assets/workout/rest-bg.webp',
   './js/views/picker.js',
   './js/router.js',
   './js/social/payload.js',

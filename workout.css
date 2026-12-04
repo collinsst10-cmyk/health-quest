@@ -388,9 +388,17 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
    ====================================================================== */
 dialog.rest-dock.full.on { background: #0b0b0c; }
 .rest-bg {
-  position: fixed; left: 0; right: 0; top: 0; z-index: 0; width: 100%; height: 64%; object-fit: cover; object-position: center 18%;
-  opacity: .5; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent);
+  position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%;
+  pointer-events: none; filter: saturate(1.05) brightness(.9); animation: rest-bg-in .6s ease-out both;
 }
+/* 가운데(시계 자리)와 아래(버튼)는 더 어둡게 눌러 글자가 잘 읽히게 */
+dialog.rest-dock.full::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(60% 34% at 50% 40%, rgba(5, 5, 6, .72), transparent 100%),
+    linear-gradient(180deg, rgba(5, 5, 6, .55) 0%, rgba(5, 5, 6, .15) 22%, rgba(5, 5, 6, .25) 55%, rgba(5, 5, 6, .9) 82%);
+  transition: background .6s;
+}
+@keyframes rest-bg-in { from { opacity: 0; transform: scale(1.04); } }
 dialog.rest-dock.full .rest-inner { position: relative; z-index: 1; }
 dialog.rest-dock.full .rest-head { color: #fff; align-items: center; }
 .rest-title { display: grid; gap: 1px; }
@@ -417,14 +425,15 @@ dialog.rest-dock.full .rest-size .ico { width: 16px; height: 16px; }
 .rest-fill.still { animation: none; }
 @keyframes rest-drain { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: 100; } }
 .rest-dock.full.ending .rest-fill { stroke: #ff3b45; }
-dialog.rest-dock.full.expired .rest-ring { background: none; outline: 0; }
-.rest-dock.full.expired .rest-track { stroke: #ff6369; }
 .rest-dock.full .rest-ring > :not(svg) { position: relative; }
 .rest-pp { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .14); border-radius: 50%; background: rgba(255, 255, 255, .06); color: #fff; cursor: pointer; margin-bottom: 4px; }
 .rest-pp .ico { width: 18px; height: 18px; }
 .rest-dock.paused .rest-pp { background: #fff; color: #111; }
 .rest-dock.full .rest-ring small { color: #a9adb4; font-size: .74rem; font-weight: 700; letter-spacing: .04em; }
-.rest-dock.full .rest-ring span { font-style: italic; font-weight: 800; }
+.rest-dock.full .rest-ring span {
+  font-family: "Pretendard Variable", "Pretendard", var(--num); font-style: normal; font-weight: 250; font-feature-settings: "tnum" 1, "ss01" 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: .95; color: #fff; text-shadow: 0 2px 24px rgba(0, 0, 0, .6);
+}
 .rest-total {
   display: inline-flex; align-items: center; gap: 2px; min-height: 34px; margin-top: 4px; padding: 0 10px 0 12px; border: 0; border-radius: 999px;
   background: rgba(255, 255, 255, .07); color: #c9ccd1; font: 700 .82rem var(--num); cursor: pointer;
@@ -439,7 +448,8 @@ dialog.rest-dock.full .rest-adj, .rest-presets { display: grid; grid-template-co
   color: #f4f5f6; font: 700 1rem var(--num); font-variant-numeric: tabular-nums; cursor: pointer;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .15s, transform .1s;
 }
-.rest-chip i { margin-left: 1px; font: 600 .7rem var(--font); color: #a9adb4; }
+.rest-chip { letter-spacing: -.01em; }
+.rest-chip i { margin-left: 1px; font: 500 .66rem var(--font); font-style: normal; color: rgba(255, 255, 255, .45); vertical-align: 1px; }
 .rest-chip:active:not(:disabled) { transform: scale(.96); background: rgba(255, 255, 255, .14); }
 .rest-chip:disabled { opacity: .35; }
 .rest-chip.on { background: #fff; color: #111; border-color: #fff; }
@@ -450,7 +460,38 @@ dialog.rest-dock.full .rest-go {
   font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em;
 }
 dialog.rest-dock.full .rest-go .ico { width: 20px; height: 20px; }
-dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
+.rest-dock.full .rest-ring small { text-transform: none; }
+
+/* 휴식 끝: 깜빡임·흔들림 없이, 원이 빨갛게 꽉 차고 은은하게 숨 쉬듯 빛난다. 초과 시간은 작게 */
+dialog.rest-dock.full.expired, .rest-dock.mini.expired .rest-inner { animation: none; }
+dialog.rest-dock.full.expired { background: #0b0b0c; }
+dialog.rest-dock.full.expired::after {
+  background: radial-gradient(60% 34% at 50% 40%, rgba(120, 10, 18, .55), transparent 100%),
+    linear-gradient(180deg, rgba(5, 5, 6, .55) 0%, rgba(5, 5, 6, .15) 22%, rgba(5, 5, 6, .25) 55%, rgba(5, 5, 6, .9) 82%);
+}
+dialog.rest-dock.full.expired .rest-ring { background: none; outline: 0; animation: none; }
+dialog.rest-dock.full.expired .rest-ring::before {
+  background: radial-gradient(circle at 50% 35%, #241012, #0d0a0b 70%);
+  animation: rest-breathe 2.4s ease-in-out infinite;
+}
+.rest-dock.full.expired .rest-track { stroke: var(--wp-red, #e51e2a); stroke-width: 4; filter: drop-shadow(0 0 8px rgba(229, 30, 42, .8)); }
+dialog.rest-dock.full.expired .rest-ring small { color: #ff5a63; letter-spacing: .02em; }
+dialog.rest-dock.full.expired .rest-ring span { color: #fff; font-size: min(16vw, 10dvh, 4.6rem); opacity: .92; }
+dialog.rest-dock.full.expired .rest-next small, dialog.rest-dock.full.expired .rest-next em { color: #a9adb4; }
+dialog.rest-dock.full.expired .rest-go { background: linear-gradient(180deg, #f22a35, #d3121d); color: #fff; animation: rest-go-glow 2.4s ease-in-out infinite; }
+.rest-dock.mini.expired .rest-inner { background: #141416; color: #fff; box-shadow: inset 0 0 0 1px rgba(229, 30, 42, .7); }
+.rest-dock.mini.expired .rest-ring span { color: #ff5a63; }
+@keyframes rest-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(229, 30, 42, .25), 0 0 40px -8px rgba(229, 30, 42, .45); }
+  50% { box-shadow: inset 0 0 0 1px rgba(229, 30, 42, .45), 0 0 80px -4px rgba(229, 30, 42, .7); }
+}
+@keyframes rest-go-glow {
+  0%, 100% { box-shadow: 0 12px 30px -14px rgba(229, 30, 42, .95), inset 0 1px 0 rgba(255, 255, 255, .18); }
+  50% { box-shadow: 0 0 0 6px rgba(229, 30, 42, .18), 0 14px 36px -10px rgba(229, 30, 42, 1), inset 0 1px 0 rgba(255, 255, 255, .18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest-bg, dialog.rest-dock.full.expired .rest-ring::before, dialog.rest-dock.full.expired .rest-go { animation: none; }
+}
 .rest-dock.mini .rest-ring :is(.rest-pp, small, .rest-total) { display: none; }
 .rest-dock.mini .rest-title { display: none; }
 .rest-dock.mini .rest-done { display: none; }

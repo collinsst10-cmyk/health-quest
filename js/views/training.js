@@ -10,7 +10,9 @@ import { sessionSummary, estimateMinutes, isFilled, doneSessions } from '../work
 import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
-import { bodyPartOf, bodyPartImage } from '../data/bodyParts.js';
+
+/** 휴식 화면 배경: 모든 부위에 같은 그림 하나. 바꾸려면 이 파일만 교체 (세로 9:16, 가운데 어둡게) */
+const REST_BG = './assets/workout/rest-bg.webp';
 
 import { parseKey } from '../utils/date.js';
 
@@ -64,7 +66,6 @@ function liveView(st) {
   const readyLabel = readyWe ? `${readyWe.name} ${setLabel(ready.weId, ready.setId)} 완료` : '세트 완료';
   const restWe = s.rest ? s.exercises.find(x => x.id === s.rest.weId) : null;
   const restDone = s.rest ? setLabel(s.rest.weId, s.rest.setId) : '';
-  const restBp = bodyPartOf(exById(restWe?.exId) || restWe || {}) || bodyPartOf(exById(nextExercise?.exId) || {});
   return `
   <div class="wp wl ${s.rest ? 'has-rest' : ''} ${ready ? 'has-ready' : ''}">
     ${exercisePage(s, ui.focus, { tab: ui.tab, clockText: clock(elapsedSec(s)), paused: !!s.pausedAt, sel: ui.sel })}
@@ -75,7 +76,7 @@ function liveView(st) {
     <button type="button" class="rr-close" data-action="rest-ready-close" aria-label="휴식 없이 계속">${icon('x')}</button>
   </div>` : ''}
   ${s.rest ? `<${restTag} class="rest-dock on ${ui.restMini ? 'mini' : 'full'} ${left > 0 && left <= 10 ? 'ending' : ''} ${ended ? 'expired' : ''} ${paused ? 'paused' : ''}" aria-label="휴식 타이머">
-    ${restBp && !ui.restMini ? `<img class="rest-bg" src="${bodyPartImage(restBp.id)}" alt="">` : ''}
+    ${ui.restMini ? '' : `<img class="rest-bg" src="${REST_BG}" alt="">`}
     <div class="rest-inner" style="--p:${s.rest.total ? Math.min(1, left / s.rest.total) : 0}">
       <div class="rest-head">
         <span class="rest-title"><b>휴식 중</b>${restDone ? `<small>${esc(restWe?.name || '')} ${esc(restDone)} 완료</small>` : ''}</span>
