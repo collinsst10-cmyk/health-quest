@@ -5,10 +5,12 @@ import { icon, toast } from '../ui/components.js';
 import { choose, promptSheet, confirmSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
 import { getState, sessionActions as A, records, exById, exerciseRest } from '../workout/state.js';
-import { lastPerformance, isFilled, e1rm } from '../workout/calc.js';
+import { lastPerformance, isFilled, e1rm, exerciseSeries, doneSessions } from '../workout/calc.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
 import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, secText, w } from '../ui/format.js';
-import { cardioFields } from '../data/bodyParts.js';
+import { cardioFields, bodyPartOf } from '../data/bodyParts.js';
+import { muscleTile } from '../ui/muscleMap.js';
+import { lineChart } from '../ui/charts.js';
 
 // 유산소 기록 항목의 단위 (어떤 항목을 보일지는 운동마다 bodyParts.cardioFields가 정한다)
 const CARDIO_UNITS = { min: () => '분', km: () => distUnit(), kmh: () => `${distUnit()}/h`, incline: () => '%' };
@@ -330,4 +332,140 @@ export function focusHtml(session, focusId) {
         ${list.some((x, i) => i !== idx && x.sets.some(s => !s.done)) ? `<button type="button" class="btn primary" data-action="focus-go" data-v="${list.findIndex((x, i) => i !== idx && x.sets.some(s => !s.done))}">다음 운동 ${icon('chevron')}</button>` : `<button type="button" class="btn primary" data-action="finish">운동 완료</button>`}
       </div>`}
   </section>`;
+}
+
+// ---------- 운동 기록 화면 (한 운동씩: 기록 / 정보 / 기록 추이) ----------
+const FIELD_LABEL = { kg: '무게', reps: '횟수', sec: '시간', min: '시간', km: '거리', kmh: '속도', incline: '경사' };
+
+/** 지난 운동에서 이 종목의 대표 세트 (근력은 가장 무거운 세트) */
+function topSet(sets, track) {
+  if (!sets?.length) return null;
+  return track === 'wr' ? [...sets].sort((a, b) => (+b.kg || 0) - (+a.kg || 0) || (+b.reps || 0) - (+a.reps || 0))[0] : sets[sets.length - 1];
+}
+
+/** 세트 칸 하나: 숫자를 누르면 바로 고친다 */
+const valueInput = (s, f, u, ref, i) => `<label class="wl-v"><input id="wl-${s.id}-${f}" class="s-in wl-in" data-f="${f}" type="number"
+    inputmode="${f === 'reps' || f === 'sec' ? 'numeric' : 'decimal'}" step="any" min="0" value="${esc(shown(s, f))}"
+    placeholder="${esc(ref ? shown(ref.set, f) : '0')}" aria-label="${i + 1}세트 ${FIELD_LABEL[f] || ''} ${esc(u)}"><i>${esc(u)}</i></label>`;
+
+function logTab(session, we, ex, cur) {
+  const st = getState();
+  const prev = lastPerformance(st.sessions, we.exId, session.id, session.startedAt);
+  const best = records().best.get(we.exId);
+  const fields = FIELDS[we.track](we);
+  const last = topSet(prev?.sets, we.track);
+  let n = 0;
+  const rows = we.sets.map((s, i) => {
+    const label = s.kind === 'W' ? '웜업' : `${++n}세트`;
+    const kind = s.kind === 'N' || s.kind === 'W' ? '' : `<small>${SET_KINDS[s.kind]?.short || ''}</small>`;
+    const pr = isPR(s, we, best);
+    const ref = reference(we, i, prev);
+    return `<div class="wl-set ${s.done ? 'done' : ''} ${s === cur ? 'cur' : ''}" data-set="${s.id}">
+      <button type="button" class="wl-no" data-action="set-menu" aria-label="${label} 옵션">${label}${kind}</button>
+      <div class="wl-vals f${fields.length}">${fields.map(([f, u], k) => `${k && fields.length === 2 ? '<span class="wl-x" aria-hidden="true">×</span>' : ''}${valueInput(s, f, u, ref, i)}`).join('')}</div>
+      <button type="button" class="wl-chk" data-action="toggle-done" aria-pressed="${s.done}" aria-label="${label} 완료">${pr ? '<b>PR</b>' : icon('check')}</button>
+    </div>`;
+  }).join('');
+  // 지금 세트: 무게·횟수를 한 손으로 올리고 내린다
+  const steps = cur ? fields.filter(([f]) => f === 'kg' || f === 'reps') : [];
+  // 운동 그림이 없는 종목은 근육 그림이 겹치지 않게 근육 그림 하나만 보인다
+  const art = ex ? exerciseArt(ex) : '';
+  const photo = art && !art.includes('muscle-picture') ? art : '';
+  return `
+    <div class="wl-visual ${photo ? '' : 'solo'}">
+      ${photo ? `<span class="wl-art">${photo}</span>` : ''}
+      <span class="wl-muscle" role="img" aria-label="${esc(we.part)} 근육">${muscleTile(we.part)}</span>
+    </div>
+    <div class="wl-sethead">
+      <h2>세트 기록 <small>총 ${we.sets.length}세트</small></h2>
+      <span>${last ? `지난 기록 <b>${esc(setText(last, we.track))}</b>` : '첫 기록이에요'}</span>
+    </div>
+    <div class="wl-sets" data-we="${we.id}">
+      ${rows}
+      <button type="button" class="wl-add" data-action="add-set">${icon('plus')} 세트 추가</button>
+    </div>
+    ${steps.length ? `<div class="wl-step" data-we="${we.id}" data-set="${cur.id}">${steps.map(([f, u]) => `<div class="wl-step-f">
+        <button type="button" data-action="set-step" data-field="${f}" data-sign="-1" aria-label="${FIELD_LABEL[f]} 줄이기">−</button>
+        <span>${FIELD_LABEL[f]} <small>${esc(u)}</small></span>
+        <button type="button" data-action="set-step" data-field="${f}" data-sign="1" aria-label="${FIELD_LABEL[f]} 늘리기">+</button>
+      </div>`).join('')}</div>` : ''}
+    ${we.note ? `<button type="button" class="wl-note" data-we="${we.id}" data-action="we-note">${icon('note')} ${esc(we.note)}</button>` : ''}`;
+}
+
+function infoTab(we, ex) {
+  if (!ex) return '<div class="wp-empty">이 운동의 정보가 없습니다</div>';
+  const best = records().best.get(ex.id);
+  const bestRows = best ? [
+    best.e1rm && ['추정 1RM', w(best.e1rm)], best.kg && ['최고 중량', w(best.kg)], best.reps && ['최대 반복', `${best.reps}회`],
+    best.sec && ['최장 시간', secText(best.sec)], best.km && ['최장 거리', `${best.km}km`],
+  ].filter(Boolean) : [];
+  return `<div class="wl-info">
+    ${exerciseArt(ex, true)}
+    <dl class="wl-kv"><div><dt>부위</dt><dd>${esc(ex.part)}</dd></div><div><dt>기구</dt><dd>${esc(ex.equip)}</dd></div><div><dt>휴식</dt><dd>${exerciseRest(we) ? secText(exerciseRest(we)) : '끔'}</dd></div></dl>
+    ${ex.primary.length || ex.secondary.length ? `<div class="wl-tags">${ex.primary.map(m => `<span class="main">${esc(m)}</span>`).join('')}${ex.secondary.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+    ${ex.steps.length ? `<h3>운동 방법</h3><ol class="wl-steps">${ex.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+    ${ex.caution ? `<h3>주의사항</h3><p>${esc(ex.caution)}</p>` : ''}
+    ${bestRows.length ? `<h3>내 최고 기록</h3><dl class="wl-kv">${bestRows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
+  </div>`;
+}
+
+function trendTab(session, we) {
+  const st = getState();
+  const series = exerciseSeries(st.sessions, we.exId);
+  const key = we.track === 'wr' ? 'e1rm' : we.track === 'cardio' ? 'km' : ['hold', 'stretch'].includes(we.track) ? 'sec' : 'reps';
+  const fmt = { e1rm: v => w(v), km: v => `${Math.round(v * 10) / 10}km`, sec: v => secText(Math.round(v)), reps: v => `${Math.round(v)}회` }[key];
+  const points = series.filter(x => x[key] > 0).map(x => ({ x: x.date, y: x[key] }));
+  const past = doneSessions(st.sessions).filter(x => x.id !== session.id)
+    .map(x => ({ s: x, sets: x.exercises.filter(e => e.exId === we.exId).flatMap(e => e.sets.filter(y => y.done && y.kind !== 'W')) }))
+    .filter(x => x.sets.length).slice(-6).reverse();
+  return `<div class="wl-trend">
+    <h3>${{ e1rm: '추정 1RM', km: '거리', sec: '최장 시간', reps: '최대 반복' }[key]} 변화</h3>
+    ${lineChart(points, { fmt })}
+    <h3>지난 기록</h3>
+    ${past.length ? `<ul class="wl-past">${past.map(({ s, sets }) => `<li><span>${esc(s.date.slice(5).replace('-', '/'))}</span><b>${esc(setText(topSet(sets, we.track), we.track))}</b><small>${sets.length}세트</small></li>`).join('')}</ul>`
+      : '<div class="wp-empty">이 운동의 지난 기록이 없습니다</div>'}
+  </div>`;
+}
+
+/**
+ * 진행 중 운동의 기록 화면. 머리줄·운동 바꾸기·탭·아래 고정 버튼까지 그린다.
+ * @param {{tab: 'log'|'info'|'trend', clockText: string, paused: boolean, backHref: string}} o
+ */
+export function exercisePage(session, focusId, { tab = 'log', clockText = '', paused = false } = {}) {
+  const list = session.exercises;
+  if (!list.length) {
+    return `<header class="wl-top"><a href="#/training?pick=1" class="wl-ic" aria-label="운동 고르기">${icon('back')}</a>
+      <div class="wl-title"><b>${esc(session.name)}</b><small><span data-clock="elapsed">${clockText}</span></small></div>
+      <button type="button" class="wl-ic" data-action="wl-menu" aria-label="운동 메뉴">${icon('dots')}</button></header>
+      <div class="wp-empty">아직 고른 운동이 없습니다</div>
+      <div class="wl-foot"><a href="#/training?pick=1" class="btn primary big wl-go">${icon('plus')} 운동 고르기</a></div>`;
+  }
+  const idx = focusIndex(session, focusId);
+  const we = list[idx];
+  const ex = exById(we.exId);
+  const cur = we.sets.find(s => !s.done) || null;
+  const bp = bodyPartOf(ex || we);
+  const back = bp ? `#/training?part=${bp.id}` : '#/training?pick=1';
+  const nextIdx = list.findIndex((x, i) => i !== idx && x.sets.some(s => !s.done));
+  const lastOfAll = cur && nextIdx < 0 && we.sets.filter(s => !s.done).length === 1;
+  const rest = cur ? (cur.rest ?? exerciseRest(we)) : 0;
+  const tabs = [['log', '기록'], ['info', '정보'], ['trend', '기록 추이']];
+  return `
+    <header class="wl-top ${paused ? 'paused' : ''}">
+      <a href="${back}" class="wl-ic" aria-label="${esc(bp?.ko || '')} 운동 목록으로">${icon('back')}</a>
+      <div class="wl-title"><b>${esc(we.name)}</b><small><i class="wl-dot" aria-hidden="true"></i><span data-clock="elapsed">${clockText}</span>${paused ? ' · 일시정지' : ''}${list.length > 1 ? ` · ${idx + 1}/${list.length} 종목` : ''}</small></div>
+      <button type="button" class="wl-ic" data-action="wl-menu" aria-label="운동 메뉴">${icon('dots')}</button>
+    </header>
+    ${list.length > 1 ? `<nav class="wl-exs" aria-label="오늘 운동">${list.map((x, i) => {
+      const d = x.sets.filter(s => s.done).length;
+      return `<button type="button" class="${i === idx ? 'on' : ''} ${d && d === x.sets.length ? 'ok' : ''}" data-action="focus-go" data-v="${i}" aria-current="${i === idx}">${esc(x.name)}<small>${d}/${x.sets.length}</small></button>`;
+    }).join('')}</nav>` : ''}
+    <div class="wl-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-action="wl-tab" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="wl-body">${tab === 'info' ? infoTab(we, ex) : tab === 'trend' ? trendTab(session, we) : logTab(session, we, ex, cur)}</div>
+    <div class="wl-foot" data-we="${we.id}" ${cur ? `data-set="${cur.id}"` : ''}>
+      ${cur ? `<button type="button" class="btn primary big wl-go" data-action="wl-done">${icon(rest > 0 && !lastOfAll ? 'timer' : 'check')} ${lastOfAll ? '마지막 세트 완료' : rest > 0 ? '세트 완료하고 휴식하기' : '세트 완료'}</button>`
+        : `<a href="${back}" class="btn ghost big wl-more">${icon('plus')} 운동 추가</a>
+          ${nextIdx >= 0 ? `<button type="button" class="btn primary big wl-go" data-action="focus-go" data-v="${nextIdx}">다음 운동 ${icon('chevron')}</button>`
+            : `<button type="button" class="btn primary big wl-go" data-action="finish">${icon('check')} 운동 완료</button>`}`}
+    </div>`;
 }

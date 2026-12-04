@@ -37,8 +37,9 @@ test('부위·운동 선택 중에는 세션을 만들지 않고, 첫 종목을 
   initState(storage());
   const parts = page();
   assert.match(parts, /오늘 어떤 부위를/);
-  assert.equal((parts.match(/class="wp-card /g) || []).length, 8);
-  assert.match(parts, /data-action="routine"|나의 루틴/, '기존 루틴·최근 운동 시작 방법을 함께 보여 준다');
+  assert.equal((parts.match(/class="wp-card"/g) || []).length, 8);
+  assert.match(parts, /href="#\/routine"[^>]*>[\s\S]*루틴·최근/, '루틴·최근 운동은 버튼 하나로 옮겼다');
+  assert.doesNotMatch(parts, /최근 운동 불러오기|빈 운동 시작|즐겨찾기<\/h2>/, '부위 선택 화면에는 다른 기능을 섞지 않는다');
   const chest = page('part=chest');
   assert.match(chest, /벤치프레스/);
   assert.match(chest, /기록 없음/, '신규 사용자는 마지막 기록 대신 기록 없음');
@@ -63,7 +64,7 @@ test('부위·운동 선택 중에는 세션을 만들지 않고, 첫 종목을 
   // 남은 세트가 있는 같은 종목은 다시 넣지 않는다
   assert.equal(pickExercise('bench-press'), weId);
   assert.equal(getState().active.exercises.length, 2);
-  assert.match(page(), /class="live/, '진행 중에는 운동 탭이 기록 화면');
+  assert.match(page(), /class="wp wl/, '진행 중에는 운동 탭이 기록 화면');
   workout.discard();
 });
 
@@ -98,7 +99,7 @@ test('유산소는 시간·거리·속도·경사로 기록하고 볼륨에 넣�
   pickExercise('treadmill');
   const we = getState().active.exercises[0];
   assert.equal(we.track, 'cardio');
-  assert.match(page(), /속도 · km\/h[\s\S]*경사 · %/);
+  assert.match(page(), /1세트 속도 km\/h[\s\S]*1세트 경사 %/);
   A.updateSet('active', we.id, we.sets[0].id, { sec: 1200, kmh: 8.5, incline: 2 });
   assert.ok(isFilled(getState().active.exercises[0].sets[0], 'cardio'), '거리 없이 시간만 재도 기록된다');
   assert.ok(A.toggleDone('active', we.id, we.sets[0].id).ok);
@@ -114,7 +115,7 @@ test('유산소는 시간·거리·속도·경사로 기록하고 볼륨에 넣�
   assert.equal(r.session.exercises[0].sets[0].kmh, 8.5);
   assert.equal(r.session.exercises[0].sets[0].km, null, '재지 않은 거리는 비워 둔다');
   assert.equal(getState().sessions.at(-1).status, 'done');
-  assert.match(page(), /부위별 요약[\s\S]*운동일지에서 보기/);
-  assert.match(page(), /class="ptag">유산소<\/span><span>러닝머신/, '유산소는 부위 카드 이름으로 묶는다');
+  assert.match(page(), /운동을 완료했어요![\s\S]*2종목[\s\S]*운동 시간[\s\S]*총 볼륨[\s\S]*600<i>kg[\s\S]*총 세트[\s\S]*2<i>세트/);
+  assert.match(page(), /오늘의 운동 메모[\s\S]*기록 저장하기[\s\S]*자세히 보기/);
 
 });

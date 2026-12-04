@@ -35,12 +35,9 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 }
 
 /* ---------- 머리글·검색 ---------- */
-.wp-head { padding-top: 6px; }
-.wp-kicker { margin: 0 0 6px; color: var(--wp-red); font: italic 800 .76rem/1 var(--num); letter-spacing: .08em; }
-.wp-head h1 { margin: 0; font-size: clamp(1.75rem, 7.6vw, 2.35rem); font-weight: 900; line-height: 1.16; letter-spacing: -.035em; }
 .wp-head h1 em { color: var(--wp-red); font-style: normal; }
 .wp-search {
-  display: flex; align-items: center; gap: 10px; height: 52px; margin: 16px 0 18px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px; height: 52px; margin: 0 0 12px; padding: 0 16px;
   border-radius: 16px; background: var(--wp-gray); color: var(--muted); border: 1.5px solid transparent; transition: border-color .15s, background .15s;
 }
 .wp-search:focus-within { background: #fff; border-color: var(--wp-ink); }
@@ -50,15 +47,11 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-search input::placeholder { color: var(--dim); font-weight: 500; }
 
 /* ---------- 부위 카드: 이미지 중심 비대칭 2열 ---------- */
-.wp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-.wp-col { display: grid; gap: 12px; }
 .wp-card {
   position: relative; display: block; overflow: hidden; isolation: isolate; border-radius: 22px;
   background: var(--wp-ink); color: #fff; text-decoration: none; box-shadow: var(--wp-shadow);
   -webkit-tap-highlight-color: transparent; transition: transform .15s var(--ease-out, ease);
 }
-.wp-card.tall { aspect-ratio: 3 / 4; }
-.wp-card.short { aspect-ratio: 1 / 1; }
 .wp-card img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease-out, ease); }
 .wp-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 12, 0) 38%, rgba(10, 10, 12, .86) 100%); }
 .wp-card-txt { position: absolute; left: 14px; right: 46px; bottom: 13px; display: grid; gap: 1px; }
@@ -106,7 +99,7 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-empty { padding: 28px 14px; border-radius: 16px; background: var(--wp-gray); color: var(--muted); text-align: center; font-size: .9rem; }
 
 /* ---------- 부위별 운동 선택: 상단 대표 이미지 ---------- */
-.wp-hero { position: relative; isolation: isolate; height: 196px; overflow: hidden; border-radius: 24px; background: var(--wp-ink); color: #fff; box-shadow: var(--wp-shadow); }
+.wp-hero { position: relative; isolation: isolate; height: 132px; overflow: hidden; border-radius: 24px; background: var(--wp-ink); color: #fff; box-shadow: var(--wp-shadow); }
 .wp-hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 .wp-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 12, .15) 0%, rgba(10, 10, 12, .1) 40%, rgba(10, 10, 12, .85) 100%); }
 .wp-hero-back {
@@ -118,7 +111,7 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-hero-txt small { color: #ff5a63; font: italic 800 .74rem/1.2 var(--num); letter-spacing: .08em; }
 .wp-hero-txt h1 { margin: 0; font-size: 2.1rem; font-weight: 900; letter-spacing: -.04em; line-height: 1.1; }
 .wp-hero-txt span { font-size: .8rem; color: rgba(255, 255, 255, .82); font-weight: 600; }
-.wp-part .wp-search { margin-bottom: 10px; }
+.wp-part .wp-search { margin: 12px 0 10px; }
 .wp-filters { display: flex; gap: 8px; margin: 0 -4px 12px; padding: 0 4px 2px; overflow-x: auto; scrollbar-width: none; }
 .wp-filters::-webkit-scrollbar { display: none; }
 .wp-chip {
@@ -141,10 +134,6 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-live-clock { display: flex; align-items: center; gap: 7px; font: 700 1.15rem var(--num); font-variant-numeric: tabular-nums; }
 .wp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wp-red); box-shadow: 0 0 0 3px rgba(229, 30, 42, .3); animation: pulse 1.6s infinite; }
 
-/* ---------- 부위 선택 아래: 다른 시작 방법 (기존 루틴·최근 운동) ---------- */
-.wp-more { margin-top: 30px; }
-.wp-more-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; }
-.wp-more-title .head-actions { display: flex; gap: 6px; }
 
 /* ---------- 기록 화면 보완 ---------- */
 /* 유산소: 시간·거리·속도·경사 (3~4칸) */
@@ -155,22 +144,8 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
   .sgrid.f3 :is(.shead, .srow), .sgrid.f4 :is(.shead, .srow) { grid-template-columns: 32px repeat(var(--n), minmax(0, 1fr)) 44px; }
   .sgrid.f3 .s-prev, .sgrid.f4 .s-prev, .sgrid.f3 .shead > :nth-child(2), .sgrid.f4 .shead > :nth-child(2) { display: none; }
 }
-.focus-vals.f3, .focus-vals.f4 { grid-template-columns: 1fr 1fr; }
-.focus-vals.f3 .fv, .focus-vals.f4 .fv { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.focus-vals.f3 .fv-in, .focus-vals.f4 .fv-in { font-size: 1.9rem; }
-/* 운동을 다 끝낸 카드: 세트 추가 · 다음 운동 추가 / 다음 운동·운동 완료 */
-.focus-allset:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr; }
-.focus-allset > :nth-child(3) { grid-column: 1 / -1; }
-.focus-allset a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
 
-/* 휴식 타이머: −30초 · +30초 두 칸 */
-.rest-adj { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* 운동 결과: 부위별 요약 */
-.part-sum { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.part-sum li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.part-sum span { color: var(--muted); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.part-sum b { font-family: var(--num); }
 
 @media (prefers-reduced-motion: reduce) {
   .wp-card, .wp-card img { transition: none; }
@@ -181,3 +156,228 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .ex-thumb.demo img, .exercise-picture img[src*="assets/workout/exercises/"] { object-fit: contain; background: #eef0f2; }
 .wp :is(.panel, .list-card, .rcard) { border-color: #e7e9ec; }
 .wp .empty-card { border-color: #dfe2e6; color: var(--muted); }
+
+/* ======================================================================
+   1단계 · 부위 선택: 8개 부위를 스크롤 없이 한 화면에 (v1.4.0)
+   ====================================================================== */
+.wp-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+.wp-head h1 { flex: 1; min-width: 0; margin: 0; word-break: keep-all; font-size: clamp(1.2rem, 5.4vw, 1.6rem); font-weight: 900; line-height: 1.2; letter-spacing: -.035em; }
+.wp-head h1 em { color: var(--wp-red); font-style: normal; }
+.wp-tools { display: flex; gap: 6px; flex: none; }
+.wp-tool {
+  height: 42px; display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: var(--wp-gray); color: var(--wp-ink); font: 700 .8rem var(--font); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.wp-tool.icon { width: 42px; padding: 0; justify-content: center; }
+.wp-tool .ico { width: 18px; height: 18px; }
+.wp-tool.on { background: var(--wp-ink); color: #fff; }
+.wp .wp-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(96px, 1fr); gap: 10px; }
+.wp-card { min-height: 96px; border-radius: 20px; }
+.wp-card img { object-position: center 26%; }
+.wp-card::after { background: linear-gradient(180deg, rgba(10, 10, 12, 0) 30%, rgba(10, 10, 12, .82) 100%); }
+.wp-card-txt { left: 13px; bottom: 11px; }
+.wp-card-txt b { font-size: 1.28rem; }
+.wp-card-go { right: 10px; bottom: 11px; width: 28px; height: 28px; }
+@media (max-width: 959px) {
+  /* 상단바·하단 메뉴를 뺀 남은 높이를 4줄이 나눠 갖는다 */
+  .wp-pick:not(.searching) {
+    height: calc(100svh - var(--top-h) - var(--nav-h) - var(--safe-b) - 34px); min-height: 430px;
+    display: flex; flex-direction: column; padding-bottom: 0;
+  }
+  .wp-pick:not(.searching) .wp-browse { flex: 1; min-height: 0; }
+  .wp-pick:not(.searching) .wp-grid { height: 100%; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .wp-pick .wp-card { min-height: 0; }
+}
+@media (max-height: 640px) and (max-width: 959px) { .wp-card-txt em { display: none; } }
+@media (min-width: 960px) {
+  .wp .wp-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: auto; }
+  .wp-card { aspect-ratio: 3 / 4; }
+}
+
+/* ======================================================================
+   3단계 · 운동 기록 (흰 화면, 기록 / 정보 / 기록 추이)
+   ====================================================================== */
+.wl { display: flex; flex-direction: column; min-height: calc(100svh - var(--top-h) - 30px); padding-bottom: 0; }
+body.is-training .view:has(> .wl) { padding-bottom: 0; }
+.wl-top {
+  position: sticky; top: var(--top-h); z-index: 8; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px;
+  margin: 0 -14px; padding: 4px 8px; background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+@media (max-width: 959px) {
+  body.is-training .wl { min-height: calc(100svh - var(--safe-t) - 8px); }
+  body.is-training .wl-top { top: 0; margin-top: calc(-8px - var(--safe-t)); padding-top: calc(var(--safe-t) + 4px); }
+}
+.wl-ic { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 14px; background: none; color: var(--wp-ink); cursor: pointer; }
+.wl-ic .ico { width: 24px; height: 24px; }
+.wl-ic:active { background: var(--wp-gray); }
+.wl-title { display: grid; justify-items: center; min-width: 0; text-align: center; }
+.wl-title b { max-width: 100%; font-size: 1.12rem; font-weight: 900; letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-title small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .74rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--wp-red); animation: pulse 1.6s infinite; }
+.wl-top.paused .wl-dot { animation: none; background: var(--dim); }
+
+.wl-exs { display: flex; gap: 6px; margin: 4px -14px 0; padding: 2px 14px 4px; overflow-x: auto; scrollbar-width: none; }
+.wl-exs::-webkit-scrollbar { display: none; }
+.wl-exs button {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid #e3e5e8; background: #fff; color: var(--wp-ink); font: 700 .8rem var(--font); cursor: pointer;
+}
+.wl-exs button small { color: var(--dim); font-family: var(--num); font-weight: 700; }
+.wl-exs button.ok { border-color: rgba(229, 30, 42, .35); }
+.wl-exs button.ok small { color: var(--wp-red); }
+.wl-exs button.on { background: var(--wp-ink); border-color: var(--wp-ink); color: #fff; }
+.wl-exs button.on small { color: rgba(255, 255, 255, .7); }
+
+.wl-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+.wl-tabs button { min-height: 40px; border: 0; border-radius: 999px; background: var(--wp-gray); color: #5d636b; font: 700 .9rem var(--font); cursor: pointer; }
+.wl-tabs button.on { background: var(--wp-red); color: #fff; box-shadow: 0 6px 14px -8px rgba(229, 30, 42, .8); }
+
+.wl-visual { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; height: clamp(120px, 21svh, 170px); margin-bottom: 14px; }
+.wl-art, .wl-muscle { display: grid; place-items: center; overflow: hidden; border-radius: 18px; background: #f6f7f8; }
+.wl-art > * { width: 100%; height: 100%; margin: 0; }
+.wl-art img { width: 100%; height: 100%; object-fit: contain; }
+.wl-art .exercise-poses { display: flex; justify-content: center; height: 100%; }
+.wl-art .exercise-poses figure { margin: 0; height: 100%; }
+.wl-art svg { width: 100%; height: 100%; }
+.wl-art figcaption { display: none; }
+.wl-muscle svg { height: 92%; width: auto; }
+.wl-visual.solo { grid-template-columns: 1fr; height: clamp(110px, 17svh, 150px); }
+.wl-art .exercise-picture { background: none; }
+.wl .muscle-base { fill: #d9dce0; }
+.wl .muscle-zone { fill: #c9cdd2; }
+.wl .muscle-zone.selected { fill: var(--wp-red); }
+
+.wl-sethead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 8px; }
+.wl-sethead h2 { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: -.02em; }
+.wl-sethead h2 small { margin-left: 4px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+.wl-sethead span { color: var(--muted); font-size: .78rem; font-weight: 600; text-align: right; }
+.wl-sethead span b { color: var(--wp-ink); font-family: var(--num); font-weight: 700; }
+
+.wl-sets { overflow: hidden; border: 1px solid #e7e9ec; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(20, 24, 30, .04); }
+.wl-set { display: grid; grid-template-columns: 58px minmax(0, 1fr) 46px; align-items: center; gap: 4px; min-height: 58px; padding: 2px 10px 2px 6px; border-bottom: 1px solid #f0f1f3; }
+.wl-set.cur { background: #fff6f6; box-shadow: inset 3px 0 0 var(--wp-red); }
+.wl-no { min-height: 44px; padding: 0 0 0 8px; border: 0; background: none; color: var(--wp-ink); font: 700 .95rem var(--font); text-align: left; cursor: pointer; display: grid; align-content: center; }
+.wl-no small { color: var(--wp-red); font-size: .66rem; font-weight: 800; }
+.wl-vals { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.wl-vals.f3, .wl-vals.f4 { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.wl-vals.f4 { --n: 4; }
+.wl-v { display: inline-flex; align-items: baseline; gap: 2px; min-width: 0; }
+.wl-in {
+  width: 4.2ch; min-width: 0; padding: 4px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+  color: var(--wp-ink); font: italic 800 1.5rem/1.1 var(--num); text-align: right; -moz-appearance: textfield;
+}
+.wl-in::-webkit-inner-spin-button, .wl-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.wl-in::placeholder { color: #c2c6cb; }
+.wl-in:focus { outline: none; border-bottom-color: var(--wp-red); }
+.wl-vals.f3 .wl-in, .wl-vals.f4 .wl-in { width: 100%; font-size: 1.12rem; }
+.wl-v i { font-style: normal; color: var(--muted); font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.wl-x { color: var(--dim); font-weight: 700; margin: 0 4px; }
+.wl-chk { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; justify-self: end; padding: 0; }
+.wl-chk::before { content: ""; grid-area: 1 / 1; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #cfd3d8; background: #fff; }
+.wl-chk .ico, .wl-chk b { grid-area: 1 / 1; position: relative; width: 18px; height: 18px; color: transparent; stroke-width: 3; }
+.wl-chk[aria-pressed="true"]::before { border-color: var(--wp-red); background: var(--wp-red); box-shadow: 0 4px 10px -4px rgba(229, 30, 42, .8); }
+.wl-chk[aria-pressed="true"] .ico { color: #fff; }
+.wl-chk b { width: auto; height: auto; color: #fff; font: 800 .66rem var(--num); }
+.wl-add { width: 100%; min-height: 48px; border: 0; background: none; color: var(--muted); font: 700 .88rem var(--font); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.wl-add .ico { width: 16px; height: 16px; }
+.wl-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.wl-step-f { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; background: var(--wp-gray); }
+.wl-step-f span { text-align: center; font-size: .82rem; font-weight: 800; }
+.wl-step-f small { color: var(--muted); font-weight: 600; }
+.wl-step-f button { height: 44px; border: 0; border-radius: 12px; background: #fff; color: var(--wp-ink); font: 700 1.4rem/1 var(--num); cursor: pointer; box-shadow: 0 1px 2px rgba(20, 24, 30, .08); }
+.wl-step-f button:active { background: var(--wp-red); color: #fff; }
+.wl-note { display: flex; gap: 6px; align-items: center; width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--wp-gray); color: var(--muted); font: 600 .84rem var(--font); text-align: left; cursor: pointer; }
+.wl-note .ico { width: 16px; height: 16px; flex: none; }
+
+.wl-foot {
+  position: sticky; bottom: 0; z-index: 7; margin: auto -14px 0; padding: 18px 14px calc(var(--safe-b) + 12px);
+  display: grid; gap: 8px; background: linear-gradient(to top, #fff 72%, rgba(255, 255, 255, 0));
+}
+.wl-foot:has(> :nth-child(2)) { grid-template-columns: 1fr 1.5fr; }
+.wl-go, .wl-more { min-height: 58px; border-radius: 16px; font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.wl-go { background: linear-gradient(180deg, #f0232f, #d5131f); border: 0; color: #fff; box-shadow: 0 10px 22px -12px rgba(229, 30, 42, .9); }
+.wl-go .ico { width: 22px; height: 22px; }
+.wl-more { background: var(--wp-gray); border: 0; color: var(--wp-ink); }
+.wl-body { padding-bottom: 8px; }
+
+.wl-info { display: grid; gap: 4px; }
+.wl-info .exercise-picture, .wl-info .exercise-poses { border-radius: 18px; overflow: hidden; background: #f6f7f8; max-height: 220px; display: flex; justify-content: center; }
+.wl-info .exercise-picture img { max-height: 220px; object-fit: contain; }
+.wl-info .exercise-poses figure { margin: 0; text-align: center; font-size: .72rem; color: var(--muted); }
+.wl-info h3, .wl-trend h3 { margin: 14px 0 6px; font-size: .95rem; font-weight: 800; }
+.wl-info p { margin: 0; color: #4b5058; font-size: .88rem; line-height: 1.5; }
+.wl-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; }
+.wl-kv div { padding: 10px; border-radius: 14px; background: var(--wp-gray); }
+.wl-kv dt { color: var(--muted); font-size: .7rem; font-weight: 700; }
+.wl-kv dd { margin: 2px 0 0; font-weight: 800; font-size: .9rem; }
+.wl-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wl-tags span { padding: 4px 10px; border-radius: 999px; background: var(--wp-gray); font-size: .76rem; font-weight: 700; }
+.wl-tags span.main { background: rgba(229, 30, 42, .1); color: #c3141e; }
+.wl-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: #3f444b; font-size: .88rem; line-height: 1.45; }
+.wl-trend .chart { width: 100%; height: auto; padding: 8px; border-radius: 18px; background: #f6f7f8; }
+.wl-trend .line-p { stroke: var(--wp-red); }
+.wl-trend .dot { fill: var(--wp-red); }
+.wl-past { list-style: none; margin: 0; padding: 0; border: 1px solid #e7e9ec; border-radius: 18px; overflow: hidden; }
+.wl-past li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border-bottom: 1px solid #f0f1f3; }
+.wl-past li:last-child, .wl-set:last-of-type { border-bottom: 0; }
+.wl-past span { color: var(--muted); font: 700 .84rem var(--num); }
+.wl-past b { font: 700 .95rem var(--num); }
+.wl-past small { color: var(--muted); font-weight: 700; }
+
+/* ======================================================================
+   휴식 화면 (검은 바탕 + 부위 사진, 빨간 원)
+   ====================================================================== */
+dialog.rest-dock.full.on { background: #0b0b0c; }
+.rest-bg {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 0; width: 100%; height: 64%; object-fit: cover; object-position: center 18%;
+  opacity: .5; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent);
+}
+dialog.rest-dock.full .rest-inner { position: relative; z-index: 1; }
+dialog.rest-dock.full .rest-head { color: #fff; }
+dialog.rest-dock.full .rest-size { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px 0 0; border: 0; color: #fff; font: 800 1.08rem var(--font); }
+dialog.rest-dock.full .rest-size .ico { width: 24px; height: 24px; }
+.rest-done { color: #d6d8dc; font-size: .86rem; font-weight: 700; }
+.rest-dock.full .rest-ring { display: grid; place-content: center; justify-items: center; gap: 2px; box-shadow: 0 0 46px -6px rgba(229, 30, 42, .55); }
+.rest-dock.full .rest-ring::before { inset: 11px; background: rgba(11, 11, 12, .86); }
+.rest-ring .rest-pp, .rest-ring small, .rest-ring em { position: relative; }
+.rest-pp { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; margin-bottom: 2px; }
+.rest-pp .ico { width: 20px; height: 20px; }
+.rest-dock.full .rest-ring small { color: #b9bcc2; font-size: .74rem; font-weight: 700; letter-spacing: .02em; }
+.rest-dock.full .rest-ring span { font-style: italic; font-weight: 800; }
+.rest-dock.full .rest-ring em { color: #b9bcc2; font-style: normal; font-size: .84rem; font-weight: 700; font-family: var(--num); }
+dialog.rest-dock.full .rest-adj { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+dialog.rest-dock.full .rest-adj .btn { min-height: 52px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .12); font-size: 1.05rem; font-weight: 800; }
+dialog.rest-dock.full .rest-go { min-height: 58px; border-radius: 16px; background: linear-gradient(180deg, #f0232f, #d5131f); font-size: 1.08rem; font-weight: 800; }
+.rest-dock.mini .rest-ring :is(.rest-pp, small, em) { display: none; }
+.rest-dock.mini .rest-done { display: none; }
+
+/* ======================================================================
+   운동 완료 (흰 화면)
+   ====================================================================== */
+.rs { display: grid; gap: 14px; padding-top: 6px; text-align: center; }
+.rs-check { width: 76px; height: 76px; margin: 4px auto 0; display: grid; place-items: center; border-radius: 50%; background: var(--wp-red); color: #fff; box-shadow: 0 0 0 10px rgba(229, 30, 42, .1), 0 14px 28px -12px rgba(229, 30, 42, .9); }
+.rs-check .ico { width: 40px; height: 40px; stroke-width: 3; }
+.rs h1 { margin: 4px 0 0; font-size: 1.65rem; font-weight: 900; letter-spacing: -.04em; }
+.rs-sub { margin: -8px 0 4px; color: #4b5058; font-size: .92rem; font-weight: 700; }
+.rs-sub span { display: block; margin-top: 2px; color: var(--dim); font-size: .78rem; font-weight: 600; }
+.rs-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rs-stats > div { display: grid; justify-items: center; gap: 3px; padding: 14px 4px 12px; border: 1px solid #eceef1; border-radius: 18px; background: #fff; box-shadow: var(--wp-shadow); }
+.rs-stats .ico { width: 22px; height: 22px; color: var(--wp-ink); }
+.rs-stats small { color: var(--muted); font-size: .74rem; font-weight: 700; }
+.rs-stats b { font: italic 800 1.55rem/1.1 var(--num); letter-spacing: -.02em; }
+.rs-stats b i { margin-left: 1px; font: 700 .78rem var(--font); }
+.rs-pr { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid #ffd3d6; border-radius: 18px; background: #fff1f2; text-align: left; }
+.rs-pr > .ico { width: 36px; height: 36px; flex: none; color: #e9a10f; stroke-width: 2; }
+.rs-pr div { display: grid; gap: 2px; min-width: 0; }
+.rs-pr b { color: var(--wp-red); font-size: .98rem; font-weight: 900; }
+.rs-pr span { font-size: .86rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-note { display: flex; gap: 14px; align-items: center; width: 100%; padding: 14px 16px; border: 1px solid #e7e9ec; border-radius: 18px; background: #fff; color: var(--wp-ink); text-align: left; cursor: pointer; font: inherit; }
+.rs-note > .ico { width: 26px; height: 26px; flex: none; }
+.rs-note span { display: grid; gap: 2px; min-width: 0; }
+.rs-note small { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.rs-note b { font-size: .94rem; font-weight: 800; overflow-wrap: anywhere; }
+.rs-note b.empty { color: var(--dim); font-weight: 600; }
+.rs-save { min-height: 58px; border-radius: 16px; background: linear-gradient(180deg, #f0232f, #d5131f); border: 0; font-size: 1.08rem; font-weight: 800; }
+.rs-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.rs-links > * { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--wp-gray); color: #4b5058; font: 700 .8rem var(--font); text-decoration: none; cursor: pointer; }
+.rs-links .ico { width: 15px; height: 15px; }

@@ -5,7 +5,8 @@ import { choose, confirmSheet, promptSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
 import { routineCard } from './training.js';
 import { getState, routines as R, workout, exById, ROUTINE_COLORS } from '../workout/state.js';
-import { estimateMinutes } from '../workout/calc.js';
+import { estimateMinutes, doneSessions } from '../workout/calc.js';
+import { sessionRow } from './shared.js';
 import { partTag, secText, toW, fromW, unit, distUnit } from '../ui/format.js';
 import { shareText } from '../ui/share.js';
 import { DOW } from '../utils/date.js';
@@ -22,15 +23,31 @@ const TEMPLATES = [
   ['FULL BODY', '#D9707A', ['squat', 'bench-press', 'barbell-row', 'overhead-press', 'plank']],
 ];
 
+/** 부위 선택 말고 다른 방법으로 시작: 빈 운동·종목 골라서·최근 운동 다시 하기·운동 도감 (운동 탭 첫 화면에서 옮겨 왔다) */
+function startOptions(st) {
+  const recent = doneSessions(st.sessions).slice(-5).reverse();
+  return `
+  <section class="panel quick-start">
+    <button type="button" class="qs-btn primary" data-action="start-free">${icon('play')}<span><b>빈 운동 시작</b><small>하면서 종목 추가</small></span></button>
+    <button type="button" class="qs-btn" data-action="start-pick">${icon('plus')}<span><b>종목 골라서 시작</b><small>여러 종목 한 번에</small></span></button>
+  </section>
+  <section class="block">
+    <h2 class="block-title">최근 운동 다시 하기 <button type="button" class="btn ghost sm" data-action="library">${icon('search')} 운동 도감</button></h2>
+    ${recent.length ? `<div class="list-card">${recent.map(s => `<div class="repeat-row">${sessionRow(s, { href: `#/history?id=${encodeURIComponent(s.id)}` })}<button type="button" class="btn ghost sm" data-action="repeat" data-id="${esc(s.id)}">다시 하기</button></div>`).join('')}</div>`
+      : '<div class="empty-card">완료한 운동이 아직 없습니다</div>'}
+  </section>`;
+}
+
 function listView(st) {
   const sorted = [...st.routines].sort((a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name));
   return `
-  <div class="page-head"><h1>루틴</h1>
+  <div class="page-head"><h1>루틴·최근 운동</h1>
     <div class="head-actions">
       <button type="button" class="btn ghost sm" data-action="import">${icon('download')} 코드로 가져오기</button>
       <button type="button" class="btn primary sm" data-action="new">${icon('plus')} 새 루틴</button>
     </div>
   </div>
+  ${st.active ? '' : startOptions(st)}
 
   <section class="panel week-plan">
     <h2 class="block-title">요일별 계획</h2>
@@ -102,11 +119,12 @@ export function onEnter(params, st) {
   if (id) { const r = st.routines.find(x => x.id === id); if (r) { ui.edit = structuredClone(r); ui.isNew = false; } }
 }
 
-function startRoutine(id) {
-  const r = workout.start({ routineId: id });
+function begin(opts) {
+  const r = workout.start(opts);
   if (r.ok) location.hash = '#/training';
-  else toast('진행 중인 운동이 있습니다', 'warn');
+  else toast(r.reason === 'active' ? '진행 중인 운동이 있습니다' : '운동을 시작할 수 없습니다', 'warn');
 }
+const startRoutine = id => begin({ routineId: id });
 
 async function menu(id, st, root) {
   const r = st.routines.find(x => x.id === id);
@@ -134,6 +152,10 @@ export function onAction(action, el, root, st) {
     case 'edit': ui.edit = structuredClone(st.routines.find(x => x.id === el.dataset.id)); ui.isNew = false; window.scrollTo(0, 0); return true;
     case 'menu': menu(el.dataset.id, st, root); return false;
     case 'start-routine': startRoutine(el.dataset.id); return false;
+    case 'start-free': begin({}); return false;
+    case 'start-pick': openLibrary({ mode: 'pick', title: '시작할 운동 선택', onPick: ids => begin({ exIds: ids }) }); return false;
+    case 'repeat': begin({ fromSessionId: el.dataset.id }); return false;
+    case 'library': openLibrary({ mode: 'browse' }); return false;
     case 'template': {
       const [n, c, ids] = TEMPLATES[+el.dataset.i];
       const t = R.blank();

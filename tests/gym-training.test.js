@@ -146,27 +146,30 @@ test('existing light-theme users move to the dark gym design once', () => {
   assert.equal(getState().settings.theme, 'light', 'a later choice of light is kept');
 });
 
-test('TRAIN focus card shows the current set with big inputs and moves on after completion', () => {
+test('TRAIN 기록 화면: 세트 표와 「세트 완료하고 휴식하기」 한 버튼, 기록/정보/기록 추이 탭', () => {
   const db = storage();
   initState(db);
-  updateSettings({ autoRest: false }); // 휴식 시작 버튼 흐름 (자동 휴식은 workout-flow.test.js)
+  updateSettings({ autoRest: false }); // 표의 체크 표시는 '휴식 시작' 버튼을 띄운다 (자동 휴식은 workout-flow.test.js)
 
   assert.equal(workout.start({ exIds: ['bench-press'] }).ok, true);
   let html = page('training');
-  assert.match(html, /class="focus"/);
-  assert.match(html, /class="focus-setno "[^>]*><b>1<\/b>/);
-  assert.match(html, /<details class="live-sets"\s*>/);
-  assert.match(html, /data-action="toggle-done">[\s\S]*1세트 완료/);
+  assert.match(html, /class="wp wl/);
+  assert.match(html, /role="tablist"[\s\S]*기록[\s\S]*정보[\s\S]*기록 추이/);
+  assert.match(html, /세트 기록 <small>총 \d세트<\/small>/);
+  assert.match(html, /class="wl-set  cur"[^>]*>[\s\S]*1세트/, '첫 세트가 지금 세트');
+  assert.match(html, /data-action="wl-done"[^>]*>[\s\S]*세트 완료하고 휴식하기/);
+  assert.match(html, /data-action="set-step"/);
   const we = getState().active.exercises[0];
   sessionActions.updateSet('active', we.id, we.sets[0].id, { kg: 60, reps: 8 });
   assert.equal(sessionActions.toggleDone('active', we.id, we.sets[0].id).ok, true);
   html = page('training');
-  assert.match(html, /class="focus-setno "[^>]*><b>2<\/b>/);
-  assert.match(html, /data-action="rest-ready-start"/, 'set completion offers a rest start button');
-  assert.match(html, /벤치프레스 1세트 완료|1세트 완료/);
+  assert.match(html, /class="wl-set done /);
+  assert.match(html, /class="wl-set  cur"[^>]*>[\s\S]*2세트/);
+  assert.match(html, /data-action="rest-ready-start"/, 'table tick offers a rest start button');
   workout.startRest();
   html = page('training');
   assert.match(html, /<dialog class="rest-dock on full/, 'rest opens as a full-screen dialog');
+  assert.match(html, /휴식 시간[\s\S]*1세트 완료[\s\S]*설정 \d+:\d\d/);
   assert.doesNotMatch(html, /rest-ready-start/);
   assert.ok(getState().active.exercises[0].sets[0].done && getState().active.exercises[0].sets[0].kg === 60, 'completed set keeps its own values');
   sessionActions.updateSet('active', we.id, we.sets[1].id, { kg: 60, reps: 8 });

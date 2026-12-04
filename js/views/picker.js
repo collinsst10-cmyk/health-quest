@@ -1,4 +1,4 @@
-// 운동 시작 흐름 — 부위 선택(이미지 카드 8종) → 부위별 운동 선택 → 종목을 누르면 세션 시작/추가.
+// 운동 시작 흐름 — 부위 선택(한 화면 카드 8종) → 부위별 운동 선택 → 종목을 누르면 세션 시작/추가.
 // 부위·운동을 고르는 동안에는 세션을 만들지 않는다. 첫 종목을 고르는 순간 세션이 생기고 운동 시간이 흐른다.
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
@@ -7,10 +7,10 @@ import { clock, setText } from '../ui/format.js';
 import { shortDate } from '../utils/date.js';
 import { matchExercise } from '../data/exerciseDb.js';
 import { BODY_PARTS, bodyPartById, bodyPartImage, inBodyPart, bodyPartOf, equipKind, EQUIP_KINDS } from '../data/bodyParts.js';
-import { getState, allExercises, exById, workout, sessionActions as A, elapsedSec, recentExerciseIds, toggleFavExercise } from '../workout/state.js';
+import { getState, allExercises, exById, workout, sessionActions as A, elapsedSec, toggleFavExercise } from '../workout/state.js';
 import { lastPerformance } from '../workout/calc.js';
 
-const ui = { q: '', equip: 'all', part: null };
+const ui = { q: '', equip: 'all', part: null, searchOpen: false };
 
 /** 이 화면이 부위·운동 선택을 보여야 하는가 (진행 중 운동이 있으면 ?pick 또는 ?part 일 때만) */
 export const isPicking = (st, params) => !!(params?.get('part') || params?.get('pick')) || !st.active;
@@ -69,37 +69,27 @@ function searchResults(st) {
   return exList(st, list, `「${ui.q}」에 맞는 운동이 없습니다`);
 }
 
-function partsHtml(st, extras) {
-  const card = (bp, i) => {
-    const n = exercisesOf(bp).length;
-    // 2열 비대칭: 왼쪽 열은 길게·짧게, 오른쪽 열은 짧게·길게 번갈아 놓는다
-    const tall = (i % 4 === 0 || i % 4 === 3);
-    return `<a href="#/training?part=${bp.id}" class="wp-card ${tall ? 'tall' : 'short'}" data-part="${bp.id}">
+function partsHtml(st) {
+  // 한 화면에 8개 부위: 2열 4줄의 같은 크기 카드가 남은 높이를 나눠 채운다 (스크롤 없음)
+  const card = (bp, i) => `<a href="#/training?part=${bp.id}" class="wp-card" data-part="${bp.id}">
       <img src="${bodyPartImage(bp.id)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">
-      <span class="wp-card-txt"><small>${bp.en}</small><b>${bp.ko}</b><em>${n}개 운동</em></span>
+      <span class="wp-card-txt"><small>${bp.en}</small><b>${bp.ko}</b><em>${exercisesOf(bp).length}개 운동</em></span>
       <span class="wp-card-go" aria-hidden="true">${icon('chevron')}</span>
     </a>`;
-  };
-  const left = BODY_PARTS.filter((_, i) => i % 2 === 0);
-  const right = BODY_PARTS.filter((_, i) => i % 2 === 1);
-  const recent = recentExerciseIds(6).map(exById).filter(ex => ex && !ex.inactive);
-  const favs = st.favs.map(exById).filter(ex => ex && !ex.inactive);
-  return `<div class="wp">
+  const searching = ui.searchOpen || !!ui.q;
+  return `<div class="wp wp-pick ${searching ? 'searching' : ''}">
     ${liveHead(st)}
     <header class="wp-head">
-      <p class="wp-kicker">${st.active ? 'NEXT EXERCISE' : 'START WORKOUT'}</p>
-      <h1>오늘 어떤 부위를<br><em>운동할까요?</em></h1>
+      <h1>오늘 어떤 부위를 <em>운동할까요?</em></h1>
+      <div class="wp-tools">
+        ${st.active ? '' : `<a href="#/routine" class="wp-tool">${icon('routine')}<span>루틴·최근</span></a>`}
+        <button type="button" class="wp-tool icon ${searching ? 'on' : ''}" data-action="wp-search" aria-expanded="${searching}" aria-label="${searching ? '검색 닫기' : '전체 운동 검색'}">${icon(searching ? 'x' : 'search')}</button>
+      </div>
     </header>
-    ${search('전체 운동 검색')}
+    ${searching ? search('전체 운동 검색') : ''}
     <div class="wp-results" ${ui.q ? '' : 'hidden'}>${ui.q ? searchResults(st) : ''}</div>
     <div class="wp-browse" ${ui.q ? 'hidden' : ''}>
-      <div class="wp-grid">
-        <div class="wp-col">${left.map(bp => card(bp, BODY_PARTS.indexOf(bp))).join('')}</div>
-        <div class="wp-col">${right.map(bp => card(bp, BODY_PARTS.indexOf(bp))).join('')}</div>
-      </div>
-      ${favs.length ? `<section class="wp-sec"><h2>즐겨찾기</h2>${exList(st, favs, '')}</section>` : ''}
-      ${recent.length ? `<section class="wp-sec"><h2>최근 운동</h2>${exList(st, recent, '')}</section>` : ''}
-      ${extras || ''}
+      <div class="wp-grid">${BODY_PARTS.map(card).join('')}</div>
     </div>
   </div>`;
 }
@@ -134,12 +124,12 @@ function partHtml(st, bp) {
   </div>`;
 }
 
-export function pickerHtml(st, params, extras = '') {
+export function pickerHtml(st, params) {
   const bp = bodyPartById(params?.get('part'));
   // 부위가 바뀌면 검색어·필터를 비운다
   const key = bp?.id || 'parts';
-  if (ui.part !== key) { ui.part = key; ui.q = ''; ui.equip = 'all'; }
-  return bp ? partHtml(st, bp) : partsHtml(st, extras);
+  if (ui.part !== key) { ui.part = key; ui.q = ''; ui.equip = 'all'; ui.searchOpen = false; }
+  return bp ? partHtml(st, bp) : partsHtml(st);
 }
 
 // ---------- 종목 선택 → 세션 ----------
@@ -180,6 +170,12 @@ export function pickerAction(action, el, onPicked) {
     }
     case 'wp-fav': toggleFavExercise(el.dataset.id); return false;
     case 'wp-equip': ui.equip = el.dataset.v; return true;
+    case 'wp-search':
+      // 돋보기: 검색칸을 열면 바로 입력, 닫으면 검색어도 지운다
+      ui.searchOpen = !(ui.searchOpen || ui.q);
+      if (!ui.searchOpen) ui.q = '';
+      else requestAnimationFrame(() => document.getElementById('wp-q')?.focus());
+      return true;
     default: return false;
   }
 }
