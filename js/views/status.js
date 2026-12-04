@@ -174,6 +174,7 @@ export function render(root, st) {
 
     ${bodyCard(a)}
     <a href="#/analytics" class="st-link st-more">기간별 자세한 운동 분석 ${icon('chevron')}</a>
+    <a href="#/growth" class="st-link st-more">신체 성장 · 레벨 ${icon('chevron')}</a>
   </div>`;
 }
 

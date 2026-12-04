@@ -194,12 +194,21 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 @keyframes hm-bob { 50% { transform: translateY(4px); } }
 
 /* ---------- 2쪽: 신체 ---------- */
-.hm-p2 { display: flex; flex-direction: column; gap: 12px; padding: 0 calc(16px + var(--safe-r)) 14px calc(16px + var(--safe-l)); }
+.hm-p2 { display: flex; flex-direction: column; gap: 10px; padding: 0 calc(16px + var(--safe-r)) 14px calc(16px + var(--safe-l)); }
 .hm-up { justify-self: center; align-self: center; }
 .hm-p2-head { text-align: left; }
 .hm-map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 8px 8px; border-radius: 22px; background: linear-gradient(180deg, #fff, #f5f6f7); box-shadow: 0 0 0 1px var(--h-line), var(--h-shadow); }
 .hm-map figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
-.hm-map svg { height: clamp(170px, 30dvh, 280px); width: auto; max-width: 100%; }
+.hm-map svg { height: clamp(150px, 27dvh, 250px); width: auto; max-width: 100%; }
+/* 2쪽 정리(v1.11.0): 이번 주 현황 + 근육 지도(운동한 부위만 칩) + 나의 현황 바로가기 — 한 화면 안에 */
+.hm-p2 > .hm-week { margin-bottom: 0; }
+.hm-map-title { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 6px 2px; }
+.hm-map-title b { font-size: 1rem; font-weight: 900; letter-spacing: -.03em; color: var(--h-text); }
+.hm-map-title span { color: var(--h-muted); font: 700 .78rem var(--font); }
+.hm-trained { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0 2px; padding: 0; list-style: none; }
+.hm-trained li { padding: 5px 10px; border-radius: 999px; background: #fdecee; color: var(--h-red); font-size: .78rem; font-weight: 800; }
+.hm-trained b { font: 800 .8rem var(--num); color: var(--h-text); }
+.hm-go-status { min-height: 60px; }
 .hm-map figcaption { color: var(--h-muted); font-size: .74rem; font-weight: 700; }
 .yg-home .muscle-base { fill: #e3e6e9; }
 .yg-home .muscle-zone { fill: #cdd1d6; filter: none; }
@@ -355,3 +364,11 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
   body.nav-hide .active-bar, body.nav-hide .rest-dock, body.nav-hide .install-bar { bottom: calc(var(--safe-b) + 12px); }
 }
 @media (prefers-reduced-motion: reduce) { :root body[data-route] .nav { transition: none; } }
+/* 작은 휴대폰: 2쪽도 한 화면에 (위 화살표·전면/후면 글자·카드 막대 줄임) */
+@media (max-width: 959px) and (max-height: 700px) {
+  .hm-p2 .hm-up, .hm-map figcaption { display: none; }
+  .hm-p2 { gap: 8px; }
+  .hm-p2 .hw-card { gap: 6px; padding: 10px; }
+  .hm-p2 .hw-bars { height: 8px; }
+  .hm-map svg { height: clamp(130px, 25dvh, 200px); }
+}

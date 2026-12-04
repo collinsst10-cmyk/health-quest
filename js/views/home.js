@@ -1,6 +1,7 @@
 // HOME — 흰 배경 두 쪽 화면.
 // 1쪽: 인사 · 운동 시작 카드(운동 시작하기 하나) · 운동 준비(운동 루틴 / 기록 설정 → 설정 화면) · MY BODY 안내
-// 2쪽: 이번 주 운동 현황 · 이번 주 운동한 부위 근육 지도 · 부위별 세트 · 신체 성장(레벨)으로 이동
+// 2쪽(한 화면에 다 보이게, 핵심만): 이번 주 운동 현황 · 이번 주 운동한 부위 근육 지도 · 「나의 현황」으로 이동.
+//   부위별 세트·신체 성장·운동 분석은 각 메뉴(나의 현황 등)에서 본다 — 사용자 요청(2026-12-05)
 // 모든 수치는 저장된 운동 기록에서 계산한다(가짜 숫자를 넣지 않는다).
 import { esc } from '../utils/dom.js';
 import { icon } from '../ui/components.js';
@@ -10,7 +11,6 @@ import { periodStats, sessionSummary, estimateMinutes, doneSessions } from '../w
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
-import { growthOf } from './game.js';
 
 const todayRoutine = st => st.routines.find(r => r.days?.includes(new Date().getDay()) && r.items.some(it => exById(it.exId)));
 const SLIDERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
@@ -147,30 +147,17 @@ function weekSection(st, today) {
 function page2(st, today) {
   const { week } = weekData(st, today);
   const counts = week.partSets;
-  const g = growthOf(st);
   const trained = PARTS.filter(p => counts[p]);
-  const maxSets = Math.max(1, ...PARTS.map(p => counts[p] || 0));
   return `<section class="hm-page hm-p2" id="hm-p2" aria-label="MY BODY">
     <button type="button" class="hm-up" data-action="to-p1" aria-label="이전 페이지로">${DOWN2}</button>
-    <header class="hm-p2-head">
-      ${weekSection(st, today)}
-      <p class="hm-kicker">MY BODY</p>
-      <h2>이번 주 운동한 부위</h2>
-      <p class="hm-lead">${trained.length ? `${trained.length}개 부위 · ${week.sets}세트 완료` : '이번 주에 완료한 세트가 아직 없습니다'}</p>
-    </header>
-    <div class="hm-map">
+    ${weekSection(st, today)}
+    <div class="hm-map" role="group" aria-label="이번 주 운동한 부위">
+      <p class="hm-map-title"><b>이번 주 운동한 부위</b><span>${trained.length ? `${trained.length}개 부위 · ${week.sets}세트` : '아직 없음'}</span></p>
       <figure>${muscleArt({ counts })}<figcaption>전면</figcaption></figure>
       <figure>${muscleArt({ rear: true, counts })}<figcaption>후면</figcaption></figure>
+      ${trained.length ? `<ul class="hm-trained">${trained.sort((a, b) => counts[b] - counts[a]).map(p => `<li>${p} <b>${counts[p]}</b></li>`).join('')}</ul>` : ''}
     </div>
-    <ul class="hm-parts">
-      ${PARTS.filter(p => p !== '전신').map(p => `<li class="${counts[p] ? 'on' : ''}">
-        <span>${p}</span><i style="--w:${((counts[p] || 0) / maxSets * 100).toFixed(0)}%"></i><b>${counts[p] || 0}<small>세트</small></b>
-      </li>`).join('')}
-    </ul>
-    <div class="hm-p2-links">
-      <a href="#/growth" class="hm-link main"><span><small>신체 성장</small><b>Lv. ${g.player.lv} ${esc(g.stage.title)}</b></span>${icon('chevron')}</a>
-      <a href="#/analytics" class="hm-link"><span><small>운동 분석</small><b>기간별 통계</b></span>${icon('chevron')}</a>
-    </div>
+    <a href="#/status" class="hm-link main hm-go-status"><span><small>부위 균형 · 근력 변화 · 인바디</small><b>나의 현황에서 자세히 보기</b></span>${icon('chevron')}</a>
     <p class="hm-p2-page"><span class="hm-dots" aria-hidden="true"><i></i><i class="on"></i></span> 02 / 02</p>
   </section>`;
 }
