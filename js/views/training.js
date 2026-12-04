@@ -14,12 +14,12 @@ import { bodyPartOf, bodyPartImage } from '../data/bodyParts.js';
 
 import { parseKey } from '../utils/date.js';
 
-const ui = { resultId: null, focus: null, restMini: false, restKey: null, tab: 'log' };
+const ui = { resultId: null, focus: null, restMini: false, restKey: null, tab: 'log', sel: null };
 
 // 완료 직후 결과 화면 (상태 이벤트가 화면을 다시 그리기 전에 결과 id를 정한다)
 subscribe(ev => {
   if (ev.finished) ui.resultId = ev.finished;
-  if (ev.started) { ui.resultId = null; ui.focus = null; ui.restMini = false; ui.tab = 'log'; }
+  if (ev.started) { ui.resultId = null; ui.focus = null; ui.restMini = false; ui.tab = 'log'; ui.sel = null; }
 });
 
 // ---------- 공용: 루틴 카드 ----------
@@ -67,7 +67,7 @@ function liveView(st) {
   const restBp = bodyPartOf(exById(restWe?.exId) || restWe || {}) || bodyPartOf(exById(nextExercise?.exId) || {});
   return `
   <div class="wp wl ${s.rest ? 'has-rest' : ''} ${ready ? 'has-ready' : ''}">
-    ${exercisePage(s, ui.focus, { tab: ui.tab, clockText: clock(elapsedSec(s)), paused: !!s.pausedAt })}
+    ${exercisePage(s, ui.focus, { tab: ui.tab, clockText: clock(elapsedSec(s)), paused: !!s.pausedAt, sel: ui.sel })}
   </div>
   ${ready ? `<div class="rest-ready" role="region" aria-label="휴식 시작">
     <div class="rr-text"><small>${icon('check')} ${esc(readyLabel)}</small><b>쉬는 시간 <span>${clock(ready.seconds)}</span></b></div>
@@ -231,7 +231,7 @@ async function sessionMenu(st) {
   else if (v === 'pause') { if (s.pausedAt) workout.resume(); else workout.pause(); }
   else if (v === 'rest') workout.startRest(st.settings.restDefault);
   else if (v === 'we' && we) {
-    const btn = document.querySelector(`.wl-sets[data-we="${we.id}"]`) || document.querySelector('.wl-foot');
+    const btn = document.querySelector(`.wl-sets[data-we="${we.id}"]`) || document.querySelector('.wl-btns');
     if (btn) loggerAction('we-menu', btn, 'active', getState().active);
   }
   else if (v === 'rename') promptSheet('운동 이름', { value: s.name, maxlength: 30 }).then(x => { if (x?.trim()) A.setSessionField('active', { name: x.trim(), autoName: false }, false); });
@@ -244,7 +244,7 @@ export function onAction(action, el, root, st) {
   if (action.startsWith('wp-')) {
     // 종목을 고르면 그 운동의 기록 화면으로 (세션이 없으면 이때 만들어진다)
     return pickerAction(action, el, weId => {
-      ui.focus = weId; ui.resultId = null; alignFocus = Date.now();
+      ui.focus = weId; ui.resultId = null; ui.sel = null; alignFocus = Date.now();
       if (location.hash !== '#/training') location.hash = '#/training';
       window.scrollTo(0, 0);
     });
@@ -256,6 +256,7 @@ export function onAction(action, el, root, st) {
     const setId = el.closest('[data-set]')?.dataset.set;
     if (!weId || !setId) return false;
     alignFocus = Date.now();
+    ui.sel = null;
     loggerAction('toggle-done', el, 'active', s);
     const now = getState().active;
     if (action === 'wl-done' && now?.restReady?.setId === setId) workout.startRest();
@@ -270,9 +271,11 @@ export function onAction(action, el, root, st) {
   switch (action) {
     case 'focus-go': {
       const we = s?.exercises[+el.dataset.v];
-      if (we) { ui.focus = we.id; ui.tab = 'log'; alignFocus = Date.now(); }
+      if (we) { ui.focus = we.id; ui.tab = 'log'; ui.sel = null; alignFocus = Date.now(); }
       return true;
     }
+    // 세트 표의 숫자를 누르면 그 세트를 아래 입력 패드로 고친다 (지금 세트를 다시 누르면 원래대로)
+    case 'wl-sel': ui.sel = el.closest('[data-set]')?.dataset.set || null; ui.tab = 'log'; return true;
     case 'wl-tab': ui.tab = el.dataset.v; return true;
     case 'wl-menu': sessionMenu(st); return false;
     case 'rest-mini': ui.restMini = !ui.restMini; return true;

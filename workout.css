@@ -258,18 +258,18 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
 .wl-set.cur { background: #fff6f6; box-shadow: inset 3px 0 0 var(--wp-red); }
 .wl-no { min-height: 44px; padding: 0 0 0 8px; border: 0; background: none; color: var(--wp-ink); font: 700 .95rem var(--font); text-align: left; cursor: pointer; display: grid; align-content: center; }
 .wl-no small { color: var(--wp-red); font-size: .66rem; font-weight: 800; }
-.wl-vals { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.wl-vals {
+  display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 50px; padding: 0 4px;
+  border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.wl-vals:active { background: rgba(20, 24, 30, .05); }
 .wl-vals.f3, .wl-vals.f4 { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
 .wl-vals.f4 { --n: 4; }
-.wl-v { display: inline-flex; align-items: baseline; gap: 2px; min-width: 0; }
-.wl-in {
-  width: 4.2ch; min-width: 0; padding: 4px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
-  color: var(--wp-ink); font: italic 800 1.5rem/1.1 var(--num); text-align: right; -moz-appearance: textfield;
-}
-.wl-in::-webkit-inner-spin-button, .wl-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.wl-in::placeholder { color: #c2c6cb; }
-.wl-in:focus { outline: none; border-bottom-color: var(--wp-red); }
-.wl-vals.f3 .wl-in, .wl-vals.f4 .wl-in { width: 100%; font-size: 1.12rem; }
+.wl-v { display: inline-flex; align-items: baseline; justify-content: center; gap: 2px; min-width: 0; }
+.wl-v b { min-width: 2.2ch; color: var(--wp-ink); font: italic 800 1.5rem/1.1 var(--num); text-align: right; }
+.wl-v b.ghost { color: #c2c6cb; }
+.wl-vals.f3 .wl-v b, .wl-vals.f4 .wl-v b { font-size: 1.12rem; }
+.wl-set.sel { background: #f4f6ff; box-shadow: inset 3px 0 0 #4b5cff; }
 .wl-v i { font-style: normal; color: var(--muted); font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .wl-x { color: var(--dim); font-weight: 700; margin: 0 4px; }
 .wl-chk { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; justify-self: end; padding: 0; }
@@ -280,12 +280,6 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
 .wl-chk b { width: auto; height: auto; color: #fff; font: 800 .66rem var(--num); }
 .wl-add { width: 100%; min-height: 48px; border: 0; background: none; color: var(--muted); font: 700 .88rem var(--font); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 .wl-add .ico { width: 16px; height: 16px; }
-.wl-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.wl-step-f { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; background: var(--wp-gray); }
-.wl-step-f span { text-align: center; font-size: .82rem; font-weight: 800; }
-.wl-step-f small { color: var(--muted); font-weight: 600; }
-.wl-step-f button { height: 44px; border: 0; border-radius: 12px; background: #fff; color: var(--wp-ink); font: 700 1.4rem/1 var(--num); cursor: pointer; box-shadow: 0 1px 2px rgba(20, 24, 30, .08); }
-.wl-step-f button:active { background: var(--wp-red); color: #fff; }
 .wl-note { display: flex; gap: 6px; align-items: center; width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--wp-gray); color: var(--muted); font: 600 .84rem var(--font); text-align: left; cursor: pointer; }
 .wl-note .ico { width: 16px; height: 16px; flex: none; }
 
@@ -293,7 +287,46 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
   position: sticky; bottom: 0; z-index: 7; margin: auto -14px 0; padding: 18px 14px calc(var(--safe-b) + 12px);
   display: grid; gap: 8px; background: linear-gradient(to top, #fff 72%, rgba(255, 255, 255, 0));
 }
-.wl-foot:has(> :nth-child(2)) { grid-template-columns: 1fr 1.5fr; }
+.wl-btns { display: grid; gap: 8px; }
+.wl-btns:has(> :nth-child(2)) { grid-template-columns: 1fr 1.5fr; }
+
+/* 입력 패드: 아래에 고정돼 키보드 없이 무게·횟수를 고친다 */
+.wl-foot.has-pad { padding-top: 10px; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 24px -14px rgba(20, 24, 30, .28); }
+.wl-pad { display: grid; gap: 8px; }
+.wl-pad-h { display: flex; align-items: center; gap: 8px; min-height: 22px; padding: 0 2px; font-size: .8rem; }
+.wl-pad-h b { font-size: .92rem; font-weight: 900; }
+.wl-pad-h em { color: var(--muted); font-style: normal; font-weight: 700; }
+.wl-pad-h em.edit { color: #3b49e6; }
+.wl-pad-x { margin-left: auto; min-height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--wp-ink); color: #fff; font: 800 .8rem var(--font); cursor: pointer; }
+.wl-pad-fs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wl-pad.f1 .wl-pad-fs { grid-template-columns: 1fr; }
+.wl-pf { display: grid; gap: 6px; min-width: 0; padding: 6px; border-radius: 16px; background: var(--wp-gray); }
+.wl-pf-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; gap: 4px; }
+.wl-pm {
+  height: 48px; border: 0; border-radius: 12px; background: #fff; color: var(--wp-ink); font: 700 1.5rem/1 var(--num); cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 24, 30, .1); touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.wl-pm:active { background: var(--wp-red); color: #fff; transform: scale(.96); }
+.wl-pv { display: grid; justify-items: center; min-width: 0; cursor: text; }
+.wl-pv small { color: var(--muted); font-size: .68rem; font-weight: 800; line-height: 1; }
+.wl-pv span { display: flex; width: 100%; }
+.wl-pin {
+  width: 100%; min-width: 0; padding: 2px 0 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+  color: var(--wp-ink); font: italic 800 1.6rem/1.1 var(--num); text-align: center; -moz-appearance: textfield;
+}
+.wl-pin.ref { color: #6b7178; }
+.wl-pin::-webkit-inner-spin-button, .wl-pin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.wl-pin:focus { outline: none; border-bottom-color: var(--wp-red); color: var(--wp-ink); }
+.wl-chips { display: flex; gap: 4px; }
+.wl-chips button {
+  flex: 1 1 0; min-width: 0; min-height: 34px; padding: 0; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .7);
+  color: #4b5058; font: 800 .8rem var(--num); cursor: pointer; touch-action: manipulation;
+}
+.wl-chips button.on { background: var(--wp-ink); color: #fff; }
+.wl-chips button:active { background: var(--wp-red); color: #fff; }
+.wl-pad.f3 .wl-pin, .wl-pad.f4 .wl-pin { font-size: 1.3rem; }
+.wl-pad.f3 .wl-pm, .wl-pad.f4 .wl-pm { height: 42px; }
+
 .wl-go, .wl-more { min-height: 58px; border-radius: 16px; font-size: 1.05rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .wl-go { background: linear-gradient(180deg, #f0232f, #d5131f); border: 0; color: #fff; box-shadow: 0 10px 22px -12px rgba(229, 30, 42, .9); }
 .wl-go .ico { width: 22px; height: 22px; }
@@ -426,3 +459,34 @@ dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
 .rs-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
 .rs-links > * { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--wp-gray); color: #4b5058; font: 700 .8rem var(--font); text-decoration: none; cursor: pointer; }
 .rs-links .ico { width: 15px; height: 15px; }
+
+/* ======================================================================
+   2단계 · 전체 목록 / 추천 (S·A·B·C급)
+   ====================================================================== */
+.wp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 0 10px; padding: 4px; border-radius: 16px; background: var(--wp-gray); }
+.wp-seg button { min-height: 44px; border: 0; border-radius: 12px; background: none; color: #5d636b; font: 800 .92rem var(--font); cursor: pointer; }
+.wp-seg button small { margin-left: 2px; font-size: .7rem; font-weight: 700; color: var(--dim); }
+.wp-seg button.on { background: #fff; color: var(--wp-ink); box-shadow: 0 1px 2px rgba(20, 24, 30, .08), 0 4px 12px -6px rgba(20, 24, 30, .2); }
+.wp-seg button.on small { color: var(--wp-red); }
+.wp-seg + .wp-search { margin-top: 0; }
+.wp-tier {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 7px; vertical-align: 1px;
+  font: italic 900 .78rem/1 var(--num); color: #fff; background: #9aa0a8;
+}
+.wp-tier.t-S { background: linear-gradient(135deg, #ff3b45, #c90f1a); box-shadow: 0 3px 8px -3px rgba(229, 30, 42, .8); }
+.wp-tier.t-A { background: #17191d; }
+.wp-tier.t-B { background: #6b7078; }
+.wp-tier.t-C { background: #c4c8cd; color: #17191d; }
+.wp-ex-body > b .wp-tier { width: 20px; height: 20px; font-size: .72rem; }
+.wp-ex-body > small.wp-why { color: #4b5058; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.wp-tier-sec h2 { display: flex; align-items: center; gap: 2px; margin: 18px 2px 8px; font-size: 1.02rem; font-weight: 900; letter-spacing: -.02em; }
+.wp-tier-sec:first-child h2 { margin-top: 4px; }
+.wp-tier-sec h2 .wp-tier { width: 26px; height: 26px; font-size: .9rem; }
+.wp-tier-sec h2 small { margin-left: 6px; color: var(--muted); font-size: .76rem; font-weight: 600; }
+.wp-basis { margin-top: 18px; padding: 4px 14px; border-radius: 16px; background: var(--wp-gray); color: #4b5058; font-size: .82rem; line-height: 1.55; }
+.wp-basis summary { display: flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 800; color: var(--wp-ink); cursor: pointer; list-style: none; }
+.wp-basis summary::-webkit-details-marker { display: none; }
+.wp-basis summary .ico { width: 16px; height: 16px; }
+.wp-basis p { margin: 0 0 8px; }
+.wp-basis ul { margin: 0 0 10px; padding-left: 18px; display: grid; gap: 4px; }
+.wp-basis a { color: #c3141e; font-weight: 700; overflow-wrap: anywhere; }

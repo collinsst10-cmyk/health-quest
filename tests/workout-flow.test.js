@@ -120,3 +120,26 @@ test('유산소는 시간·거리·속도·경사로 기록하고 볼륨에 넣�
   assert.match(page(), /오늘의 운동 메모[\s\S]*기록 저장하기[\s\S]*자세히 보기/);
 
 });
+
+test('운동 고르기: 전체 목록과 추천(S·A·B·C급) 중에 고르고, 추천에는 등급별 이유와 근거가 있다', async () => {
+  const { TIERS } = await import('../js/data/exerciseTiers.js');
+  initState(storage());
+  // 등급을 매긴 종목은 모두 앱에 있는 운동이고, 스트레칭이 아니다
+  for (const [id, [tier, why]] of Object.entries(TIERS)) {
+    const ex = allExercises().find(x => x.id === id);
+    assert.ok(ex, `${id} 없음`);
+    assert.notEqual(ex.type, 'stretch');
+    assert.ok('SABC'.includes(tier) && why.length > 4);
+  }
+  // 스트레칭이 아닌 기본 운동은 모두 등급이 있다
+  for (const ex of allExercises().filter(x => !x.custom && x.type !== 'stretch')) assert.ok(TIERS[ex.id], `${ex.ko} 등급 없음`);
+  const list = page('part=chest');
+  assert.match(list, /data-action="wp-view" data-v="all"[\s\S]*data-v="rec"/);
+  assert.match(list, /class="wp-tier t-S"/, '전체 목록에도 등급 표시');
+  training.onAction('wp-view', { dataset: { v: 'rec' } }, null, getState());
+  const rec = page('part=chest');
+  assert.match(rec, /S급[\s\S]*체스트 프레스 머신[\s\S]*A급[\s\S]*C급[\s\S]*푸시업/);
+  assert.match(rec, /추천 근거[\s\S]*barbend\.com/);
+  assert.doesNotMatch(rec, /가슴 스트레칭/, '스트레칭은 추천에 넣지 않는다');
+  training.onAction('wp-view', { dataset: { v: 'all' } }, null, getState());
+});

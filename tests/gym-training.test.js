@@ -155,7 +155,8 @@ test('TRAIN 기록 화면: 세트 표와 「세트 완료하고 휴식하기」 
   let html = page('training');
   assert.match(html, /class="wp wl/);
   assert.match(html, /role="tablist"[\s\S]*기록[\s\S]*정보[\s\S]*기록 추이/);
-  assert.match(html, /세트 기록 <small>총 \d세트<\/small>/);
+  assert.match(html, /세트 기록 <small>0\/\d세트<\/small>/);
+  assert.match(html, /class="wl-pad f2"[\s\S]*data-action="set-step"[\s\S]*data-action="set-val"/, '아래 입력 패드: −/+ 와 빠른 선택');
   assert.match(html, /class="wl-set  cur"[^>]*>[\s\S]*1세트/, '첫 세트가 지금 세트');
   assert.match(html, /data-action="wl-done"[^>]*>[\s\S]*세트 완료하고 휴식하기/);
   assert.match(html, /data-action="set-step"/);

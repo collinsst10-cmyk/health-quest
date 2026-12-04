@@ -9,8 +9,11 @@ import { matchExercise } from '../data/exerciseDb.js';
 import { BODY_PARTS, bodyPartById, bodyPartImage, inBodyPart, bodyPartOf, equipKind, EQUIP_KINDS } from '../data/bodyParts.js';
 import { getState, allExercises, exById, workout, sessionActions as A, elapsedSec, toggleFavExercise } from '../workout/state.js';
 import { lastPerformance } from '../workout/calc.js';
+import { tierOf, TIER_INFO, TIER_ORDER, TIER_BASIS, TIER_SOURCES } from '../data/exerciseTiers.js';
 
-const ui = { q: '', equip: 'all', part: null, searchOpen: false };
+const VIEW_KEY = 'yongwon-gym-pick-view';
+const savedView = () => { try { return localStorage.getItem(VIEW_KEY) === 'rec' ? 'rec' : 'all'; } catch { return 'all'; } };
+const ui = { q: '', equip: 'all', part: null, searchOpen: false, view: savedView() };
 
 /** 이 화면이 부위·운동 선택을 보여야 하는가 (진행 중 운동이 있으면 ?pick 또는 ?part 일 때만) */
 export const isPicking = (st, params) => !!(params?.get('part') || params?.get('pick')) || !st.active;
@@ -26,7 +29,8 @@ function lastText(st, ex) {
   return `${shortDate(last.session.date)} · ${setText(top, ex.track) || `${last.sets.length}세트`}`;
 }
 
-function exRow(st, ex) {
+function exRow(st, ex, { reason = false } = {}) {
+  const tier = tierOf(ex.id);
   const fav = st.favs.includes(ex.id);
   const inSession = st.active?.exercises.some(we => we.exId === ex.id);
   const muscles = ex.primary.length ? ex.primary.join(', ') : ex.part;
@@ -35,8 +39,8 @@ function exRow(st, ex) {
     <button type="button" class="wp-ex-main" data-action="wp-pick" data-id="${esc(ex.id)}">
       ${exerciseThumb(ex)}
       <span class="wp-ex-body">
-        <b>${esc(ex.ko)}${inSession ? ' <i class="wp-live">진행 중</i>' : ''}</b>
-        <small>${esc(muscles)}</small>
+        <b>${tier ? `<i class="wp-tier t-${tier[0]}" aria-label="${TIER_INFO[tier[0]].label}">${tier[0]}</i>` : ''}${esc(ex.ko)}${inSession ? ' <i class="wp-live">진행 중</i>' : ''}</b>
+        <small class="${reason && tier ? 'wp-why' : ''}">${esc(reason && tier ? tier[1] : muscles)}</small>
         <span class="wp-ex-meta"><i class="wp-eq eq-${equipKind(ex)}">${ex.type === 'cardio' ? '유산소' : EQUIP_KINDS[equipKind(ex)]}</i><em class="${last === '기록 없음' ? 'none' : ''}">${esc(last)}</em></span>
       </span>
     </button>
@@ -44,8 +48,8 @@ function exRow(st, ex) {
   </li>`;
 }
 
-const exList = (st, list, empty) => (list.length
-  ? `<ul class="wp-list">${list.map(ex => exRow(st, ex)).join('')}</ul>`
+const exList = (st, list, empty, opts) => (list.length
+  ? `<ul class="wp-list">${list.map(ex => exRow(st, ex, opts)).join('')}</ul>`
   : `<div class="wp-empty">${esc(empty)}</div>`);
 
 /** 진행 중 운동에 종목을 더하러 왔을 때: 세션으로 돌아가는 머리줄 (경과 시간은 계속 흐른다) */
@@ -105,10 +109,27 @@ function partResults(st, bp, all = exercisesOf(bp)) {
   return exList(st, filtered, ui.q ? `「${ui.q}」에 맞는 ${bp.ko} 운동이 없습니다` : '이 조건의 운동이 없습니다');
 }
 
+/** 추천: S·A·B·C급으로 묶고 이유를 보인다. 등급이 없는 종목(스트레칭·직접 추가한 운동)은 전체 목록에서 */
+function recommendHtml(st, bp, all) {
+  const groups = TIER_ORDER.map(t => [t, all.filter(ex => tierOf(ex.id)?.[0] === t).sort(byName)]).filter(([, list]) => list.length);
+  const sources = TIER_SOURCES[bp.id] || [];
+  return `${groups.map(([t, list]) => `<section class="wp-tier-sec">
+      <h2><i class="wp-tier t-${t}">${t}</i>${TIER_INFO[t].label}<small>${TIER_INFO[t].desc}</small></h2>
+      ${exList(st, list, '', { reason: true })}
+    </section>`).join('') || '<div class="wp-empty">이 부위는 추천 등급이 아직 없습니다</div>'}
+    <details class="wp-basis">
+      <summary>${icon('note')} 추천 근거</summary>
+      <p>${esc(TIER_BASIS[bp.id] || TIER_BASIS.default)}</p>
+      <p>유튜브의 근거 기반 운동 순위(Jeff Nippard 등)와 관련 기사·연구를 모아 앱에 있는 운동에 맞게 정리했어요. 출처마다 등급이 다르면 여러 곳이 겹치는 쪽으로 정했어요. 몸 상태에 맞지 않거나 통증이 있으면 등급과 관계없이 피하세요.</p>
+      ${sources.length ? `<ul>${sources.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>` : ''}
+    </details>`;
+}
+
 function partHtml(st, bp) {
   const all = exercisesOf(bp);
   const kinds = Object.keys(EQUIP_KINDS).filter(k => all.some(ex => equipKind(ex) === k));
   if (ui.equip !== 'all' && !kinds.includes(ui.equip)) ui.equip = 'all';
+  const rec = ui.view === 'rec';
   return `<div class="wp wp-part">
     ${liveHead(st)}
     <header class="wp-hero">
@@ -116,11 +137,15 @@ function partHtml(st, bp) {
       <a href="#/training${st.active ? '?pick=1' : ''}" class="wp-hero-back" aria-label="부위 다시 고르기">${icon('back')}</a>
       <div class="wp-hero-txt"><small>${bp.en}</small><h1>${bp.ko}</h1><span>${all.length}개 운동 · 눌러서 기록 시작</span></div>
     </header>
-    ${search(`${bp.ko} 운동 검색`)}
+    <div class="wp-seg" role="tablist" aria-label="운동 보기 방식">
+      <button type="button" role="tab" class="${rec ? '' : 'on'}" aria-selected="${!rec}" data-action="wp-view" data-v="all">전체 목록</button>
+      <button type="button" role="tab" class="${rec ? 'on' : ''}" aria-selected="${rec}" data-action="wp-view" data-v="rec">추천 <small>S·A·B·C급</small></button>
+    </div>
+    ${rec ? `<div class="wp-results wp-rec">${recommendHtml(st, bp, all)}</div>` : `${search(`${bp.ko} 운동 검색`)}
     ${kinds.length > 1 ? `<div class="wp-filters" role="group" aria-label="기구 유형">
       ${[['all', '전체'], ...kinds.map(k => [k, EQUIP_KINDS[k]])].map(([k, l]) => `<button type="button" class="wp-chip ${ui.equip === k ? 'on' : ''}" data-action="wp-equip" data-v="${k}" aria-pressed="${ui.equip === k}">${l}</button>`).join('')}
     </div>` : ''}
-    <div class="wp-results">${partResults(st, bp, all)}</div>
+    <div class="wp-results">${partResults(st, bp, all)}</div>`}
   </div>`;
 }
 
@@ -170,6 +195,12 @@ export function pickerAction(action, el, onPicked) {
     }
     case 'wp-fav': toggleFavExercise(el.dataset.id); return false;
     case 'wp-equip': ui.equip = el.dataset.v; return true;
+    case 'wp-view':
+      // 전체 목록 / 추천: 마지막에 고른 쪽을 기억한다
+      ui.view = el.dataset.v === 'rec' ? 'rec' : 'all';
+      ui.q = '';
+      try { localStorage.setItem(VIEW_KEY, ui.view); } catch { /* 저장 못 해도 이번엔 바뀐다 */ }
+      return true;
     case 'wp-search':
       // 돋보기: 검색칸을 열면 바로 입력, 닫으면 검색어도 지운다
       ui.searchOpen = !(ui.searchOpen || ui.q);
