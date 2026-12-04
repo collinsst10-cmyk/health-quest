@@ -492,18 +492,6 @@ export function exportCsv() {
   return [head, ...rows].map(r => r.map(q).join(',')).join('\n');
 }
 
-// ---------- 계정 동기화 ----------
-/** 서버(내 계정)에서 받은 묶음으로 교체. remote 표시로 이 기기의 새 변경과 구분한다 */
-export function replaceFromServer(name, value) {
-  return commit(name, name === 'custom' ? value.map(normalizeCustom) : value, { changed: name, remote: true });
-}
-
-/** 로그아웃: 이 기기에 남은 운동 기록을 모두 지운다 (이전 버전 기록은 이미 옮겼다는 표시만 남긴다) */
-export function clearDevice() {
-  Object.keys(KEYS).filter(k => k !== 'legacy').forEach(k => store.save(k, null));
-  store.save('meta', { migratedV2: true, gymDesign: true });
-}
-
 export function resetAll() {
   ['sessions', 'routines', 'custom', 'favs', 'body', 'restDays'].forEach(k => commit(k, [], false));
   commit('active', null, false);
