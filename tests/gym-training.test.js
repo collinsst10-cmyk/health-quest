@@ -33,7 +33,8 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.tab), ['홈', '운동', '기록', '크루', 'MY']);
   assert.match(page('home'), /data-action="start-main"[\s\S]*운동 시작/);
   assert.ok(workout.start({ exIds: ['bench-press'] }).ok);
-  updateSettings({ restDefault: 75 });
+  updateSettings({ restDefault: 75, autoRest: false });
+
 
   const { id, sets } = getState().active.exercises[0];
   assert.match(page('training'), /data-action="set-step"/);
@@ -148,6 +149,8 @@ test('existing light-theme users move to the dark gym design once', () => {
 test('TRAIN focus card shows the current set with big inputs and moves on after completion', () => {
   const db = storage();
   initState(db);
+  updateSettings({ autoRest: false }); // 휴식 시작 버튼 흐름 (자동 휴식은 workout-flow.test.js)
+
   assert.equal(workout.start({ exIds: ['bench-press'] }).ok, true);
   let html = page('training');
   assert.match(html, /class="focus"/);

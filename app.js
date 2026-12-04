@@ -76,7 +76,8 @@ function renderView({ animate = false } = {}) {
   if (gate) {
     loginView.render(viewEl, gate);
     document.body.dataset.mode = 'gym';
-    document.body.classList.remove('is-training', 'has-active', 'home-white');
+    document.body.classList.remove('is-training', 'has-active', 'home-white', 'pick-white');
+
     activeBar.innerHTML = '';
     refreshInstall(true);
     return;
@@ -96,6 +97,8 @@ function renderView({ animate = false } = {}) {
   }
   document.body.dataset.mode = route.id === 'admin' ? 'admin' : 'gym';
   document.body.classList.toggle('home-white', route.id === 'home');
+  // 부위·운동 선택 화면은 홈과 같은 흰 바탕
+  document.body.classList.toggle('pick-white', !!viewEl.querySelector('.wp'));
   document.body.classList.toggle('is-training', route.id === 'training' && !!state.active);
   renderNav();
   renderActiveBar();
@@ -110,6 +113,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function navigate() {
   const next = currentRoute();
   const changed = next.route !== route;
+  // 같은 메뉴 안에서 다른 항목을 열면(예: 부위 선택 → 가슴 운동 목록) 맨 위부터 보여 준다
+  const reopened = !changed && next.params.toString() !== params.toString();
   if (changed && route) scrollMemo.set(route.id, window.scrollY);
   // 메뉴 순서로 슬라이드 방향을 정한다 (왼쪽 메뉴로 가면 왼쪽에서 밀려 들어옴)
   document.documentElement.dataset.nav = route && changed && ROUTES.indexOf(next.route) < ROUTES.indexOf(route) ? 'back' : 'forward';
@@ -125,7 +130,8 @@ function navigate() {
       // 특정 항목을 여는 이동이면 맨 위, 메뉴만 오가면 이전에 보던 위치로
       window.scrollTo(0, next.params.toString() ? 0 : scrollMemo.get(route.id) || 0);
       viewEl.focus({ preventScroll: true });
-    }
+    } else if (reopened) window.scrollTo(0, 0);
+
     if (route.id === 'mypage' && params.get('section') === 'rest') {
       viewEl.querySelector('#rest-settings')?.scrollIntoView({ block: 'start' });
     }
