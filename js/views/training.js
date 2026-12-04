@@ -6,8 +6,8 @@ import { openLibrary } from './library.js';
 import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js';
 import { prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
-import { sessionSummary, estimateMinutes, isFilled } from '../workout/calc.js';
-import { clock, dur, w, partTag, secText, dist, setText, toW, unit } from '../ui/format.js';
+import { sessionSummary, estimateMinutes, isFilled, doneSessions } from '../workout/calc.js';
+import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
 import { bodyPartOf, bodyPartImage } from '../data/bodyParts.js';
@@ -140,6 +140,7 @@ function resultView(st) {
       <div>${icon(third.ic)}<small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b></div>
       <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
     </div>
+    ${compareHtml(st, s, sm)}
     ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>개인 최고 기록!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
     <button type="button" class="btn primary big rs-save" data-action="close-result">기록 저장하기</button>
@@ -149,6 +150,47 @@ function resultView(st) {
       <a href="#/history?id=${encodeURIComponent(s.id)}">${icon('history')} 자세히 보기</a>
     </div>
   </div>`;
+}
+
+/**
+ * 평소와 비교: 이 운동 전에 한 같은 부위 운동(최근 5번) 평균과 오늘을 막대로 견준다.
+ * 같은 부위 기록이 없으면 최근 운동 5번과 견주고, 지난 기록이 아예 없으면 다음부터 보여준다고 알린다.
+ */
+function compareHtml(st, s, sm) {
+  const all = doneSessions(st.sessions);
+  const at = all.findIndex(x => x.id === s.id);
+  const before = at < 0 ? all : all.slice(0, at); // 이 운동보다 먼저 한 운동만
+  const main = sm.parts[0];
+  const same = main ? before.filter(x => sessionSummary(x).parts.includes(main)) : [];
+  const base = (same.length ? same : before).slice(-5);
+  if (!base.length) return `<section class="rs-cmp empty"><h2>평소와 비교</h2><p>첫 기록이에요. 다음 운동부터 평소보다 얼마나 했는지 보여드릴게요.</p></section>`;
+  const sums = base.map(sessionSummary);
+  const avg = k => sums.reduce((n, x) => n + (x[k] || 0), 0) / sums.length;
+  const cardio = !sm.volume && sm.cardioKm;
+  const rows = [
+    ['운동 시간', sm.durationSec, avg('durationSec'), x => dur(Math.round(x))],
+    cardio ? ['거리', sm.cardioKm, avg('cardioKm'), x => dist(x)] : ['볼륨', sm.volume, avg('volume'), x => vol(Math.round(x))],
+    ['세트', sm.sets, avg('sets'), x => `${Math.round(x * 10) / 10}세트`],
+  ].filter(([, today, usual]) => today > 0 || usual > 0);
+  const pct = (today, usual) => (usual > 0 ? Math.round((today / usual - 1) * 100) : null);
+  const tag = p => (p == null ? '<em class="new">새 기록</em>' : Math.abs(p) < 5 ? '<em class="same">비슷</em>' : `<em class="${p > 0 ? 'up' : 'down'}">${p > 0 ? '+' : '−'}${Math.abs(p)}%</em>`);
+  // 한 줄 요약: 볼륨(유산소는 거리) 기준
+  const [, t0, u0] = rows.find(r => r[0] === '볼륨' || r[0] === '거리') || rows[0] || [];
+  const p0 = u0 ? pct(t0, u0) : null;
+  const who = same.length ? `평소 ${esc(main)} 운동` : '최근 운동';
+  const lead = p0 == null ? `${who}과 견줘 봤어요` : Math.abs(p0) < 5 ? `${who}과 비슷하게 했어요` : p0 > 0 ? `${who}보다 <b>${p0}%</b> 더 했어요` : `${who}보다 <b>${Math.abs(p0)}%</b> 가볍게 했어요`;
+  return `<section class="rs-cmp">
+    <h2>평소와 비교 <small>${who} ${base.length}번 평균</small></h2>
+    <p class="rs-cmp-lead">${lead}</p>
+    ${rows.map(([k, today, usual, f]) => {
+      const max = Math.max(today, usual) || 1;
+      return `<div class="rs-bar">
+        <div class="rs-bar-h"><span>${k}</span>${tag(pct(today, usual))}</div>
+        <div class="rs-bar-r today"><i style="width:${Math.max(2, (today / max) * 100)}%"></i><b>${esc(f(today))}</b><small>오늘</small></div>
+        <div class="rs-bar-r usual"><i style="width:${Math.max(2, (usual / max) * 100)}%"></i><b>${esc(f(usual))}</b><small>평소</small></div>
+      </div>`;
+    }).join('')}
+  </section>`;
 }
 
 const fmtPr = (k, v) => (k === 'e1rm' || k === 'kg' ? w(v) : k === 'reps' ? `${v}회` : k === 'sec' ? secText(v) : k === 'km' ? dist(v) : v);

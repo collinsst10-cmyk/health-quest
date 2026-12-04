@@ -172,3 +172,21 @@ test('운동일지: 달력 → 날짜별 기록 → 전체 일지 세 쪽, 선�
   Sx.removeAll();
   assert.equal(getState().sessions.length, 0);
 });
+
+test('운동 완료 화면: 평소(최근 같은 부위 평균)와 견준 막대 비교', () => {
+  initState(storage());
+  updateSettings({ autoRest: false });
+  const save = kg => {
+    workout.start({ exIds: ['bench-press'] });
+    const we = getState().active.exercises[0];
+    A.toggleDone('active', we.id, we.sets[0].id, { kg, reps: 10 });
+    return workout.finish();
+  };
+  save(50);
+  assert.match(page(), /평소와 비교[\s\S]*첫 기록이에요/, '지난 기록이 없으면 다음부터 비교');
+  save(50);
+  save(50);
+  assert.match(page(), /평소 가슴 운동 2번 평균[\s\S]*평소 가슴 운동과 비슷하게 했어요/);
+  save(60);
+  assert.match(page(), /평소 가슴 운동보다 <b>20%<\/b> 더 했어요[\s\S]*볼륨[\s\S]*\+20%[\s\S]*오늘[\s\S]*평소/);
+});

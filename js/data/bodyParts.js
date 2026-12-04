@@ -54,5 +54,7 @@ const CARDIO_FIELDS = {
   treadmill: ['min', 'km', 'kmh', 'incline'],
   'stair-climber': ['min'],
   'jump-rope': ['min'],
+  'battle-rope': ['min'],
+  'assault-bike': ['min', 'km'],
 };
 export const cardioFields = exId => CARDIO_FIELDS[exId] || ['min', 'km'];

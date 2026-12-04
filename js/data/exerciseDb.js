@@ -2,6 +2,8 @@
 // track: 기록 방식 (입력 UI가 이 값에 따라 자동으로 바뀐다)
 //   wr = 중량 × 횟수, bw = 추가 중량 + 횟수, hold = 시간(초), cardio = 시간 + 거리, stretch = 시간(초)
 
+import { RAW_MORE } from './exerciseMore.js';
+
 export const TYPES = {
   weight: { label: '웨이트', track: 'wr' },
   bodyweight: { label: '맨몸', track: 'bw' },
@@ -130,7 +132,7 @@ const RAW = [
   ['cat-cow', '캣카우', 'Cat-Cow', 'stretch', '등', '맨몸', '척추기립근', '복근', '네발 기기 자세를 만든다|등을 둥글게 말았다가 젖힌다', 0],
 ];
 
-export const BUILTIN_EXERCISES = RAW.map(([id, ko, en, type, part, equip, primary, secondary, steps, rest, track]) => ({
+export const BUILTIN_EXERCISES = [...RAW, ...RAW_MORE].map(([id, ko, en, type, part, equip, primary, secondary, steps, rest, track]) => ({
   id, ko, en, type, part, equip,
   primary: primary ? primary.split(', ') : [],
   secondary: secondary ? secondary.split(', ') : [],

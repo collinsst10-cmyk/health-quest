@@ -8,8 +8,8 @@ import { shareSummary } from './training.js';
 import { getState, drafts, sessions as Sx, workout, toggleRestDay, sessionActions as A, exById } from '../workout/state.js';
 import { byDate, doneSessions, sessionSummary } from '../workout/calc.js';
 import { addDays, weekStart, todayKey, dateKey, parseKey, DOW, pad } from '../utils/date.js';
-import { TYPE_COLORS, dur } from '../ui/format.js';
-import { PARTS, TYPES } from '../data/exerciseDb.js';
+import { dur } from '../ui/format.js';
+import { PARTS } from '../data/exerciseDb.js';
 import { openShare } from './shareSheet.js';
 
 const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '', part: '', routine: '', pick: null };
@@ -52,13 +52,13 @@ function calendar(st, days) {
         const rest = st.restDays.includes(d);
         return `<button type="button" class="cal-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === ui.selected ? 'sel' : ''} ${v ? 'has' : ''} ${rest ? 'rest' : ''} ${d > today ? 'future' : ''}" data-action="pick" data-v="${d}" aria-label="${d}${v ? ` 운동 ${v.sessions.length}회` : ''}${rest ? ' 휴식일' : ''}">
           <span class="cn">${parseKey(d).getDate()}</span>
-          <span class="dots">${v ? v.sessions.slice(0, 3).map(s => `<i style="--c:${TYPE_COLORS[sessionSummary(s).mainType] || TYPE_COLORS.other}"></i>`).join('') : rest ? '<em>휴식</em>' : ''}</span>
+          <span class="dots">${v ? `<b class="cnt">${v.sessions.length > 1 ? `${v.sessions.length}회` : icon('check')}</b>` : rest ? '<em>휴식</em>' : ''}</span>
           ${ui.mode === 'week' && v ? `<small>${dur(v.sec)}</small>` : ''}
         </button>`;
       }).join('')}
     </div>
     ${monthStats(st, days)}
-    <div class="legend">${Object.entries(TYPES).filter(([k]) => k !== 'other').map(([k, t]) => `<span><i style="--c:${TYPE_COLORS[k]}"></i>${t.label}</span>`).join('')}<span><i class="rest-i"></i>휴식일</span></div>
+    <div class="legend h-legend"><span><i class="lg-on"></i>운동한 날</span><span><i class="lg-today"></i>오늘</span><span><i class="lg-rest"></i>휴식일</span></div>
   </section>`;
 }
 
@@ -186,13 +186,14 @@ export function render(root, st) {
   const days = byDate(st.sessions);
   const prev = root.querySelector('.h-pages')?.scrollTop || 0;
   const sel = parseKey(ui.selected);
-  root.innerHTML = `
+  // 홈·운동 화면과 같은 흰 바탕·빨강 테마 (.wp 팔레트, body.pick-white)
+  root.innerHTML = `<div class="wp wh">
   <div class="page-head"><h1>운동일지</h1></div>
   <div class="history-grid h-pages">
     <section class="h-page h-left" aria-label="달력">${calendar(st, days)}${pageHint(`${sel.getMonth() + 1}월 ${sel.getDate()}일 기록 보기`, 1)}</section>
     <section class="h-page h-right" aria-label="날짜별 기록">${dayPanel(st, days)}${pageHint('전체 일지 · 삭제', 2)}</section>
     <section class="h-page h-full" aria-label="전체 일지">${journal(st)}</section>
-  </div>`;
+  </div></div>`;
   const pages = root.querySelector('.h-pages');
   if (prev) pages.scrollTop = prev; // 다시 그려도 보던 쪽을 유지
   if (goPage != null) {

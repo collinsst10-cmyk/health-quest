@@ -4,6 +4,8 @@
 // 기준: ① 근육이 늘어난 자세에서도 힘이 걸리는가 ② 자세가 안정적이라 목표 근육에 집중하기 쉬운가 ③ 무게·횟수를 늘려 가기 쉬운가
 // 유산소·전신은 근비대 대신 따로 적은 기준으로 정했다. 스트레칭은 등급을 매기지 않는다.
 
+import { TIERS_MORE } from './exerciseMore.js';
+
 export const TIER_INFO = {
   S: { label: 'S급', desc: '먼저 고르면 좋은 운동' },
   A: { label: 'A급', desc: '아주 좋은 선택' },
@@ -88,6 +90,8 @@ export const TIERS = {
   'outdoor-run': ['B', '심폐에 좋지만 다리 근력 운동과 겹치면 회복이 늦음'],
   'jump-rope': ['C', '짧게 강하게는 좋지만 발목·종아리 충격'],
 };
+
+Object.assign(TIERS, TIERS_MORE); // 2차 확장 종목 (exerciseMore.js)
 
 export const tierOf = id => TIERS[id] || null;
 
