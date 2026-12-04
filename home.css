@@ -305,10 +305,9 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 .hm-note a { color: #e92332; font-weight: 800; text-decoration: none; }
 
 /* ---------- 1쪽: 운동 준비(운동 루틴 · 기록 설정) — 누르면 설정 화면으로 ---------- */
-.hm-setup h2 { margin: 4px 0 0; font-size: 1.3rem; line-height: 1.2; font-weight: 900; letter-spacing: -.04em; color: var(--h-text); }
-.hs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.hs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
 .hs-btn {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 64px; padding: 10px 8px 10px 10px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 58px; padding: 8px 8px 8px 9px;
   border-radius: 16px; color: var(--h-text); text-decoration: none; background: var(--h-card); border: 1px solid #fff;
   box-shadow: 0 0 0 1px var(--h-line), var(--h-shadow); transition: transform .12s ease-out;
 }
@@ -317,12 +316,47 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 .hs-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #fdecee; color: var(--h-red); }
 .hs-ico .ico { width: 22px; height: 22px; }
 .hs-txt { display: grid; gap: 3px; min-width: 0; }
-.hs-txt b { font-size: .98rem; font-weight: 800; letter-spacing: -.03em; }
+.hs-txt b { font-size: 1rem; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
 .hs-txt small { color: var(--h-muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-btn > .ico { width: 16px; height: 16px; color: #b5bac0; }
 .hm-p2 .hm-week { margin-bottom: 6px; }
-@media (max-width: 959px) and (max-height: 760px) { .hm-setup h2 { font-size: 1.15rem; } .hs-btn { min-height: 56px; } .hs-ico { width: 36px; height: 36px; } }
-@media (max-width: 959px) and (max-height: 680px) { .hm-setup h2 { font-size: 1.08rem; } .hs-grid { margin-top: 6px; } .hs-btn { min-height: 50px; padding-block: 6px; } }
+@media (max-width: 959px) and (max-height: 760px) { .hs-btn { min-height: 52px; } .hs-ico { width: 36px; height: 36px; } }
+@media (max-width: 959px) and (max-height: 680px) { .hs-btn { min-height: 48px; padding-block: 6px; } }
+
+/* ---------- 시작 버튼 은은한 효과: 몇 초마다 빛이 한 번 스치고, 붉은 그림자가 천천히 숨 쉬듯 ---------- */
+.hm-cta:not(.done)::after {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -40%; width: 30%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent); transform: skewX(-18deg);
+  animation: hm-shine 4.8s ease-in-out 1.2s infinite;
+}
+@keyframes hm-shine { 0% { left: -40%; } 28%, 100% { left: 120%; } }
+.hm-cta:not(.done):not(.live) { animation: hm-glow 3.2s ease-in-out infinite; }
+@keyframes hm-glow {
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 8px rgba(90, 0, 8, .28), 0 16px 32px -10px rgba(233, 35, 50, .85), 0 3px 10px -2px rgba(233, 35, 50, .45); }
+}
+
+/* ---------- 오늘 운동 완료: 빨간 버튼 대신 차분한 검은 카드 ---------- */
+.hm-cta.done {
+  grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 0 18px 0 10px; text-align: left;
+  background: linear-gradient(100deg, #2a2e34, #15171a); border-color: rgba(255, 255, 255, .1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 12px 24px -14px rgba(10, 12, 16, .7);
+}
+.hm-cta.done::before { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)); }
+.cta-check { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--h-red); box-shadow: 0 4px 12px -4px rgba(233, 35, 50, .8); }
+.cta-check .ico { width: 22px; height: 22px; color: #fff; }
+.cta-done-txt { display: grid; gap: 3px; min-width: 0; }
+.cta-done-txt b { font: 800 1.08rem/1.1 var(--font); letter-spacing: -.03em; }
+.cta-done-txt small { color: rgba(255, 255, 255, .6); font-size: .74rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cta-more { display: inline-flex; align-items: center; gap: 4px; color: #ff6b75; font-size: .84rem; font-weight: 800; white-space: nowrap; }
+.cta-more .ico { width: 16px; height: 16px; }
+.hm-again {
+  position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: center;
+  min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: none; cursor: pointer;
+  color: var(--h-muted); font: 700 .84rem/1 var(--font);
+}
+.hm-again .ico { width: 11px; height: 11px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
+.hm-again:active { background: rgba(20, 24, 30, .06); }
+@media (prefers-reduced-motion: reduce) { .hm-cta::after, .hm-cta { animation: none !important; } }
 
 /* ---------- 왼쪽 위 로고: 지금 쓰는 앱 아이콘(검은 바탕 흰 팔 근육) ---------- */
 .topbar .brand-mark, body.home-white .topbar .brand-mark, body.pick-white .topbar .brand-mark, .lg-brand .brand-mark {

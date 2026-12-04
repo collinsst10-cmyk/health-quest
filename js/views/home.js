@@ -16,6 +16,7 @@ const todayRoutine = st => st.routines.find(r => r.days?.includes(new Date().get
 const SLIDERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 const LAYERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>';
 const ARROW = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+const CHECK = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>';
 const DOWN2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 6 6 6-6M6 12l6 6 6-6"/></svg>';
 const ICONS = {
   count: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -68,15 +69,20 @@ function page1(st, today) {
   const last = doneSessions(st.sessions).at(-1);
   const doneToday = last?.date === today;
 
+  // 오늘 운동을 끝냈으면: 빨간 시작 버튼 대신 검은 '완료' 카드(결과 보기) + 작은 '한 번 더 운동하기'
   const cta = active
     ? `<a href="#/training" class="hm-cta live" aria-label="진행 중인 운동 이어하기">
         <span class="cta-txt"><span class="cta-play" aria-hidden="true">${icon('play')}</span>${rest ? '휴식 중' : active.pausedAt ? '일시정지' : '운동 이어하기'}</span>
         <em data-clock="${rest ? 'rest' : 'elapsed'}">${clock(rest ? restLeft(active) : elapsedSec(active))}</em>${ARROW}<i class="cta-slash" aria-hidden="true"></i>
       </a>`
+    : doneToday
+    ? `<a href="#/history?id=${encodeURIComponent(last.id)}" class="hm-cta done" aria-label="오늘 운동 완료, 결과 보기">
+        <span class="cta-check" aria-hidden="true">${CHECK}</span><span class="cta-done-txt"><b>오늘 운동 완료</b><small>${esc(last.name || '운동')}</small></span><span class="cta-more">결과 보기 ${ARROW}</span>
+      </a>`
     : `<button type="button" class="hm-cta" data-action="start-main"><span class="cta-txt"><span class="cta-play" aria-hidden="true">${icon('play')}</span>운동 시작하기 ${ARROW}</span><i class="cta-slash" aria-hidden="true"></i></button>`;
   const sub = active
     ? `<p class="hm-note">${esc(active.name)} 진행 중</p>`
-    : doneToday ? `<p class="hm-note">${icon('check')} 오늘 운동 완료 · <a href="#/history?id=${encodeURIComponent(last.id)}">결과 보기</a></p>`
+    : doneToday ? `<button type="button" class="hm-again" data-action="start-main">${icon('play')} 한 번 더 운동하기</button>`
     : routine ? `<p class="hm-note">오늘 루틴 <b>${esc(routine.name)}</b> · ${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분</p>` : '';
 
   return `<section class="hm-page hm-p1" id="hm-p1" aria-label="홈">
@@ -119,14 +125,13 @@ function setup(st, routine) {
   const s = st.settings;
   const n = st.routines.length;
   const restTxt = s.restDefault >= 60 ? `${Math.floor(s.restDefault / 60)}분${s.restDefault % 60 ? ` ${s.restDefault % 60}초` : ''}` : `${s.restDefault}초`;
-  return `<section class="hm-setup" aria-labelledby="hm-setup-title">
-      <p class="hm-kicker">SET UP</p>
-      <h2 id="hm-setup-title">운동 준비</h2>
+  // 제목(SET UP·운동 준비)과 설명문 없이 버튼 두 개만 — 사용자 요청(2026-12-05). 자세한 값은 화면 읽기용 이름에만 둔다.
+  return `<nav class="hm-setup" aria-label="운동 준비">
       <div class="hs-grid">
-        <a href="#/routine" class="hs-btn"><span class="hs-ico">${LAYERS}</span><span class="hs-txt"><b>운동 루틴</b><small>${n ? `${n}개${routine ? ` · 오늘 ${esc(routine.name)}` : ''}` : '루틴 만들기'}</small></span>${icon('chevron')}</a>
-        <a href="#/mypage?section=record" class="hs-btn"><span class="hs-ico">${SLIDERS}</span><span class="hs-txt"><b>기록 설정</b><small>휴식 ${restTxt} · ${esc(s.unit)} · 주 ${s.weeklyGoal}일</small></span>${icon('chevron')}</a>
+        <a href="#/routine" class="hs-btn" aria-label="운동 루틴: ${n ? `${n}개${routine ? `, 오늘 ${esc(routine.name)}` : ''}` : '루틴 만들기'}"><span class="hs-ico">${LAYERS}</span><span class="hs-txt"><b>운동 루틴</b></span>${icon('chevron')}</a>
+        <a href="#/mypage?section=record" class="hs-btn" aria-label="기록 설정: 휴식 ${restTxt}, ${esc(s.unit)}, 주 ${s.weeklyGoal}일"><span class="hs-ico">${SLIDERS}</span><span class="hs-txt"><b>기록 설정</b></span>${icon('chevron')}</a>
       </div>
-    </section>`;
+    </nav>`;
 }
 
 function weekSection(st, today) {
