@@ -1,6 +1,7 @@
 import { esc } from '../utils/dom.js';
 import { muscleTile, muscleArt } from './muscleMap.js';
 import { muscleGroups } from '../data/exerciseDb.js';
+import { exerciseImage } from '../data/bodyParts.js';
 
 /**
  * 운동 목록용 작은 그림: 사진 → 동작 도해 → 주동근(진한 빨강)·보조근(어두운 빨강)을 칠한 근육 그림 순.
@@ -8,6 +9,8 @@ import { muscleGroups } from '../data/exerciseDb.js';
  */
 export function exerciseThumb(ex) {
   if (ex.media?.cover) return `<span class="ex-thumb photo"><img loading="lazy" decoding="async" src="${esc(ex.media.cover)}" alt=""></span>`;
+  // 앱에 들어 있는 운동 시범 이미지 (관리자가 그림을 따로 넣지 않은 기본 종목)
+  if (exerciseImage(ex.id)) return `<span class="ex-thumb photo demo"><img loading="lazy" decoding="async" src="${exerciseImage(ex.id)}" alt=""></span>`;
   const frames = poses[ex.id];
   if (frames) return `<span class="ex-thumb pose">${figure(frames.at(-1))}</span>`;
   const main = muscleGroups(ex.primary);
@@ -56,7 +59,8 @@ function figure(frame) {
 }
 
 export function exerciseArt(ex, detail = false) {
-  const media = ex.media || {};
+  const media = ex.media?.cover || !exerciseImage(ex.id) ? (ex.media || {}) : { ...ex.media, cover: exerciseImage(ex.id) };
+
   const frames = poses[ex.id];
   const image = (src, alt) => `<img loading="lazy" decoding="async" src="${esc(src)}" alt="${esc(alt)}"><span class="media-fallback" hidden>${muscleTile(ex.part)}</span>`;
   const startEnd = detail && (media.start || media.end)

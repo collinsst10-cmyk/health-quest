@@ -185,7 +185,7 @@ export const sessionActions = {
     return mutate(t, s => {
       const we = findWe(s, weId); if (!we || we.sets.length >= 30) return;
       const last = we.sets[we.sets.length - 1];
-      we.sets.push(newSet({ kind: last?.kind === 'W' ? 'N' : (last?.kind || 'N'), kg: last?.kg ?? null, reps: last?.reps ?? null, sec: last?.sec ?? null, km: last?.km ?? null, done: t === 'draft' }));
+      we.sets.push(newSet({ kind: last?.kind === 'W' ? 'N' : (last?.kind || 'N'), kg: last?.kg ?? null, reps: last?.reps ?? null, sec: last?.sec ?? null, km: last?.km ?? null, kmh: last?.kmh ?? null, incline: last?.incline ?? null, done: t === 'draft' }));
     });
   },
   duplicateSet(t, weId, setId) {
@@ -219,9 +219,14 @@ export const sessionActions = {
         if (t === 'active') {
           const seconds = set.rest ?? exerciseRest(we);
           const hasNext = s.exercises.some(ex => ex.sets.some(item => !item.done));
-          // 휴식은 자동으로 시작하지 않고, '휴식 시작' 버튼을 띄워 사용자가 누르면 시작한다
+          // MY의 '세트 완료 시 휴식 자동 시작'이 켜져 있으면 바로 휴식 타이머를 시작한다 (종료 시각 기준으로 계산)
+          // 꺼져 있으면 '휴식 시작' 버튼을 띄워 사용자가 누르면 시작한다
           s.rest = null;
-          s.restReady = seconds > 0 && hasNext ? { seconds, weId, setId, at: Date.now() } : null;
+          s.restReady = null;
+          if (seconds > 0 && S.settings.autoRest !== false) {
+            const startedAt = Date.now();
+            s.rest = { startedAt, endsAt: startedAt + seconds * 1000, total: seconds, weId, setId, pausedLeft: s.pausedAt ? seconds * 1000 : null };
+          } else if (seconds > 0 && hasNext) s.restReady = { seconds, weId, setId, at: Date.now() };
         }
         return { ok: true, done: true };
       }
@@ -258,7 +263,7 @@ export const workout = {
       s = blankSession({ name: src.name, routineId: src.routineId || null, color: src.color, source: 'repeat' });
       s.exercises = src.exercises.map(we => ({
         ...we, id: uid(), note: '',
-        sets: we.sets.map(x => newSet({ kind: x.kind, kg: x.kg, reps: x.reps, sec: x.sec, km: x.km })),
+        sets: we.sets.map(x => newSet({ kind: x.kind, kg: x.kg, reps: x.reps, sec: x.sec, km: x.km, kmh: x.kmh ?? null, incline: x.incline ?? null })),
       }));
     } else {
       s = blankSession({ name: name || '자유 운동' });

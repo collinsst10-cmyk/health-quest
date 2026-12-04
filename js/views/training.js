@@ -9,6 +9,24 @@ import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTimi
 import { sessionSummary, doneSessions, estimateMinutes, change, isFilled } from '../workout/calc.js';
 import { clock, dur, vol, w, delta, partTag, secText, dist, setText } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
+import { pickerHtml, pickerAction, pickerInput } from './picker.js';
+import { bodyPartOf } from '../data/bodyParts.js';
+
+/** 결과 화면의 부위별 요약: 부위 선택 카드(가슴·등…·유산소) 기준으로 완료 세트를 묶는다 */
+function partGroups(s) {
+  const groups = new Map();
+  for (const we of s.exercises) {
+    const sets = we.sets.filter(x => x.done).length;
+    if (!sets) continue;
+    const ko = bodyPartOf(exById(we.exId) || we)?.ko || we.part;
+    const g = groups.get(ko) || { ko, names: [], sets: 0 };
+    if (!g.names.includes(we.name)) g.names.push(we.name);
+    g.sets += sets;
+    groups.set(ko, g);
+  }
+  return [...groups.values()].sort((a, b) => b.sets - a.sets);
+}
+
 import { parseKey } from '../utils/date.js';
 
 const ui = { resultId: null, focus: null, restMini: false, restKey: null };
@@ -37,15 +55,15 @@ export function routineCard(r, { compact = false } = {}) {
   </article>`;
 }
 
-// ---------- 시작 화면 ----------
-function startView(st) {
+// ---------- 시작 화면: 부위 선택 아래의 다른 시작 방법 (루틴·최근 운동·빈 운동) ----------
+function startExtras(st) {
   const todayDow = new Date().getDay();
   const todays = st.routines.filter(r => r.days?.includes(todayDow));
   const others = st.routines.filter(r => !todays.includes(r)).sort((a, b) => (b.fav - a.fav) || (routineLastRun(b.id) - routineLastRun(a.id)));
   const recent = doneSessions(st.sessions).slice(-5).reverse();
   return `
-  <div class="page-head"><h1>운동</h1><div class="head-actions"><a href="#/routine" class="btn ghost sm">나의 루틴</a><button type="button" class="btn ghost sm" data-action="library">${icon('search')} 운동 도감</button></div></div>
-  <div class="train-start">
+  <div class="train-start wp-more">
+    <h2 class="wp-more-title">다른 방법으로 시작 <span class="head-actions"><a href="#/routine" class="btn ghost sm">나의 루틴</a><button type="button" class="btn ghost sm" data-action="library">${icon('search')} 운동 도감</button></span></h2>
     <section class="panel quick-start">
       <button type="button" class="qs-btn primary" data-action="start-free">${icon('play')}<span><b>빈 운동 시작</b><small>하면서 종목 추가</small></span></button>
       <button type="button" class="qs-btn" data-action="start-pick">${icon('plus')}<span><b>종목 골라서 시작</b><small>라이브러리에서 선택</small></span></button>
@@ -139,8 +157,7 @@ function liveView(st, setsOpen, optionsOpen) {
         <div class="rest-ring" role="timer"><span data-clock="rest">${ended ? `+${clock(overtime)}` : clock(left)}</span></div>
         <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(setText(nextSet, nextExercise.track)) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
         <div class="rest-adj">
-          <button type="button" class="btn ghost" id="rest-less" data-action="rest-adj" data-v="-15" ${ended ? 'disabled' : ''}>−15초</button>
-          <button type="button" class="btn ghost" id="rest-more" data-action="rest-adj" data-v="15">+15초</button>
+          <button type="button" class="btn ghost" id="rest-less" data-action="rest-adj" data-v="-30" ${ended ? 'disabled' : ''}>−30초</button>
           <button type="button" class="btn ghost" id="rest-add" data-action="rest-adj" data-v="30">+30초</button>
         </div>
         <button type="button" id="rest-go" class="btn primary rest-go" data-action="rest-skip">${icon('play')} ${nextExercise ? '다음 세트 시작' : '운동 화면으로'}</button>
@@ -152,7 +169,7 @@ function liveView(st, setsOpen, optionsOpen) {
 // ---------- 완료 결과 ----------
 function resultView(st) {
   const s = st.sessions.find(x => x.id === ui.resultId);
-  if (!s) { ui.resultId = null; return startView(st); }
+  if (!s) { ui.resultId = null; return pickerHtml(st, null, startExtras(st)); }
   const sm = sessionSummary(s);
   const prs = records().events.filter(e => e.sessionId === s.id);
   // 이전 동일 운동: 같은 루틴, 없으면 같은 이름
@@ -167,6 +184,11 @@ function resultView(st) {
       <div class="muted">${esc(s.name)} · ${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</div>
       ${summaryStats(s)}
       <div class="rc-parts center">${sm.parts.map(partTag).join('')}</div>
+    </section>
+
+    <section class="panel">
+      <h2 class="block-title">부위별 요약</h2>
+      <ul class="part-sum">${partGroups(s).map(g => `<li><span class="ptag">${esc(g.ko)}</span><span>${g.names.map(esc).join(', ')}</span><b>${g.sets}세트</b></li>`).join('')}</ul>
     </section>
 
     ${prs.length ? `<section class="panel"><h2 class="block-title">${icon('trophy')} 개인 최고 기록 ${prs.length}개</h2>
@@ -191,6 +213,7 @@ function resultView(st) {
     <div class="btn-col">
       ${fromRoutine ? '' : `<button type="button" class="btn ghost big" data-action="save-routine">${icon('routine')} 새 루틴으로 저장</button>`}
       <button type="button" class="btn ghost big" data-action="share">${icon('share')} 운동 결과 공유</button>
+      <a href="#/history?id=${encodeURIComponent(s.id)}" class="btn ghost big">${icon('history')} 운동일지에서 보기</a>
       <button type="button" class="btn primary big" data-action="close-result">확인</button>
     </div>
   </div>`;
@@ -215,10 +238,15 @@ function keepFocusInView(root) {
   });
 }
 
-export function render(root, st) {
+export function render(root, st, params = null) {
   const setsOpen = root.querySelector('.live-sets')?.open;
   const optionsOpen = root.querySelector('.live-options')?.open;
-  root.innerHTML = st.active ? liveView(st, setsOpen, optionsOpen) : ui.resultId ? resultView(st) : startView(st);
+  // ?part=… 부위별 운동 선택, ?pick=1 진행 중 운동에 다음 운동 추가. 운동 전이면 부위 선택이 첫 화면이다
+  const picking = !!(params?.get('part') || params?.get('pick'));
+  root.innerHTML = picking ? pickerHtml(st, params)
+    : st.active ? liveView(st, setsOpen, optionsOpen)
+      : ui.resultId ? resultView(st) : pickerHtml(st, params, startExtras(st));
+  if (picking) return;
   const dialog = root.querySelector('dialog.rest-dock');
   if (dialog) {
     dialog.addEventListener('cancel', event => {
@@ -248,12 +276,21 @@ async function finish(st) {
     if (await confirmSheet('완료한 세트가 없습니다', '저장할 기록이 없습니다. 이 운동을 취소할까요?', { ok: '운동 취소', danger: true })) workout.discard();
     return;
   }
-  if (undone && !await confirmSheet('운동 완료', `완료 체크하지 않은 ${undone}세트${filledUndone ? `(값 입력됨 ${filledUndone})` : ''}는 기록에서 제외됩니다.`, { ok: '완료하고 저장' })) return;
+  const msg = undone ? `완료 체크하지 않은 ${undone}세트${filledUndone ? `(값 입력됨 ${filledUndone})` : ''}는 기록에서 제외됩니다.` : '운동을 마치고 오늘 기록을 저장할까요?';
+  if (!await confirmSheet('운동 종료', msg, { ok: '종료하고 저장' })) return;
   const r = workout.finish();
   if (r.ok) window.scrollTo(0, 0);
 }
 
 export function onAction(action, el, root, st) {
+  if (action.startsWith('wp-')) {
+    // 종목을 고르면 그 운동의 기록 화면으로 (세션이 없으면 이때 만들어진다)
+    return pickerAction(action, el, weId => {
+      ui.focus = weId; ui.resultId = null; alignFocus = Date.now();
+      if (location.hash !== '#/training') location.hash = '#/training';
+      window.scrollTo(0, 0);
+    });
+  }
   const s = st.active;
   if (s && action === 'toggle-done' && el.closest('.focus')) {
     // 포커스한 운동의 세트를 모두 끝내면 다음 미완료 운동으로 자동 이동
@@ -333,7 +370,9 @@ export function shareSummary(s) {
 }
 
 export function onInput(el, root, st) {
+  if (pickerInput(el, root)) return;
   if (!st.active) return;
+
   if (el.dataset.sessionF) { A.setSessionField('active', { [el.dataset.sessionF]: el.value }, true); return; }
   loggerInput(el, 'active');
 }

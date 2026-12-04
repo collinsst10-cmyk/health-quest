@@ -1,0 +1,203 @@
+// 운동 시작 흐름 — 부위 선택(이미지 카드 8종) → 부위별 운동 선택 → 종목을 누르면 세션 시작/추가.
+// 부위·운동을 고르는 동안에는 세션을 만들지 않는다. 첫 종목을 고르는 순간 세션이 생기고 운동 시간이 흐른다.
+import { esc } from '../utils/dom.js';
+import { icon, toast } from '../ui/components.js';
+import { exerciseThumb } from '../ui/exerciseArt.js';
+import { clock, setText } from '../ui/format.js';
+import { shortDate } from '../utils/date.js';
+import { matchExercise } from '../data/exerciseDb.js';
+import { BODY_PARTS, bodyPartById, bodyPartImage, inBodyPart, bodyPartOf, equipKind, EQUIP_KINDS } from '../data/bodyParts.js';
+import { getState, allExercises, exById, workout, sessionActions as A, elapsedSec, recentExerciseIds, toggleFavExercise } from '../workout/state.js';
+import { lastPerformance } from '../workout/calc.js';
+
+const ui = { q: '', equip: 'all', part: null };
+
+/** 이 화면이 부위·운동 선택을 보여야 하는가 (진행 중 운동이 있으면 ?pick 또는 ?part 일 때만) */
+export const isPicking = (st, params) => !!(params?.get('part') || params?.get('pick')) || !st.active;
+
+const byName = (a, b) => a.ko.localeCompare(b.ko, 'ko');
+const exercisesOf = bp => allExercises().filter(ex => inBodyPart(ex, bp));
+
+/** 마지막 수행 정보 — 기록이 없으면 '기록 없음' */
+function lastText(st, ex) {
+  const last = lastPerformance(st.sessions, ex.id);
+  if (!last) return '기록 없음';
+  const top = ex.track === 'wr' ? [...last.sets].sort((a, b) => (+b.kg || 0) - (+a.kg || 0))[0] : last.sets[last.sets.length - 1];
+  return `${shortDate(last.session.date)} · ${setText(top, ex.track) || `${last.sets.length}세트`}`;
+}
+
+function exRow(st, ex) {
+  const fav = st.favs.includes(ex.id);
+  const inSession = st.active?.exercises.some(we => we.exId === ex.id);
+  const muscles = ex.primary.length ? ex.primary.join(', ') : ex.part;
+  const last = lastText(st, ex);
+  return `<li class="wp-ex">
+    <button type="button" class="wp-ex-main" data-action="wp-pick" data-id="${esc(ex.id)}">
+      ${exerciseThumb(ex)}
+      <span class="wp-ex-body">
+        <b>${esc(ex.ko)}${inSession ? ' <i class="wp-live">진행 중</i>' : ''}</b>
+        <small>${esc(muscles)}</small>
+        <span class="wp-ex-meta"><i class="wp-eq eq-${equipKind(ex)}">${ex.type === 'cardio' ? '유산소' : EQUIP_KINDS[equipKind(ex)]}</i><em class="${last === '기록 없음' ? 'none' : ''}">${esc(last)}</em></span>
+      </span>
+    </button>
+    <button type="button" class="wp-fav ${fav ? 'on' : ''}" data-action="wp-fav" data-id="${esc(ex.id)}" aria-pressed="${fav}" aria-label="${esc(ex.ko)} 즐겨찾기">${icon('star')}</button>
+  </li>`;
+}
+
+const exList = (st, list, empty) => (list.length
+  ? `<ul class="wp-list">${list.map(ex => exRow(st, ex)).join('')}</ul>`
+  : `<div class="wp-empty">${esc(empty)}</div>`);
+
+/** 진행 중 운동에 종목을 더하러 왔을 때: 세션으로 돌아가는 머리줄 (경과 시간은 계속 흐른다) */
+function liveHead(st) {
+  const s = st.active;
+  if (!s) return '';
+  return `<div class="wp-live-head">
+    <a href="#/training" class="wp-back" aria-label="진행 중인 운동으로 돌아가기">${icon('back')}</a>
+    <span class="wp-live-txt"><small>진행 중 · ${s.exercises.length}종목</small><b>${esc(s.name)}</b></span>
+    <span class="wp-live-clock"><i class="wp-dot" aria-hidden="true"></i><span data-clock="elapsed">${clock(elapsedSec(s))}</span></span>
+  </div>`;
+}
+
+const search = (placeholder) => `<label class="wp-search">${icon('search')}
+    <input id="wp-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(placeholder)}" value="${esc(ui.q)}" aria-label="${esc(placeholder)}">
+  </label>`;
+
+// ---------- 부위 선택 ----------
+function searchResults(st) {
+  const list = allExercises().filter(ex => matchExercise(ex, ui.q)).sort(byName).slice(0, 40);
+  return exList(st, list, `「${ui.q}」에 맞는 운동이 없습니다`);
+}
+
+function partsHtml(st, extras) {
+  const card = (bp, i) => {
+    const n = exercisesOf(bp).length;
+    // 2열 비대칭: 왼쪽 열은 길게·짧게, 오른쪽 열은 짧게·길게 번갈아 놓는다
+    const tall = (i % 4 === 0 || i % 4 === 3);
+    return `<a href="#/training?part=${bp.id}" class="wp-card ${tall ? 'tall' : 'short'}" data-part="${bp.id}">
+      <img src="${bodyPartImage(bp.id)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">
+      <span class="wp-card-txt"><small>${bp.en}</small><b>${bp.ko}</b><em>${n}개 운동</em></span>
+      <span class="wp-card-go" aria-hidden="true">${icon('chevron')}</span>
+    </a>`;
+  };
+  const left = BODY_PARTS.filter((_, i) => i % 2 === 0);
+  const right = BODY_PARTS.filter((_, i) => i % 2 === 1);
+  const recent = recentExerciseIds(6).map(exById).filter(ex => ex && !ex.inactive);
+  const favs = st.favs.map(exById).filter(ex => ex && !ex.inactive);
+  return `<div class="wp">
+    ${liveHead(st)}
+    <header class="wp-head">
+      <p class="wp-kicker">${st.active ? 'NEXT EXERCISE' : 'START WORKOUT'}</p>
+      <h1>오늘 어떤 부위를<br><em>운동할까요?</em></h1>
+    </header>
+    ${search('전체 운동 검색')}
+    <div class="wp-results" ${ui.q ? '' : 'hidden'}>${ui.q ? searchResults(st) : ''}</div>
+    <div class="wp-browse" ${ui.q ? 'hidden' : ''}>
+      <div class="wp-grid">
+        <div class="wp-col">${left.map(bp => card(bp, BODY_PARTS.indexOf(bp))).join('')}</div>
+        <div class="wp-col">${right.map(bp => card(bp, BODY_PARTS.indexOf(bp))).join('')}</div>
+      </div>
+      ${favs.length ? `<section class="wp-sec"><h2>즐겨찾기</h2>${exList(st, favs, '')}</section>` : ''}
+      ${recent.length ? `<section class="wp-sec"><h2>최근 운동</h2>${exList(st, recent, '')}</section>` : ''}
+      ${extras || ''}
+    </div>
+  </div>`;
+}
+
+// ---------- 부위별 운동 선택 ----------
+function partResults(st, bp, all = exercisesOf(bp)) {
+  const filtered = all
+    .filter(ex => (ui.equip === 'all' || equipKind(ex) === ui.equip) && matchExercise(ex, ui.q))
+    // 즐겨찾기 → 한 번이라도 한 운동 → 본운동(스트레칭은 뒤) → 이름순
+    .sort((a, b) => (st.favs.includes(b.id) - st.favs.includes(a.id))
+      || ((a.type === 'stretch') - (b.type === 'stretch'))
+      || (!!lastPerformance(st.sessions, b.id) - !!lastPerformance(st.sessions, a.id)) || byName(a, b));
+  return exList(st, filtered, ui.q ? `「${ui.q}」에 맞는 ${bp.ko} 운동이 없습니다` : '이 조건의 운동이 없습니다');
+}
+
+function partHtml(st, bp) {
+  const all = exercisesOf(bp);
+  const kinds = Object.keys(EQUIP_KINDS).filter(k => all.some(ex => equipKind(ex) === k));
+  if (ui.equip !== 'all' && !kinds.includes(ui.equip)) ui.equip = 'all';
+  return `<div class="wp wp-part">
+    ${liveHead(st)}
+    <header class="wp-hero">
+      <img src="${bodyPartImage(bp.id)}" alt="">
+      <a href="#/training${st.active ? '?pick=1' : ''}" class="wp-hero-back" aria-label="부위 다시 고르기">${icon('back')}</a>
+      <div class="wp-hero-txt"><small>${bp.en}</small><h1>${bp.ko}</h1><span>${all.length}개 운동 · 눌러서 기록 시작</span></div>
+    </header>
+    ${search(`${bp.ko} 운동 검색`)}
+    ${kinds.length > 1 ? `<div class="wp-filters" role="group" aria-label="기구 유형">
+      ${[['all', '전체'], ...kinds.map(k => [k, EQUIP_KINDS[k]])].map(([k, l]) => `<button type="button" class="wp-chip ${ui.equip === k ? 'on' : ''}" data-action="wp-equip" data-v="${k}" aria-pressed="${ui.equip === k}">${l}</button>`).join('')}
+    </div>` : ''}
+    <div class="wp-results">${partResults(st, bp, all)}</div>
+  </div>`;
+}
+
+export function pickerHtml(st, params, extras = '') {
+  const bp = bodyPartById(params?.get('part'));
+  // 부위가 바뀌면 검색어·필터를 비운다
+  const key = bp?.id || 'parts';
+  if (ui.part !== key) { ui.part = key; ui.q = ''; ui.equip = 'all'; }
+  return bp ? partHtml(st, bp) : partsHtml(st, extras);
+}
+
+// ---------- 종목 선택 → 세션 ----------
+/** 고른 종목을 진행 중 세션에 넣고(없으면 이때 세션을 만든다) 기록할 운동의 id를 돌려준다 */
+export function pickExercise(exId) {
+  const ex = exById(exId);
+  if (!ex || ex.inactive) return null;
+  const bp = bodyPartOf(ex);
+  const st = getState();
+  if (!st.active) {
+    const r = workout.start({ exIds: [exId], name: `${bp?.ko || ex.part} 운동` });
+    if (!r.ok) { toast(r.reason === 'storage' ? '저장 공간이 부족해 시작하지 못했습니다' : '운동을 시작할 수 없습니다', 'warn'); return null; }
+    A.setSessionField('active', { source: 'parts', autoName: true }, true);
+    return r.session.exercises[0].id;
+  }
+  // 이미 넣어 둔 운동에 남은 세트가 있으면 그 운동으로 간다 (같은 종목 중복 방지)
+  const open = st.active.exercises.find(we => we.exId === exId && we.sets.some(x => !x.done));
+  if (open) return open.id;
+  A.addExercises('active', [exId]);
+  const s = getState().active;
+  // 부위로 시작한 운동은 이름을 부위 조합으로 맞춘다 (사용자가 이름을 바꾸면 그대로 둔다)
+  if (s.autoName) {
+    const parts = [...new Set(s.exercises.map(we => bodyPartOf(exById(we.exId) || we)?.ko || we.part))];
+    A.setSessionField('active', { name: `${parts.slice(0, 3).join('·')} 운동` }, true);
+  }
+  return s.exercises.at(-1)?.id ?? null;
+}
+
+/** 클릭 처리. 반환값: 다시 그릴지 여부. onPicked(weId)는 종목을 고른 뒤 호출 */
+export function pickerAction(action, el, onPicked) {
+  switch (action) {
+    case 'wp-pick': {
+      const weId = pickExercise(el.dataset.id);
+      if (!weId) return true;
+      ui.q = '';
+      onPicked?.(weId);
+      return true;
+    }
+    case 'wp-fav': toggleFavExercise(el.dataset.id); return false;
+    case 'wp-equip': ui.equip = el.dataset.v; return true;
+    default: return false;
+  }
+}
+
+/** 검색 입력: 목록만 바꿔 그려 입력 중인 칸의 포커스를 지킨다 */
+export function pickerInput(el, root) {
+  if (el.id !== 'wp-q') return false;
+  ui.q = el.value.trim();
+  const st = getState();
+  const bp = bodyPartById(ui.part);
+  const results = root.querySelector('.wp-results');
+  if (!results) return true;
+  if (bp) results.innerHTML = partResults(st, bp);
+  else {
+
+    results.hidden = !ui.q;
+    root.querySelector('.wp-browse')?.toggleAttribute('hidden', !!ui.q);
+    results.innerHTML = ui.q ? searchResults(st) : '';
+  }
+  return true;
+}

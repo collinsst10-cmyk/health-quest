@@ -8,6 +8,10 @@ import { getState, sessionActions as A, records, exById, exerciseRest } from '..
 import { lastPerformance, isFilled, e1rm } from '../workout/calc.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
 import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, secText, w } from '../ui/format.js';
+import { cardioFields } from '../data/bodyParts.js';
+
+// 유산소 기록 항목의 단위 (어떤 항목을 보일지는 운동마다 bodyParts.cardioFields가 정한다)
+const CARDIO_UNITS = { min: () => '분', km: () => distUnit(), kmh: () => `${distUnit()}/h`, incline: () => '%' };
 
 const FIELDS = {
   wr: () => [['kg', unit()], ['reps', '회']],
@@ -16,7 +20,7 @@ const FIELDS = {
   reps: () => [['reps', '회']],
   hold: () => [['sec', '초']],
   stretch: () => [['sec', '초']],
-  cardio: () => [['min', '분'], ['km', distUnit()]],
+  cardio: we => cardioFields(we?.exId).map(f => [f, CARDIO_UNITS[f]()]),
 };
 
 /** 저장값 → 입력칸 표시값 */
@@ -28,6 +32,8 @@ function shown(set, f) {
     case 'sec': return set.sec ?? '';
     case 'min': return set.sec == null ? '' : Math.round((set.sec / 60) * 10) / 10;
     case 'km': return set.km == null ? '' : toD(set.km);
+    case 'kmh': return set.kmh == null ? '' : toD(set.kmh);
+    case 'incline': return set.incline ?? '';
     default: return '';
   }
 }
@@ -41,11 +47,13 @@ function parse(f, raw) {
     case 'sec': return { sec: v == null ? null : Math.round(v) };
     case 'min': return { sec: v == null ? null : Math.round(v * 60) };
     case 'km': return { km: v == null ? null : fromD(v) };
+    case 'kmh': return { kmh: v == null ? null : Math.round(fromD(v) * 100) / 100 };
+    case 'incline': return { incline: v == null ? null : Math.min(40, Math.round(v * 10) / 10) };
     default: return {};
   }
 }
 
-const valuesOf = s => (s ? { kg: s.kg, reps: s.reps, sec: s.sec, km: s.km } : {});
+const valuesOf = s => (s ? { kg: s.kg, reps: s.reps, sec: s.sec, km: s.km, kmh: s.kmh ?? null, incline: s.incline ?? null } : {});
 
 /** 세트 i의 참고값: 이전 운동의 같은 순번 세트 → 없으면 바로 위 세트 */
 function reference(we, i, prev) {
@@ -65,12 +73,12 @@ function isPR(set, we, best) {
 }
 
 function setRow(we, s, i, prev, t, best, label) {
-  const fields = FIELDS[we.track]();
+  const fields = FIELDS[we.track](we);
   const ref = reference(we, i, prev);
   const prevSet = prev?.sets[i];
   const pr = t === 'active' && isPR(s, we, best);
   const kind = SET_KINDS[s.kind] || SET_KINDS.N;
-  const sub = [s.rpe != null && `RPE ${s.rpe}`, s.rir != null && `RIR ${s.rir}`].filter(Boolean).join(' ');
+  const sub = [s.rpe != null && `RPE ${s.rpe}`, s.rir != null && `RIR ${s.rir}`, s.note && '메모'].filter(Boolean).join(' ');
   return `<div class="srow ${s.done ? 'done' : ''} k-${s.kind}" data-set="${s.id}">
     <button type="button" class="s-kind" data-action="set-menu" aria-label="${i + 1}번째 세트 옵션 (${kind.label})">${s.kind === 'N' ? label : kind.short}${sub ? `<small>${sub}</small>` : ''}</button>
     <button type="button" class="s-prev" data-action="use-prev" ${prevSet ? '' : 'disabled'} aria-label="이전 기록 불러오기">${prevSet ? esc(setText(prevSet, we.track)) : '—'}</button>
@@ -84,7 +92,7 @@ function exerciseCard(we, idx, session, t) {
   const st = getState();
   const prev = lastPerformance(st.sessions, we.exId, session.id, session.startedAt);
   const best = records().best.get(we.exId);
-  const fields = FIELDS[we.track]();
+  const fields = FIELDS[we.track](we);
   let n = 0;
   const done = we.sets.filter(s => s.done).length;
   return `<article class="wex ${done && done === we.sets.length ? 'all-done' : ''}" data-we="${we.id}" data-sort-item>
@@ -116,7 +124,7 @@ export function loggerHtml(session, t, group = null) {
     </div>`;
   return `${group && session.exercises.length ? `<details class="live-sets" ${group.open ? 'open' : ''}><summary><span>전체 세트</span><small>${group.done}/${group.total} 완료</small>${icon('chevron')}</summary>${list}</details>` : list}
     ${session.exercises.length ? '' : '<div class="empty-card">아래 버튼으로 운동을 추가하세요</div>'}
-    <button type="button" class="btn ghost big add-ex" data-action="add-ex">${icon('plus')} 운동 추가</button>`;
+    <button type="button" class="btn ghost big add-ex" data-action="add-ex">${icon('plus')} ${t === 'active' ? '다음 운동 추가' : '운동 추가'}</button>`;
 }
 
 /** 클릭 처리. 상태 변경은 저장소 이벤트로 화면이 다시 그려진다. */
@@ -129,6 +137,8 @@ export function loggerAction(action, el, t, session) {
   const set = we?.sets.find(x => x.id === setId);
   switch (action) {
     case 'add-ex':
+      // 진행 중 운동: 부위 선택 → 운동 선택으로 가서 고른 운동을 이 세션에 더한다 (세션·경과 시간 유지)
+      if (t === 'active') { location.hash = '#/training?pick=1'; return true; }
       openLibrary({ mode: 'pick', onPick: ids => A.addExercises(t, ids) });
       return true;
     case 'set-step': {
@@ -184,6 +194,7 @@ async function setMenu(t, we, set) {
     { sep: true },
     { label: '운동 강도 RPE', value: 'rpe', hint: set.rpe != null ? String(set.rpe) : '선택' },
     { label: '남은 반복 RIR', value: 'rir', hint: set.rir != null ? String(set.rir) : '선택' },
+    { label: '세트 메모', value: 'note', icon: 'note', hint: set.note ? '수정' : '선택' },
     { sep: true },
     ...(t === 'active' ? [{ label: '이 세트 후 휴식', value: 'rest', hint: set.rest == null ? '종목 기본값' : secText(set.rest) }] : []),
     { label: '세트 복제', value: 'dup', icon: 'copy' },
@@ -199,7 +210,14 @@ async function setMenu(t, we, set) {
     if (seconds != null) A.updateSet(t, we.id, set.id, { rest: seconds === 'default' ? null : +seconds }, false);
   }
   else if (v === 'dup') A.duplicateSet(t, we.id, set.id);
-  else if (v === 'del') A.deleteSet(t, we.id, set.id);
+  else if (v === 'del') {
+    // 완료한 세트는 실수로 지우지 않도록 한 번 더 묻는다
+    if (!set.done || await confirmSheet('세트 삭제', `완료한 세트(${setText(set, we.track)})를 기록에서 삭제합니다.`, { ok: '삭제', danger: true })) A.deleteSet(t, we.id, set.id);
+  }
+  else if (v === 'note') {
+    const memo = await promptSheet('세트 메모', { value: set.note || '', placeholder: '그립, 자세, 컨디션 등', multiline: true, maxlength: 200 });
+    if (memo != null) A.updateSet(t, we.id, set.id, { note: memo.trim().slice(0, 200) || null }, false);
+  }
   else if (v === 'rpe') {
     const r = await choose('RPE (1~10, 높을수록 힘듦)', [...[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map(x => ({ label: `RPE ${x}`, value: String(x), active: set.rpe === x })), { label: '지우기', value: 'clear' }]);
     if (r) A.updateSet(t, we.id, set.id, { rpe: r === 'clear' ? null : +r }, false);
@@ -272,7 +290,7 @@ export function focusHtml(session, focusId) {
   const prev = lastPerformance(st.sessions, we.exId, session.id, session.startedAt);
   const best = bestText(we, records().best.get(we.exId));
   const ex = exById(we.exId);
-  const fields = FIELDS[we.track]();
+  const fields = FIELDS[we.track](we);
   const ref = set ? reference(we, si, prev) : null;
   const work = we.sets.filter(s => s.kind !== 'W').length;
   const setNo = set && (set.kind === 'W' ? 'W' : we.sets.slice(0, si + 1).filter(s => s.kind !== 'W').length);
@@ -295,7 +313,7 @@ export function focusHtml(session, focusId) {
     ${set ? `<div class="focus-vals f${fields.length}">${fields.map(([f, u]) => {
       const steps = f === 'kg' || f === 'reps';
       return `<div class="fv">
-        <label for="fv-${set.id}-${f}">${({ kg: `무게 · ${u}`, reps: '횟수 · 회', sec: '시간 · 초', min: '시간 · 분', km: `거리 · ${u}` })[f]}</label>
+        <label for="fv-${set.id}-${f}">${({ kg: `무게 · ${u}`, reps: '횟수 · 회', sec: '시간 · 초', min: '시간 · 분', km: `거리 · ${u}`, kmh: `속도 · ${u}`, incline: '경사 · %' })[f]}</label>
         <div class="fv-row">
           ${steps ? `<button type="button" class="fv-btn" data-action="set-step" data-field="${f}" data-sign="-1" aria-label="${esc(u)} 줄이기">−</button>` : ''}
           <input id="fv-${set.id}-${f}" class="s-in fv-in" data-f="${f}" type="number" inputmode="${f === 'reps' || f === 'sec' ? 'numeric' : 'decimal'}" step="any" min="0"
@@ -307,6 +325,8 @@ export function focusHtml(session, focusId) {
     <button type="button" class="btn primary big focus-done" data-action="toggle-done">${icon('check')} ${setNo === 'W' ? '웜업' : `${setNo}세트`} 완료</button>`
     : `<div class="focus-allset">
         <button type="button" class="btn ghost" data-action="add-set">${icon('plus')} 세트 추가</button>
+        <a href="#/training?pick=1" class="btn ghost">${icon('plus')} 다음 운동 추가</a>
+
         ${list.some((x, i) => i !== idx && x.sets.some(s => !s.done)) ? `<button type="button" class="btn primary" data-action="focus-go" data-v="${list.findIndex((x, i) => i !== idx && x.sets.some(s => !s.done))}">다음 운동 ${icon('chevron')}</button>` : `<button type="button" class="btn primary" data-action="finish">운동 완료</button>`}
       </div>`}
   </section>`;

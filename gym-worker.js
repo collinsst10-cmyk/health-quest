@@ -2,10 +2,12 @@ const prefix = 'yongwon-gym-shell-';
 // 버전은 js/version.js의 APP_VERSION을 app.js가 등록 주소(?v=)로 넘겨 준다
 const version = prefix + (new URL(self.location.href).searchParams.get('v') || 'dev');
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/version.js',
   './js/data/exerciseDb.js',
+  './js/data/bodyParts.js',
+  './js/views/picker.js',
   './js/router.js',
   './js/social/payload.js',
   './js/social/social.js',
@@ -50,7 +52,10 @@ const assets = [
   './js/sync/sync.js',
   './js/views/login.js',
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'apple-touch-icon', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
-  ...['anatomy-front', 'anatomy-back', 'char-tired', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'char-' + n)].map(f => './assets/game/' + f + '.webp'),
+  ...['chest', 'back', 'shoulders', 'legs', 'arms', 'abs', 'cardio', 'full-body'].map(f => './assets/workout/body-parts/' + f + '.jpg'),
+  ...['bench-press', 'incline-dumbbell-press', 'lat-pulldown', 'barbell-row', 'squat', 'deadlift'].map(f => './assets/workout/exercises/' + f + '.jpg'),
+  ...['anatomy-front',
+ 'anatomy-back', 'char-tired', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'char-' + n)].map(f => './assets/game/' + f + '.webp'),
 ];
 
 self.addEventListener('install', event => {

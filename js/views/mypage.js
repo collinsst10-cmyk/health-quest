@@ -75,6 +75,7 @@ export function render(root, st) {
     <h2 class="set-title" id="rest-settings">휴식 타이머</h2>
     <div class="set-list">
       ${row('<label for="rest-default">기본 휴식 시간</label>', `<select id="rest-default" class="input sm" data-change="setting" data-k="restDefault">${[...new Set([15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, s.restDefault])].sort((a, b) => a - b).map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${restText(v)}</option>`).join('')}</select>`, '개별 휴식 시간이 있는 종목·세트는 해당 시간 적용')}
+      ${toggle('autoRest', s.autoRest !== false, '세트 완료 시 휴식 자동 시작', '끄면 세트 완료 후 휴식 시작 버튼을 눌러 시작')}
       ${toggle('sound', s.sound, '휴식 종료 소리')}
       ${s.sound && (window.AudioContext || window.webkitAudioContext) ? row('종료 소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>') : ''}
     </div>

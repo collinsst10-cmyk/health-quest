@@ -53,7 +53,8 @@ export function setText(s, track) {
     case 'bw': return s.kg > 0 ? `+${wNum(s.kg)}×${s.reps}` : `${s.reps}회`;
     case 'hold':
     case 'stretch': return secText(+s.sec || 0);
-    case 'cardio': return [s.sec ? dur(s.sec) : '', s.km ? dist(s.km) : ''].filter(Boolean).join(' · ');
+    case 'cardio': return [s.sec ? dur(s.sec) : '', s.km ? dist(s.km) : '', s.kmh ? `${nf(toD(s.kmh), 1)}${distUnit()}/h` : '', s.incline ? `경사 ${nf(s.incline, 1)}%` : ''].filter(Boolean).join(' · ');
+
     default: return '';
   }
 }

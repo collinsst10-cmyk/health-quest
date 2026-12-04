@@ -124,7 +124,9 @@ test('상태: 진행 중 운동 중복 방지, 자동 저장, 완료 시 미완�
   globalThis.localStorage = storage;
   const st = await import('../js/workout/state.js');
   st.initState(storage);
+  st.updateSettings({ autoRest: false }); // 자동 휴식을 끈 사용자: 휴식 시작 버튼 흐름
   const r1 = st.workout.start({ exIds: ['bench-press'] });
+
   assert.ok(r1.ok);
   assert.equal(st.workout.start({ exIds: ['squat'] }).ok, false);
   const s = st.getState().active;

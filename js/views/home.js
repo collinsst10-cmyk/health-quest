@@ -197,10 +197,9 @@ function scrollToPage(n) {
 }
 
 export function onAction(action) {
-  if (action === 'start-main') {
-    const routine = todayRoutine(getState());
-    go(workout.start(routine ? { routineId: routine.id } : {}));
-  }
+  // 운동 시작하기: 세션은 아직 만들지 않고 부위 선택으로 간다 (첫 종목을 고를 때 시작)
+  if (action === 'start-main') location.hash = '#/training';
+
   if (action === 'start-free') go(workout.start({}));
   if (action === 'pick-routine') pickRoutine();
   if (action === 'to-p2') scrollToPage(2);
