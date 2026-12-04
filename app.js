@@ -11,6 +11,7 @@ import { initSortable } from './js/ui/sortable.js';
 import { clock } from './js/ui/format.js';
 import { esc } from './js/utils/dom.js';
 import { initSocial, onSocial, social } from './js/social/social.js';
+import { checkLevelUp } from './js/views/game.js';
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
@@ -252,6 +253,8 @@ subscribe(ev => {
   void syncWakeLock();
   if (ev.external && !sheetOpen()) toast('다른 창에서 바뀐 기록을 반영했습니다');
   renderView();
+  // 운동을 마치거나 기록을 추가해 레벨이 오르면 연출 (계산은 기록이 바뀔 때만 다시 함, 미리보기 창에서는 생략)
+  if (!inPreview) checkLevelUp(getState());
 });
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
 onSocial(() => { if (route) renderView(); });
@@ -259,6 +262,7 @@ window.addEventListener('hashchange', navigate);
 if (isAdminReturn()) { history.replaceState(null, '', `${location.pathname}${location.search}#/admin`); initAdmin(); }
 else if (!location.hash) history.replaceState(null, '', '#/home');
 navigate();
+if (!inPreview) checkLevelUp(getState());
 setInterval(tick, 250);
 if (navigator.serviceWorker) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./gym-worker.js').catch(() => {}));

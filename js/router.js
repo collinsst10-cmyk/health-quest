@@ -1,4 +1,5 @@
 // 메뉴 정의 — 메뉴 추가/순서 변경은 여기서만 한다.
+// 모바일 하단 메뉴는 5개(HOME·TRAIN·GROWTH·LOG·STATS), 마이페이지는 상단 프로필 버튼으로 연다.
 // 기존 SCOUTER / QUEST(게임) 화면은 js/views/scouter.js, quest.js 에 보존되어 있으며 메뉴에서만 비활성화했다.
 import * as home from './views/home.js';
 import * as training from './views/training.js';
@@ -8,15 +9,17 @@ import * as analytics from './views/analytics.js';
 import * as community from './views/community.js';
 import * as admin from './views/admin.js';
 import * as mypage from './views/mypage.js';
+import * as growth from './views/growth.js';
 
 export const ROUTES = [
   { id: 'home', en: 'HOME', ko: '홈', icon: 'home', view: home, mobile: true },
   { id: 'training', en: 'TRAIN', ko: '운동', icon: 'training', view: training, mobile: true },
   { id: 'routine', en: 'ROUTINE', ko: '루틴', icon: 'routine', view: routine, hidden: true },
+  { id: 'growth', en: 'GROWTH', ko: '신체 성장', icon: 'body', view: growth, mobile: true },
   { id: 'history', en: 'LOG', ko: '운동일지', icon: 'history', view: history, mobile: true },
-  { id: 'analytics', en: 'GROWTH', ko: '운동분석', icon: 'analytics', view: analytics, mobile: true },
+  { id: 'analytics', en: 'STATS', ko: '운동분석', icon: 'analytics', view: analytics, mobile: true },
   { id: 'community', en: 'COMMUNITY', ko: '커뮤니티', icon: 'community', view: community, hidden: true },
-  { id: 'mypage', en: 'MY', ko: '마이페이지', icon: 'mypage', view: mypage, mobile: true },
+  { id: 'mypage', en: 'MY', ko: '마이페이지', icon: 'mypage', view: mypage },
   { id: 'admin', en: 'ADMIN', ko: '관리자', icon: 'settings', view: admin, hidden: true },
 ];
 

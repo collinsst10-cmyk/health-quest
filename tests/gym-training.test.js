@@ -30,7 +30,7 @@ function page(id) {
 test('HOME and TRAIN follow the saved session and timestamp-based rest flow', () => {
   const db = storage();
   initState(db);
-  assert.deepEqual(ROUTES.filter(route => !route.hidden).map(route => route.en), ['HOME', 'TRAIN', 'LOG', 'GROWTH', 'MY']);
+  assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.en), ['HOME', 'TRAIN', 'GROWTH', 'LOG', 'STATS']);
   assert.match(page('home'), /data-action="start-main"[\s\S]*운동 시작/);
   assert.ok(workout.start({ exIds: ['bench-press'] }).ok);
 
