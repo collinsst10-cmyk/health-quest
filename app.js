@@ -10,7 +10,7 @@ import { initSheet, sheetOpen } from './js/ui/sheet.js';
 import { initSortable } from './js/ui/sortable.js';
 import { clock } from './js/ui/format.js';
 import { esc } from './js/utils/dom.js';
-import { initSocial, onSocial, social } from './js/social/social.js';
+import { initSocial, onSocial, onLive, social } from './js/social/social.js';
 import { checkLevelUp } from './js/views/game.js';
 import { initInstall, refresh as refreshInstall, installEnv } from './js/ui/install.js';
 import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersist } from './js/workout/backup.js';
@@ -393,6 +393,8 @@ subscribe(ev => {
 });
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
 onSocial(() => { if (route) renderView(); });
+// 「지금 운동 중」 변화는 크루 화면에만 반영 (운동 기록 중인 화면은 다시 그리지 않는다)
+onLive(() => { if (route?.id === 'community' && !sheetOpen()) renderView(); });
 onAccount(() => { if (route?.id === 'mypage' && !gate) renderView(); });
 window.addEventListener('hashchange', navigate);
 if (isAdminReturn()) { history.replaceState(null, '', `${location.pathname}${location.search}#/admin`); initAdmin(); }

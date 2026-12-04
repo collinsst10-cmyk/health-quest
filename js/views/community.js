@@ -246,7 +246,7 @@ function memberCard({ m, st, rank }) {
   const sub = byVol ? `${st.days}일` : (ui.crew.summary && st.vol ? esc(vol(st.vol)) : '');
   return `<li><a class="cm-mem ${rank <= 3 && (byVol ? st.vol : st.days) ? `top top${rank}` : ''} ${me ? 'me' : ''}" href="${href}" aria-label="${rank}위 ${esc(m.nickname)} 기록 보기">
     <span class="cm-rank">${rank}</span>${ava(m)}
-    <span class="cm-mem-main"><b>${esc(m.nickname)}${me ? ' <i class="cm-me">나</i>' : ''}</b>
+    <span class="cm-mem-main"><b>${esc(m.nickname)}${me ? ' <i class="cm-me">나</i>' : ''}${S.liveOf(m.id) ? ' <i class="cm-live-tag"><i class="cm-live-dot"></i>운동 중</i>' : ''}</b>
       <small>${st.last ? `최근 ${esc(shortDate(st.last.workout_date))}${st.last.summary?.title ? ` · ${esc(st.last.summary.title)}` : ''}` : '최근 4주 기록 없음'}</small>
       ${weekDots(ws, we, st.week)}</span>
     <span class="cm-mem-nums"><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</span></a></li>`;
@@ -395,6 +395,21 @@ function meBar() {
   </section>`;
 }
 
+// ---------- 지금 운동 중 ----------
+const mins = since => Math.max(0, Math.floor((Date.now() - since) / 60000));
+const liveTime = v => (v.online ? `${mins(v.since)}분째` : '자리 비움');
+function liveStrip() {
+  const list = S.liveList();
+  if (!list.length) return '';
+  return `<section class="cm-live" aria-label="지금 운동 중인 멤버">
+    <div class="cm-live-head"><i class="cm-live-dot"></i><b>지금 운동 중</b><span>${list.length}명</span></div>
+    <ul class="cm-live-list">${list.map(x => `<li><a href="#/community?user=${encodeURIComponent(x.id)}" class="${x.online ? '' : 'away'}">
+      <span class="cm-live-ava">${ava(x.profile)}<i class="cm-live-dot"></i></span>
+      <b>${esc(x.profile.nickname)}${x.id === social.user.id ? ' <i class="cm-me">나</i>' : ''}</b>
+      <small>${x.parts.length ? x.parts.map(esc).join('·') : '운동'}</small><small class="cm-live-time">${liveTime(x)}</small></a></li>`).join('')}</ul>
+  </section>`;
+}
+
 /** 최근 7일 점 (오늘이 맨 오른쪽, 운동한 날 빨강) */
 function weekDots(ws, we, days) {
   const today = todayKey();
@@ -433,6 +448,7 @@ export function render(root, st, params) {
   root.innerHTML = `${head}<div class="community wp cm">
     ${social.recovery ? recoveryForm() : ''}
     ${meBar()}
+    ${liveStrip()}
     <div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>
     ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : feedTab()}
     <details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>

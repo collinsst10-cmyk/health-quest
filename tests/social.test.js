@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { postFromSession, postStats, checkinsFrom, diffCheckins, weekDays, statsChanged } from '../js/social/payload.js';
+import { postFromSession, postStats, checkinsFrom, diffCheckins, weekDays, statsChanged, liveFromActive, mergeLive, LIVE_GRACE_MS, LIVE_MAX_MS } from '../js/social/payload.js';
 
 let n = 0;
 const set = (kg, reps, extra = {}) => ({ id: `s${++n}`, kind: 'N', kg, reps, sec: null, km: null, done: true, ...extra });
@@ -66,4 +66,39 @@ test('주간 운동일: 하루 여러 번은 1일, 사용자·기간별', () => 
   ];
   assert.equal(weekDays(ck, 'u', '2026-11-30', '2026-12-06'), 2);
   assert.equal(weekDays(ck, 'v', '2026-11-30', '2026-12-06'), 1);
+});
+
+test('지금 운동 중: 진행 중 운동만, 한 세트라도 한 부위부터 최대 2개, 숨김이면 알리지 않음', () => {
+  const now = Date.parse('2026-12-05T19:00:00');
+  const a = { status: 'active', startedAt: now - 20 * 60e3, exercises: [
+    we('스쿼트', 'wr', [set(100, 5, { done: false })], { part: '하체' }),
+    we('벤치', 'wr', [set(60, 8)]),
+    we('컬', 'wr', [], { part: '이두' }),
+  ] };
+  assert.deepEqual(liveFromActive(a, false, now), { since: a.startedAt, parts: ['가슴', '하체'] });
+  assert.equal(liveFromActive(a, true, now), null, '숨김이면 null');
+  assert.equal(liveFromActive(null, false, now), null);
+  assert.equal(liveFromActive({ ...a, startedAt: now - LIVE_MAX_MS - 1 }, false, now), null, '끝내기를 잊은 오래된 운동은 알리지 않음');
+  const empty = liveFromActive({ status: 'active', startedAt: now, exercises: [] }, false, now);
+  assert.deepEqual(empty.parts, []);
+});
+
+test('지금 운동 중 목록: 접속·운동 중이면 표시, 운동을 마치면 바로 빠지고, 연결이 끊기면 잠시 남음', () => {
+  const t0 = Date.parse('2026-12-05T19:00:00');
+  const live = { since: t0 - 60e3, parts: ['등'] };
+  let m = mergeLive(new Map(), { a: [{ live, presence_ref: '1' }], b: [{ live: null }], c: [{ presence_ref: '3' }] }, t0);
+  assert.deepEqual([...m.keys()], ['a']);
+  assert.equal(m.get('a').online, true);
+  // a가 화면을 꺼서 연결이 끊김 → 유예 시간 동안 자리 비움으로 남음
+  m = mergeLive(m, {}, t0 + 60e3);
+  assert.equal(m.get('a').online, false);
+  m = mergeLive(m, {}, t0 + LIVE_GRACE_MS + 1);
+  assert.equal(m.size, 0, '유예 시간이 지나면 빠짐');
+  // 접속은 그대로인데 운동을 마치면 바로 빠짐
+  m = mergeLive(new Map(), { a: [{ live }] }, t0);
+  m = mergeLive(m, { a: [{ live: null }] }, t0 + 1000);
+  assert.equal(m.size, 0);
+  // 두 기기로 접속하면 먼저 시작한 운동 기준
+  m = mergeLive(new Map(), { a: [{ live: { since: t0, parts: ['하체'] } }, { live }] }, t0);
+  assert.deepEqual(m.get('a').parts, ['등']);
 });

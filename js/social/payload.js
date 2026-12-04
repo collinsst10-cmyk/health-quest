@@ -99,3 +99,37 @@ export function statsChanged(row, stats) {
     return !same(a, b);
   });
 }
+
+// ---------- 지금 운동 중 (Realtime Presence) ----------
+/** 이 시간이 지난 진행 중 운동은 끝내기를 잊은 것으로 보고 알리지 않는다 */
+export const LIVE_MAX_MS = 5 * 3600e3;
+/** 화면을 꺼서 연결이 잠깐 끊겨도(휴식 중 등) 이 시간 동안은 「운동 중」으로 남겨 둔다 */
+export const LIVE_GRACE_MS = 15 * 60e3;
+
+/** 진행 중 운동 → 다른 회원에게 알릴 내용 (시작 시각, 부위 최대 2개). 「숨김」이거나 운동 중이 아니면 null */
+export function liveFromActive(active, hide, now = Date.now()) {
+  if (hide || !active || active.status !== 'active' || !active.startedAt) return null;
+  if (now - active.startedAt > LIVE_MAX_MS) return null;
+  const done = sessionSummary(active).parts;
+  const listed = [...new Set((active.exercises || []).map(x => x.part).filter(Boolean))];
+  return { since: active.startedAt, parts: [...done, ...listed.filter(p => !done.includes(p))].slice(0, 2) };
+}
+
+/**
+ * Presence 상태(key=회원 id → 접속 기기 목록)를 「운동 중」 목록에 합친다.
+ * 접속 중이고 운동 중이면 online, 운동 중에 연결이 끊긴 사람은 LIVE_GRACE_MS 동안 online:false 로 남긴다.
+ * 접속은 그대로인데 운동을 마친 사람(live 없음)은 바로 뺀다.
+ */
+export function mergeLive(prev, presence, now = Date.now(), graceMs = LIVE_GRACE_MS) {
+  const next = new Map();
+  const here = new Set(Object.keys(presence || {}));
+  for (const [id, metas] of Object.entries(presence || {})) {
+    const live = (metas || []).map(m => m?.live).filter(l => l && l.since && now - l.since <= LIVE_MAX_MS).sort((a, b) => a.since - b.since)[0];
+    if (live) next.set(id, { since: +live.since, parts: (live.parts || []).slice(0, 2).map(String), online: true, at: now });
+  }
+  for (const [id, v] of prev || []) {
+    if (here.has(id) || next.has(id)) continue;
+    if (now - v.at <= graceMs && now - v.since <= LIVE_MAX_MS) next.set(id, { ...v, online: false });
+  }
+  return next;
+}

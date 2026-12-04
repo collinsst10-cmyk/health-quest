@@ -5,7 +5,7 @@ import { replaceCatalog } from '../data/catalog.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { getState, subscribe, updateProfile, records, routines as R } from '../workout/state.js';
 import { addDays, todayKey } from '../utils/date.js';
-import { checkinsFrom, diffCheckins, postFromSession, postStats, statsChanged } from './payload.js';
+import { checkinsFrom, diffCheckins, postFromSession, postStats, statsChanged, liveFromActive, mergeLive, LIVE_GRACE_MS } from './payload.js';
 import { startAccountSync, stopAccountSync, flushBeforeLogout, forgetDevice } from '../sync/sync.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -87,7 +87,7 @@ async function onAuth(event, session) {
   if (social.user?.id !== user?.id) social.admin = false;
   social.user = user;
   social.status = user ? 'in' : 'out';
-  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; stopAccountSync(); notify(); return; }
+  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; stopAccountSync(); stopPresence(); notify(); return; }
   if (lastUid === user.id && event !== 'USER_UPDATED') { notify(); return; }
   lastUid = user.id;
   notify();
@@ -101,6 +101,7 @@ async function onAuth(event, session) {
     notify();
     await loadMe();
     await pushProfile(true);
+    startPresence();
     await acceptPendingInvite();
     await refreshIncoming();
     await syncAll();
@@ -195,6 +196,7 @@ function watchSessions() {
     // 공개 ↔ 숨김을 바꾸면 크루에 올린 운동 요약도 비우거나 다시 채운다
     const hideNow = getState().settings.shareWorkouts === 'private';
     if (hideNow !== prevHide) { prevHide = hideNow; scheduleSync(); }
+    trackLive();
   });
 }
 let profileTimer = 0;
@@ -414,3 +416,72 @@ export async function wipeMyServerData() {
   social.posted = new Set();
   notify();
 }
+
+// ---------- 지금 운동 중 (Supabase Realtime Presence) ----------
+// 서버 표(DB)를 쓰지 않고, 앱을 켜 둔 회원끼리 「운동 중」 상태만 실시간으로 주고받는다.
+// 보내는 것은 회원 id와 운동 시작 시각·부위뿐이고, 「숨김」이면 아예 참여하지 않는다.
+// 이름·사진은 서버 프로필(RLS 적용)에서 읽고, 서버가 「숨김」으로 아는 사람은 화면에서 뺀다.
+export const live = { members: new Map(), profiles: new Map() };
+const liveListeners = new Set();
+export const onLive = fn => { liveListeners.add(fn); return () => liveListeners.delete(fn); };
+const notifyLive = () => liveListeners.forEach(fn => fn());
+
+let liveCh = null, liveSent = '', liveJoined = false, pruneTimer = 0;
+const hidingWorkouts = () => getState().settings.shareWorkouts === 'private';
+
+function startPresence() {
+  if (liveCh || !sb || social.status !== 'in') return;
+  const me = uid();
+  liveCh = sb.channel('gym-live', { config: { presence: { key: me } } });
+  liveCh.on('presence', { event: 'sync' }, () => refreshLive())
+    .subscribe(status => {
+      liveJoined = status === 'SUBSCRIBED';
+      if (liveJoined) { liveSent = ''; trackLive(); }
+    });
+}
+function stopPresence() {
+  const ch = liveCh;
+  liveCh = null; liveJoined = false; liveSent = '';
+  clearTimeout(pruneTimer);
+  if (ch) sb?.removeChannel(ch).catch(() => {});
+  live.members = new Map();
+  notifyLive();
+}
+
+/** 내 상태를 채널에 알린다. 「숨김」이면 채널에서 빠진다 (바뀐 게 있을 때만 보냄) */
+function trackLive() {
+  if (!liveCh || !liveJoined) return;
+  const hide = hidingWorkouts();
+  const l = liveFromActive(getState().active, hide);
+  const key = hide ? 'hide' : JSON.stringify(l);
+  if (key === liveSent) return;
+  liveSent = key;
+  (hide ? liveCh.untrack() : liveCh.track({ live: l })).catch(() => { liveSent = ''; });
+}
+
+function refreshLive() {
+  if (!liveCh) return;
+  live.members = mergeLive(live.members, liveCh.presenceState());
+  clearTimeout(pruneTimer);
+  // 연결이 끊긴 사람은 유예 시간이 지나면 목록에서 뺀다
+  const offs = [...live.members.values()].filter(v => !v.online).map(v => v.at + LIVE_GRACE_MS - Date.now());
+  if (offs.length) pruneTimer = setTimeout(refreshLive, Math.max(1000, Math.min(...offs) + 500));
+  const missing = [...live.members.keys()].filter(id => !live.profiles.has(id));
+  if (missing.length) loadLiveProfiles(missing);
+  notifyLive();
+}
+async function loadLiveProfiles(ids) {
+  try {
+    const rows = must(await sb.from('profiles').select(PROFILE_SEL).in('id', ids));
+    rows.forEach(p => live.profiles.set(p.id, p));
+    notifyLive();
+  } catch (e) { console.warn('[social] live', e); }
+}
+
+/** 화면용: 지금 운동 중인 회원 (서버에서 「숨김」인 사람 제외, 오래 운동한 순) */
+export function liveList() {
+  return [...live.members].map(([id, v]) => ({ id, ...v, profile: live.profiles.get(id) }))
+    .filter(x => x.profile && (x.profile.share_workouts !== 'private' || x.id === uid()))
+    .sort((a, b) => (b.online - a.online) || a.since - b.since);
+}
+export const liveOf = id => { const v = live.members.get(id); return v && live.profiles.get(id)?.share_workouts !== 'private' ? v : null; };
