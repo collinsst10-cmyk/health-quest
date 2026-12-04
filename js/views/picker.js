@@ -140,7 +140,7 @@ function subChips(bp, whole) {
   if (subs.length < 2) return '';
   return `<div class="wp-subs" role="group" aria-label="${esc(bp.ko)} 세부 부위">
     <button type="button" class="wp-sub ${ui.sub === 'all' ? 'on' : ''}" data-action="wp-sub" data-v="all" aria-pressed="${ui.sub === 'all'}"><span class="wp-sub-ico all" aria-hidden="true">${esc(bp.ko)}</span><b>전체</b><small>${whole.length}</small></button>
-    ${subs.map(({ sp, n }) => `<button type="button" class="wp-sub ${ui.sub === sp.id ? 'on' : ''}" data-action="wp-sub" data-v="${sp.id}" aria-pressed="${ui.sub === sp.id}">${subIcon(sp.crop)}<b>${esc(sp.ko)}</b><small>${n}</small></button>`).join('')}
+    ${subs.map(({ sp, n }) => `<button type="button" class="wp-sub ${ui.sub === sp.id ? 'on' : ''}" data-action="wp-sub" data-v="${sp.id}" aria-pressed="${ui.sub === sp.id}">${sp.img ? `<img class="wp-sub-ico" src="./assets/workout/sub/${sp.img}.webp" alt="" width="46" height="46" loading="lazy" decoding="async">` : subIcon(sp.crop)}<b>${esc(sp.ko)}</b><small>${n}</small></button>`).join('')}
   </div>`;
 }
 

@@ -393,6 +393,14 @@ if (navigator.serviceWorker) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`./gym-worker.js?v=${APP_VERSION}`).catch(() => {}));
 }
 initSocial();
+// 앱을 열 때 화면 아래에 지금 버전을 잠깐 보여 준다(어느 버전으로 접속했는지 확인용)
+if (!inPreview) {
+  const ver = document.createElement('div');
+  ver.className = 'launch-ver'; ver.setAttribute('aria-hidden', 'true'); ver.textContent = `YONGWON GYM v${APP_VERSION}`;
+  document.body.append(ver);
+  setTimeout(() => ver.classList.add('out'), 2600);
+  setTimeout(() => ver.remove(), 3200);
+}
 // 관리자 세션이 저장돼 있으면 복원해 상단에 ADMIN MODE 버튼을 보인다 (관리자 화면에서는 화면이 직접 복원)
 try { if (localStorage.getItem('yongwon-gym-admin-auth')) initAdmin(); } catch { /* storage can be disabled */ }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); void syncWakeLock(); });

@@ -1,14 +1,15 @@
 // 부위 안의 세부 부위 — 운동 목록 맨 위 칩(전체 · 전면 · 측면 · 후면 …).
 // 운동마다 따로 적어 두지 않고 주동근(primary) 이름으로 판단한다. 직접 추가한 운동도 주동근만 적으면 자동으로 들어간다.
+// img: 그 부위만 빨갛게 칠한 전용 그림(assets/workout/sub/*.webp) — 있으면 crop 대신 씀
 // crop: 해부도(assets/game/anatomy-front|back.webp)에서 칩 아이콘으로 확대해 보여 줄 위치(%)
 const prim = ex => (ex.primary || []).join(' ');
 const has = re => ex => re.test(prim(ex));
 
 export const SUB_PARTS = {
   chest: [
-    { id: 'upper', ko: '상부', test: has(/상부/), crop: { side: 'front', x: 44.5, y: 19.5 } },
-    { id: 'mid', ko: '중부', test: ex => /대흉근/.test(prim(ex)) && !/상부|하부/.test(prim(ex)), crop: { side: 'front', x: 44.7, y: 22.4 } },
-    { id: 'lower', ko: '하부', test: has(/대흉근 하부/), crop: { side: 'front', x: 44.7, y: 25.5 } },
+    { id: 'upper', ko: '상부', img: 'chest-upper', test: has(/상부/), crop: { side: 'front', x: 44.5, y: 19.5 } },
+    { id: 'mid', ko: '중부', img: 'chest-mid', test: ex => /대흉근/.test(prim(ex)) && !/상부|하부/.test(prim(ex)), crop: { side: 'front', x: 44.7, y: 22.4 } },
+    { id: 'lower', ko: '하부', img: 'chest-lower', test: has(/대흉근 하부/), crop: { side: 'front', x: 44.7, y: 25.5 } },
   ],
   back: [
     { id: 'lats', ko: '광배', test: has(/광배/), crop: { side: 'back', x: 47.4, y: 32.5 } },
@@ -16,9 +17,9 @@ export const SUB_PARTS = {
     { id: 'lower', ko: '기립근', test: has(/기립/), crop: { side: 'back', x: 43, y: 40.2 } },
   ],
   shoulders: [
-    { id: 'front', ko: '전면', test: has(/전면/), crop: { side: 'front', x: 65.6, y: 17.9 } },
-    { id: 'side', ko: '측면', test: has(/측면/), crop: { side: 'front', x: 69, y: 21.7 } },
-    { id: 'rear', ko: '후면', test: has(/후면/), crop: { side: 'back', x: 57.8, y: 20.6 } },
+    { id: 'front', ko: '전면', img: 'shoulder-front', test: has(/전면/), crop: { side: 'front', x: 65.6, y: 17.9 } },
+    { id: 'side', ko: '측면', img: 'shoulder-side', test: has(/측면/), crop: { side: 'front', x: 69, y: 21.7 } },
+    { id: 'rear', ko: '후면', img: 'shoulder-rear', test: has(/후면/), crop: { side: 'back', x: 57.8, y: 20.6 } },
   ],
   legs: [
     { id: 'quads', ko: '대퇴사두', test: has(/대퇴사두/), crop: { side: 'front', x: 40.1, y: 59.5 } },

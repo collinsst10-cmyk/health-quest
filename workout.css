@@ -678,6 +678,7 @@ dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
 .wp-sub b { font-size: .8rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 .wp-sub small { margin-top: -3px; color: #8b9199; font: 700 .66rem/1 var(--num); }
 .wp-sub-ico { display: block; width: 46px; height: 46px; border-radius: 12px; background-color: #f2f1ee; background-repeat: no-repeat; }
+img.wp-sub-ico { object-fit: cover; }
 .wp-sub-ico.all { display: grid; place-items: center; background: var(--wp-gray); color: var(--wp-ink); font-size: .82rem; font-weight: 900; }
 .wp-sub.on { border-color: var(--wp-red); box-shadow: 0 0 0 1px var(--wp-red), 0 6px 14px -8px rgba(229, 30, 42, .6); }
 .wp-sub.on .wp-sub-ico.all { background: var(--wp-red); color: #fff; }

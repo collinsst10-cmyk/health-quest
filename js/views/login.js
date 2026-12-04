@@ -9,6 +9,9 @@ import { social, configured, errText, notify } from '../social/social.js';
 import { boundUid } from '../sync/sync.js';
 import { getState } from '../workout/state.js';
 import { doneSessions } from '../workout/calc.js';
+import { APP_VERSION } from '../version.js';
+
+const VER = `<p class="lg-ver">v${APP_VERSION}</p>`;
 
 let ui = { step: 'email', email: '', busy: '', err: '', msg: '' };
 
@@ -44,7 +47,7 @@ function emailBlock() {
 export function render(root, mode = 'login') {
   const brand = '<div class="lg-brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">YONGWON <span>GYM</span></span></div>';
   if (mode === 'loading') {
-    root.innerHTML = `<div class="login-gate lg-wait">${brand}<p class="muted">불러오는 중…</p></div>`;
+    root.innerHTML = `<div class="login-gate lg-wait">${brand}<p class="muted">불러오는 중…</p>${VER}</div>`;
     return;
   }
   if (mode === 'error') {
@@ -52,6 +55,7 @@ export function render(root, mode = 'login') {
       <h1 class="lg-title">서버에 연결할 수 없습니다</h1>
       <p class="muted">${esc(social.error || '네트워크를 확인한 뒤 다시 시도하세요.')}</p>
       <button type="button" class="btn primary big" data-action="reload">다시 시도</button>
+      ${VER}
     </div>`;
     return;
   }
@@ -72,6 +76,7 @@ export function render(root, mode = 'login') {
     ${ui.err ? `<p class="danger-text sm lg-msg" role="alert">${esc(ui.err)}</p>` : ''}
     ${ui.msg ? `<p class="ok-text sm lg-msg" role="status">${esc(ui.msg)}</p>` : ''}
     <p class="lg-foot">운동 기록은 내 계정에만 보관되며 다른 사람은 볼 수 없습니다. 친구에게 보이는 것은 직접 공유한 운동뿐입니다.</p>
+    ${VER}
   </div>`;
 }
 

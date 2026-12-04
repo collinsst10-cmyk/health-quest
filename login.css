@@ -41,4 +41,10 @@ body.gated .view { margin: 0 auto !important; max-width: none !important; paddin
 .lg-links { display: flex; justify-content: space-between; }
 .lg-link { background: none; border: 0; padding: 6px 2px; color: var(--muted); font-size: .85rem; text-decoration: underline; cursor: pointer; }
 .lg-msg { margin: 0; }
+.lg-ver { margin: 14px 0 0; color: var(--dim); font: 700 .72rem/1 var(--num, inherit); letter-spacing: .04em; text-align: center; opacity: .8; }
 .lg-foot { margin: 8px 0 0; color: var(--dim); font-size: .76rem; line-height: 1.5; text-align: center; }
+
+/* 앱을 열 때 아래쪽에 잠깐 뜨는 버전 */
+.launch-ver { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); z-index: 90; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(20, 20, 22, .82); color: #fff; font: 700 .72rem/1 var(--num, system-ui); letter-spacing: .05em; pointer-events: none; transition: opacity .5s; white-space: nowrap; }
+.launch-ver.out { opacity: 0; }
+.login-gate ~ .launch-ver, body:has(.login-gate) .launch-ver { display: none; }
