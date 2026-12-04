@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initState, getState, workout, sessionActions as A, updateSettings, restTiming, allExercises } from '../js/workout/state.js';
 import { sessionSummary, isFilled } from '../js/workout/calc.js';
-import { BODY_PARTS, inBodyPart, equipKind, cardioFields, exerciseImage } from '../js/data/bodyParts.js';
+import { BODY_PARTS, inBodyPart, equipKind, cardioFields } from '../js/data/bodyParts.js';
+import { exerciseImageSrc as exerciseImage } from '../js/ui/exerciseImage.js';
 import { pickExercise } from '../js/views/picker.js';
 import { ROUTES } from '../js/router.js';
 
@@ -29,7 +30,7 @@ test('부위 카드 8종: 모든 부위에 운동이 있고, 유산소 종목은
   assert.equal(equipKind({ equip: '바벨' }), 'free');
   assert.equal(equipKind({ equip: '케이블' }), 'machine');
   assert.equal(equipKind({ equip: '맨몸' }), 'body');
-  assert.match(exerciseImage('bench-press'), /assets\/workout\/exercises\/bench-press\.jpg$/);
+  assert.match(exerciseImage('bench-press'), /assets\/exercises\/chest\/bench-press\/v\d+\/original\.jpg$/);
   assert.equal(exerciseImage('cable-fly'), '', '이미지가 없는 종목은 공통 썸네일');
 });
 
