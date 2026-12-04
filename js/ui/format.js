@@ -5,7 +5,14 @@ import { esc } from '../utils/dom.js';
 const LB = 0.45359237;
 const MI = 1.609344;
 
-export const unit = () => getState().settings.unit;
+let forced = null;
+/** 기록 화면은 설정 단위(kg/lb), 크루·공유 화면은 서로 바로 비교하도록 항상 kg (2026-12-05 사용자 결정) */
+export const unit = () => forced || getState().settings.unit;
+/** fn 안에서는 설정과 상관없이 kg로 표시한다 */
+export function inKg(fn) {
+  const prev = forced; forced = 'kg';
+  try { return fn(); } finally { forced = prev; }
+}
 export const distUnit = () => getState().settings.distUnit;
 
 const round = (v, d = 1) => { const p = 10 ** d; return Math.round(v * p) / p; };

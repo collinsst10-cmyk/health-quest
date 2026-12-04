@@ -11,7 +11,11 @@ import { routines as R, getState, updateSettings } from '../workout/state.js';
 import { shareText } from '../ui/share.js';
 import { shareSummary } from './training.js';
 import { sessionRow, prLabel } from './shared.js';
-import { dur, vol, w, dist, secText, partTag } from '../ui/format.js';
+import { dur, vol as volU, w as wU, dist, secText, partTag, inKg } from '../ui/format.js';
+
+// 크루 화면의 무게는 기록 설정(kg/lb)과 상관없이 항상 kg — 멤버끼리 바로 비교되게
+const vol = kg => inKg(() => volU(kg));
+const w = kg => inKg(() => wU(kg));
 import { addDays, todayKey, parseKey, shortDate, DOW, last7 } from '../utils/date.js';
 import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';

@@ -7,7 +7,7 @@ import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js
 import { prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
 import { sessionSummary, estimateMinutes, isFilled, doneSessions } from '../workout/calc.js';
-import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol } from '../ui/format.js';
+import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
 
@@ -378,6 +378,10 @@ export function onAction(action, el, root, st) {
 }
 
 export function shareSummary(s) {
+  return inKg(() => shareLines(s)); // 공유 글은 항상 kg
+}
+
+function shareLines(s) {
   const sm = sessionSummary(s);
   const prs = records().events.filter(e => e.sessionId === s.id);
   return [
