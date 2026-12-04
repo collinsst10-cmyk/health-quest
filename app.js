@@ -154,6 +154,29 @@ navEl.addEventListener('click', e => {
   window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 });
 
+// 하단 메뉴가 본문을 가리지 않게: 아래로 읽어 내려가면 숨기고, 위로 올리거나 맨 위·맨 아래에 닿으면 다시 보인다.
+// 홈·운동일지처럼 화면 안의 상자가 스크롤되는 경우도 함께 본다(capture).
+{
+  // 부드러운 스크롤은 한 번에 몇 px씩만 움직이므로, 같은 방향으로 움직인 거리를 모아서 판단한다
+  const track = new WeakMap();
+  const setHide = v => document.body.classList.toggle('nav-hide', v);
+  document.addEventListener('scroll', e => {
+    const el = e.target === document ? document.scrollingElement : e.target;
+    if (!el || !(el instanceof Element)) return;
+    const y = el.scrollTop;
+    const t = track.get(el) || { y, from: y, dir: 0 };
+    const dir = Math.sign(y - t.y);
+    if (dir && dir !== t.dir) { t.from = t.y; t.dir = dir; }
+    t.y = y;
+    track.set(el, t);
+    const atEnd = y + el.clientHeight >= el.scrollHeight - 4;
+    if (y < 40 || atEnd) setHide(false);
+    else if (t.dir > 0 && y - t.from > 30) setHide(true);
+    else if (t.dir < 0 && t.from - y > 30) setHide(false);
+  }, { capture: true, passive: true });
+  window.addEventListener('hashchange', () => setHide(false));
+}
+
 // ---------- 전역 이벤트 위임 ----------
 document.addEventListener('keydown', activateMuscleKey);
 document.addEventListener('error', event => {
