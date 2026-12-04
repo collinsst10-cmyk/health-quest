@@ -1,6 +1,7 @@
 // COMMUNITY — 친구, 운동 공유 피드, 공동 목표 (Supabase).
 // 서버가 설정되지 않았거나 로그아웃 상태여도 이 기기에서 동작하는 기능(텍스트 공유·루틴 코드)은 그대로 쓸 수 있다.
 // 화면의 버튼 표시는 편의일 뿐이고, 누가 무엇을 보고 쓸 수 있는지는 서버 RLS 정책이 결정한다.
+import { confirmLogout } from './login.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { openSheet, promptSheet, confirmSheet, choose, closeSheet } from '../ui/sheet.js';
@@ -139,22 +140,10 @@ function offView(st) {
 }
 
 function authView(st) {
-  const a = ui.auth;
-  const invite = S.pendingInvite();
-  return `${invite ? `<div class="notice">${icon('userplus')} 친구 초대 링크로 들어왔습니다. 로그인하거나 가입하면 바로 친구가 됩니다.</div>` : ''}
-    <section class="panel auth-panel">
-      <h2 class="block-title">커뮤니티 계정</h2>
-      <p class="muted sm">친구와 운동을 공유하려면 로그인하세요. 운동 기록 원본은 계속 이 기기에 저장되고, 직접 공유한 요약과 운동한 날짜만 서버에 올라갑니다.</p>
-      <div class="seg">${[['in', '로그인'], ['up', '회원가입'], ['reset', '비밀번호 찾기']].map(([v, l]) => `<button type="button" class="${a.mode === v ? 'active' : ''}" data-action="auth-mode" data-v="${v}">${l}</button>`).join('')}</div>
-      <form class="auth-form" data-form="auth">
-        ${a.mode === 'up' ? `<label class="field">닉네임<input id="au-nick" name="nickname" class="input" maxlength="20" required placeholder="친구에게 보일 이름" value="${esc(st.profile.nickname === '나' ? '' : st.profile.nickname)}"></label>` : ''}
-        <label class="field">이메일<input id="au-email" name="email" type="email" class="input" autocomplete="email" required></label>
-        ${a.mode !== 'reset' ? `<label class="field">비밀번호<input id="au-pw" name="password" type="password" class="input" minlength="6" required autocomplete="${a.mode === 'up' ? 'new-password' : 'current-password'}" placeholder="6자 이상"></label>` : ''}
-        ${a.err ? `<p class="danger-text sm" role="alert">${esc(a.err)}</p>` : ''}
-        ${a.msg ? `<p class="ok-text sm" role="status">${esc(a.msg)}</p>` : ''}
-        <button class="btn primary wide" ${a.busy ? 'disabled' : ''}>${a.busy ? '처리 중…' : a.mode === 'up' ? '가입하기' : a.mode === 'reset' ? '재설정 메일 보내기' : '로그인'}</button>
-      </form>
-      ${a.mode === 'up' ? '<p class="muted sm">가입하면 입력한 이메일로 인증 메일이 발송됩니다. 메일의 링크를 누른 뒤 로그인하세요.</p>' : ''}
+  return `<section class="panel auth-panel">
+      <h2 class="block-title">로그인이 필요합니다</h2>
+      <p class="muted sm">친구·피드·공동 목표는 로그인한 뒤 쓸 수 있습니다.</p>
+      <button type="button" class="btn primary wide" data-action="reload">로그인 화면으로</button>
     </section>
     ${localTools(st)}`;
 }
@@ -419,7 +408,6 @@ export function onAction(action, el, root, st) {
       });
       return false;
     case 'reload': location.reload(); return false;
-    case 'auth-mode': ui.auth = { mode: el.dataset.v, busy: false, err: '', msg: '' }; return true;
     case 'tab': ui.tab = el.dataset.v; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'scope': ui.scope = el.dataset.v; ui.feed.items = null; loadFeed(); return true;
     case 'more': loadFeed(false); return true;
@@ -432,9 +420,9 @@ export function onAction(action, el, root, st) {
         { label: '서버에 올린 내 공유 데이터 삭제', icon: 'trash', value: 'wipe', danger: true },
       ]).then(async v => {
         if (v === 'profile') location.hash = '#/mypage';
-        if (v === 'logout') S.signOut().catch(fail);
-        if (v === 'wipe' && await confirmSheet('공유 데이터 삭제', '서버에 올린 내 게시물·댓글·좋아요·운동한 날짜를 모두 지우고 로그아웃합니다. 이 기기의 운동 기록은 그대로 남습니다. 서버에서 지운 내용은 되돌릴 수 없습니다.', { ok: '삭제하고 로그아웃', danger: true })) {
-          try { await S.wipeMyServerData(); await S.signOut(); toast('서버의 공유 데이터를 삭제했습니다'); } catch (e) { fail(e); }
+        if (v === 'logout') confirmLogout().catch(fail);
+        if (v === 'wipe' && await confirmSheet('공유 데이터 삭제', '피드에 올린 내 게시물·댓글·좋아요와 친구에게 보이는 운동한 날짜를 모두 지웁니다. 내 운동 기록 자체는 계정에 그대로 남습니다. 지운 내용은 되돌릴 수 없습니다.', { ok: '공유 데이터 삭제', danger: true })) {
+          try { await S.wipeMyServerData(); toast('공유 데이터를 삭제했습니다'); } catch (e) { fail(e); }
         }
       });
       return false;
@@ -582,19 +570,6 @@ function openGoalSheet() {
 export function onSubmit(form, root, st) {
   const kind = form.dataset.form;
   const val = n => form.elements[n]?.value?.trim() || '';
-  if (kind === 'auth') {
-    const a = ui.auth;
-    if (a.busy) return false;
-    a.busy = true; a.err = ''; a.msg = '';
-    const email = val('email'), pw = form.elements.password?.value || '';
-    const job = a.mode === 'up' ? S.signUp(email, pw, val('nickname') || st.profile.nickname).then(r => {
-      a.msg = r.needsConfirm ? `${email} 로 인증 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.` : '가입했습니다';
-      if (r.needsConfirm) a.mode = 'in';
-    }) : a.mode === 'reset' ? S.resetPassword(email).then(() => { a.msg = '비밀번호 재설정 메일을 보냈습니다. 메일의 링크로 들어오면 새 비밀번호를 설정할 수 있습니다.'; })
-      : S.signIn(email, pw);
-    job.catch(e => { a.err = errText(e); }).finally(() => { a.busy = false; notify(); });
-    return true;
-  }
   if (kind === 'newpw') {
     S.updatePassword(form.elements.password.value).then(() => toast('비밀번호를 변경했습니다')).catch(fail);
     return false;

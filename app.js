@@ -15,6 +15,8 @@ import { checkLevelUp } from './js/views/game.js';
 import { initInstall, refresh as refreshInstall, installEnv } from './js/ui/install.js';
 import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersist } from './js/workout/backup.js';
 import { KEYS } from './js/workout/store.js';
+import * as loginView from './js/views/login.js';
+import { initAccountSync, onAccount } from './js/sync/sync.js';
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
@@ -25,6 +27,9 @@ const topBack = document.getElementById('top-back');
 topBack.addEventListener('click', () => { if (history.length > 1) history.back(); else location.hash = `#/${route.id}`; });
 let route = null;
 let params = new URLSearchParams();
+// 로그인 전이면 어느 메뉴로 들어와도 로그인 화면을 보여 주고, 화면 이벤트도 로그인 화면이 받는다
+let gate = null;
+const view = () => (gate ? loginView : route.view);
 // 관리자모드의 모바일 미리보기(iframe) 안에서는 회원 화면만 보여준다
 const inPreview = window.self !== window.top;
 
@@ -64,6 +69,16 @@ function renderActiveBar() {
 
 function renderView({ animate = false } = {}) {
   const state = getState();
+  gate = loginView.gateMode(inPreview || route.id === 'admin');
+  document.body.classList.toggle('gated', !!gate);
+  if (gate) {
+    loginView.render(viewEl, gate);
+    document.body.dataset.mode = 'gym';
+    document.body.classList.remove('is-training', 'has-active');
+    activeBar.innerHTML = '';
+    refreshInstall(true);
+    return;
+  }
   // 다시 그려도 입력 중인 칸의 포커스와 커서를 유지
   const a = document.activeElement;
   const keep = a && viewEl.contains(a) && a.id ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
@@ -139,23 +154,23 @@ document.addEventListener('error', event => {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-action]');
   if (!el || !viewEl.contains(el)) return;
-  if (route.view.onAction?.(el.dataset.action, el, viewEl, getState(), params)) renderView();
+  if (view().onAction?.(el.dataset.action, el, viewEl, getState(), params)) renderView();
 });
 document.addEventListener('input', e => {
   if (!viewEl.contains(e.target)) return;
-  route.view.onInput?.(e.target, viewEl, getState());
+  view().onInput?.(e.target, viewEl, getState());
 });
 document.addEventListener('change', async e => {
   const el = e.target.closest('[data-change]');
   if (!el || !viewEl.contains(el)) return;
-  if (await route.view.onChange?.(el.dataset.change, el, viewEl, getState())) renderView();
+  if (await view().onChange?.(el.dataset.change, el, viewEl, getState())) renderView();
 });
 document.addEventListener('submit', e => {
   if (!viewEl.contains(e.target)) return;
   e.preventDefault();
-  if (route.view.onSubmit?.(e.target, viewEl, getState())) renderView();
+  if (view().onSubmit?.(e.target, viewEl, getState())) renderView();
 });
-viewEl.addEventListener('sorted', e => { if (route.view.onSort?.(e.detail.name, e.detail.from, e.detail.to, getState())) renderView(); });
+viewEl.addEventListener('sorted', e => { if (view().onSort?.(e.detail.name, e.detail.from, e.detail.to, getState())) renderView(); });
 // 숫자 입력칸은 탭하면 전체 선택 (한 손으로 바로 덮어쓰기)
 let justFocused = null;
 document.addEventListener('focusin', e => {
@@ -259,6 +274,7 @@ function tick() {
 onSaveError(() => toast('저장 공간이 부족해 저장하지 못했습니다. 데이터를 내보내 백업하세요', 'warn'));
 restoreCatalog();
 initState(globalThis.localStorage, mirror);
+initAccountSync();
 // 기록 보호: localStorage가 비워졌으면 IndexedDB 사본으로 되살리고, 아니면 사본을 최신으로 맞춘다
 (async () => {
   const keys = Object.values(KEYS).filter(k => k !== KEYS.legacy);
@@ -310,10 +326,11 @@ subscribe(ev => {
   if (ev.external && !sheetOpen()) toast('다른 창에서 바뀐 기록을 반영했습니다');
   renderView();
   // 운동을 마치거나 기록을 추가해 레벨이 오르면 연출 (계산은 기록이 바뀔 때만 다시 함, 미리보기 창에서는 생략)
-  if (!inPreview) checkLevelUp(getState());
+  if (!inPreview && !gate) checkLevelUp(getState(), !!ev.remote);
 });
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
 onSocial(() => { if (route) renderView(); });
+onAccount(() => { if (route?.id === 'mypage' && !gate) renderView(); });
 window.addEventListener('hashchange', navigate);
 if (isAdminReturn()) { history.replaceState(null, '', `${location.pathname}${location.search}#/admin`); initAdmin(); }
 else if (!location.hash) history.replaceState(null, '', '#/home');

@@ -41,13 +41,14 @@ const SEEN_KEY = 'yg.game.seen.v1';
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || null; } catch { return null; } };
 const writeSeen = v => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } };
 
-export function checkLevelUp(st) {
+/** silent: 다른 기기에서 받아 온 기록처럼 지금 막 이룬 게 아니면 연출 없이 기준만 맞춘다 */
+export function checkLevelUp(st, silent = false) {
   const g = growthOf(st);
   const now = { lv: g.player.lv, muscles: Object.fromEntries(Object.entries(g.muscles).map(([k, v]) => [k, v.lv])) };
   const seen = readSeen();
   if (JSON.stringify(seen) === JSON.stringify(now)) return;
   writeSeen(now);
-  if (!seen) return; // 처음 열었을 때는 지금 레벨을 기준으로 삼는다
+  if (!seen || silent) return; // 처음 열었을 때는 지금 레벨을 기준으로 삼는다
   const upMuscles = Object.entries(now.muscles).filter(([k, lv]) => lv > (seen.muscles?.[k] || 1)).map(([k, lv]) => `${MUSCLE_BY_ID[k].ko} Lv.${lv}`);
   if (now.lv > seen.lv) {
     const from = stageFor(seen.lv), to = stageFor(now.lv);

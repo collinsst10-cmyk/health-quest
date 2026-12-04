@@ -8,6 +8,23 @@ import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
 import { todayKey } from '../utils/date.js';
 import { social } from '../social/social.js';
+import { account, syncNow } from '../sync/sync.js';
+import { confirmLogout } from './login.js';
+
+const PROVIDERS = { google: 'Google', kakao: '카카오', email: '이메일' };
+function accountRows() {
+  if (social.status !== 'in') return social.status === 'off' ? row('계정', '<em class="muted sm">서버 미연결</em>') : row('계정', '<em class="muted sm">오프라인 · 이 기기에 저장 중</em>');
+  const u = social.user;
+  const via = PROVIDERS[u.app_metadata?.provider] || u.app_metadata?.provider || '';
+  const sync = account.state === 'syncing' ? '맞추는 중…'
+    : account.state === 'offline' ? `오프라인${account.pending ? ` · 대기 ${account.pending}건` : ''}`
+    : account.state === 'error' ? '동기화 오류 · 눌러서 다시 시도'
+    : account.pending ? `올릴 변경 ${account.pending}건` : '모든 기록 저장됨';
+  return `${row('로그인 계정', `<em>${esc(u.email || social.me?.nickname || '')}</em>`, via ? `${via} 로그인` : '')}
+      ${linkRow('기록 동기화', 'sync', sync, account.state === 'error' ? 'refresh' : 'check')}
+      ${linkRow('커뮤니티 프로필', 'community', esc(social.me?.nickname || ''))}
+      ${linkRow('로그아웃', 'logout', '', 'logout')}`;
+}
 
 const CAREERS = ['', '6개월 미만', '6개월~1년', '1~3년', '3년 이상'];
 const PREFS = ['웨이트', '맨몸', '유산소', '스트레칭'];
@@ -75,7 +92,7 @@ export function render(root, st) {
 
     <h2 class="set-title">계정 · 개인정보</h2>
     <div class="set-list">
-      ${social.status === 'in' ? linkRow('커뮤니티 계정', 'community', esc(social.me?.nickname || '로그인됨')) : social.status === 'off' ? row('커뮤니티 계정', '<em class="muted sm">서버 미연결</em>') : linkRow('커뮤니티 로그인', 'community')}
+      ${accountRows()}
       ${row('<label for="share-w">운동 기록 공개</label>', `<select id="share-w" class="input sm" data-change="setting" data-k="shareWorkouts">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareWorkouts === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
       ${row('<label for="share-b">신체 정보 공개</label>', `<select id="share-b" class="input sm" data-change="setting" data-k="shareBody">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareBody === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`, '서버로 전송하지 않음')}
     </div>
@@ -87,7 +104,7 @@ export function render(root, st) {
       <label class="set-row link-row file"><span class="sr-label">백업 복구</span><span class="sr-ctl">${icon('upload')}</span><input type="file" accept="application/json,.json" data-change="restore" hidden></label>
       ${linkRow('운동 데이터 전체 삭제', 'reset', '', 'trash', 'danger-row')}
     </div>
-    <p class="my-foot">운동 기록은 이 기기에 저장됩니다.${st.meta.migratedSessions ? ` 이전 버전 기록 ${st.meta.migratedSessions}일치를 옮겼습니다.` : ''}</p>
+    <p class="my-foot">${social.status === 'in' ? '운동 기록은 이 기기에 먼저 저장되고 내 계정에 자동으로 보관됩니다.' : '운동 기록은 이 기기에 저장됩니다.'}${st.meta.migratedSessions ? ` 이전 버전 기록 ${st.meta.migratedSessions}일치를 옮겼습니다.` : ''}</p>
   </div>`;
 }
 
@@ -175,12 +192,14 @@ export function onAction(action, el, root, st) {
     case 'more-settings': openMoreSettings(); return false;
     case 'install': openInstallGuide(); return false;
     case 'community': location.hash = '#/community'; return false;
+    case 'sync': syncNow().then(() => toast(account.state === 'ok' ? '기록을 계정과 맞췄습니다' : '지금은 동기화할 수 없습니다. 연결을 확인하세요', account.state === 'ok' ? '' : 'warn')); return false;
+    case 'logout': confirmLogout().catch(() => toast('로그아웃하지 못했습니다', 'warn')); return false;
     case 'goal': updateSettings({ weeklyGoal: Math.min(7, Math.max(1, s.weeklyGoal + +el.dataset.v)) }); return false;
     case 'set': updateSettings({ [el.dataset.k]: el.dataset.v }); return false;
     case 'csv': download(`yongwon-gym-${todayKey()}.csv`, exportCsv(), 'text/csv'); return false;
     case 'backup': download(`yongwon-gym-backup-${todayKey()}.json`, exportAll(), 'application/json'); return false;
     case 'reset':
-      confirmSheet('운동 데이터 전체 삭제', '운동 기록, 루틴, 신체 기록, 설정이 모두 삭제됩니다. 되돌릴 수 없으니 먼저 백업하세요.', { ok: '전체 삭제', danger: true }).then(ok => {
+      confirmSheet('운동 데이터 전체 삭제', `운동 기록, 루틴, 신체 기록, 설정이 모두 삭제됩니다.${social.status === 'in' ? ' 내 계정과 다른 기기에서도 함께 지워집니다.' : ''} 되돌릴 수 없으니 먼저 백업하세요.`, { ok: '전체 삭제', danger: true }).then(ok => {
         if (ok) { resetAll(); toast('운동 데이터를 삭제했습니다'); }
       });
       return false;

@@ -1,0 +1,43 @@
+/* 첫 화면 로그인 — 상단바·메뉴를 숨기고 가운데에 로그인 카드만 보인다 */
+body.gated .topbar, body.gated .nav, body.gated #active-bar { display: none !important; }
+body.gated .view { margin: 0 auto !important; max-width: none !important; padding: 0 !important; }
+
+.login-gate {
+  max-width: 400px; margin: 0 auto; min-height: 100dvh; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 32px) 22px calc(env(safe-area-inset-bottom) + 28px);
+}
+.login-gate.lg-wait { align-items: center; text-align: center; }
+.lg-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.lg-brand .brand-mark { width: 40px; height: 40px; border-radius: 12px; }
+.lg-brand .brand-text { font-size: 1.25rem; }
+.lg-title { margin: 0; font-size: 1.75rem; line-height: 1.3; font-weight: 800; letter-spacing: -.01em; }
+.lg-sub { margin: 0 0 6px; color: var(--muted); line-height: 1.55; font-size: .95rem; }
+.lg-note { font-size: .84rem; }
+
+.lg-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.lg-oauth {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 54px; padding: 0 52px; border-radius: 14px; border: 1px solid transparent;
+  font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform .1s, filter .2s;
+  -webkit-user-select: none; user-select: none;
+}
+.lg-oauth svg { position: absolute; left: 18px; width: 22px; height: 22px; }
+.lg-oauth:active:not(:disabled) { transform: scale(.98); }
+.lg-oauth:hover:not(:disabled) { filter: brightness(.96); }
+.lg-oauth:disabled { opacity: .55; cursor: progress; }
+.lg-oauth.google { background: #fff; color: #1f1f1f; border-color: #dadce0; }
+/* 카카오 로그인 버튼 가이드: 노랑 배경 #FEE500, 85% 검정 글자 */
+.lg-oauth.kakao { background: #FEE500; color: rgba(0, 0, 0, .85); }
+
+.lg-or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: .8rem; margin: 6px 0 -2px; }
+.lg-or::before, .lg-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.lg-email { display: flex; flex-direction: column; gap: 10px; }
+.lg-email .field { margin-top: 0; }
+.lg-code { font-family: var(--num); font-size: 1.3rem; letter-spacing: .3em; text-align: center; }
+.lg-sent { margin: 0; font-size: .88rem; color: var(--muted); line-height: 1.5; }
+.lg-sent b { color: var(--text); }
+.lg-links { display: flex; justify-content: space-between; }
+.lg-link { background: none; border: 0; padding: 6px 2px; color: var(--muted); font-size: .85rem; text-decoration: underline; cursor: pointer; }
+.lg-msg { margin: 0; }
+.lg-foot { margin: 8px 0 0; color: var(--dim); font-size: .76rem; line-height: 1.5; text-align: center; }
