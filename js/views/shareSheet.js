@@ -6,7 +6,7 @@ import { shareText } from '../ui/share.js';
 import { getState } from '../workout/state.js';
 import { social, configured, sharePost, routineCodeFor, errText } from '../social/social.js';
 
-export const SCOPES = [['friends', '친구 공개'], ['public', '전체 공개'], ['private', '나만 보기']];
+export const SCOPES = [['friends', '친구 공개'], ['public', '전체 공개'], ['private', '숨김 (나만 보기)']];
 
 /** 사진을 640px JPEG data URL로 줄인다 (서버 한도 200,000자) */
 export function shrinkPhoto(file, max = 640) {

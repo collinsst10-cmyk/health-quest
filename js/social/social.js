@@ -237,7 +237,7 @@ export async function syncAll() {
 
 // ---------- 피드 ----------
 const POST_SEL = 'id,user_id,session_id,title,workout_date,duration_sec,exercise_count,set_count,volume_kg,cardio_km,parts,exercises,prs,routine_code,note,photo,visibility,created_at,'
-  + 'author:profiles(id,nickname,avatar),post_likes(user_id),post_comments(id,user_id,body,created_at,author:profiles(id,nickname,avatar))';
+  + 'author:profiles!workout_posts_user_id_fkey(id,nickname,avatar),post_likes(user_id),post_comments(id,user_id,body,created_at,author:profiles!post_comments_user_id_fkey(id,nickname,avatar))';
 export const PAGE = 15;
 
 /** scope: friends(친구+나) · public(전체 공개) · user(특정 사용자) */
@@ -263,6 +263,8 @@ export async function sharePost(session, opts) {
   notify();
   return data.id;
 }
+/** 내가 올린 게시물 전체의 공개 범위를 한 번에 바꾼다 (예: 모두 숨기기) */
+export async function setAllMyPostsVisibility(visibility) { must(await sb.from('workout_posts').update({ visibility }).eq('user_id', uid())); }
 export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }
 export async function deletePost(id, sessionId) {
   must(await sb.from('workout_posts').delete().eq('id', id).eq('user_id', uid()));
@@ -273,7 +275,7 @@ export async function setLike(postId, on) {
   else must(await sb.from('post_likes').delete().eq('post_id', postId).eq('user_id', uid()));
 }
 export async function addComment(postId, body) {
-  return must(await sb.from('post_comments').insert({ post_id: postId, user_id: uid(), body: body.trim().slice(0, 300) }).select('id,user_id,body,created_at,author:profiles(id,nickname,avatar)').single());
+  return must(await sb.from('post_comments').insert({ post_id: postId, user_id: uid(), body: body.trim().slice(0, 300) }).select('id,user_id,body,created_at,author:profiles!post_comments_user_id_fkey(id,nickname,avatar)').single());
 }
 export async function deleteComment(id) { must(await sb.from('post_comments').delete().eq('id', id)); }
 

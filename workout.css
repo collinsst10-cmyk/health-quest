@@ -683,3 +683,94 @@ dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
 .wp-sub.on .wp-sub-ico.all { background: var(--wp-red); color: #fff; }
 .wp-sub.on small { color: var(--wp-red); }
 .wp-sub:focus-visible { outline: 3px solid var(--wp-red); outline-offset: 2px; }
+
+/* ---------- 크루(커뮤니티) — 흰 바탕·빨강 (cm-) ---------- */
+.cm { max-width: 720px; gap: 12px; }
+.cm .panel, .cm .post, .cm .empty-card { border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); }
+.cm .panel .post { background: #fff; }
+.cm .block-title { font-size: 1.02rem; font-weight: 900; letter-spacing: -.03em; }
+.cm .btn.primary { background: var(--wp-red); color: #fff; box-shadow: none; }
+.cm .btn.ghost { background: var(--wp-gray); color: var(--wp-ink); }
+.cm .ava { background: #fdecee; color: var(--wp-red); }
+.cm .badge { background: var(--wp-red); }
+.cm-hero { padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #1b1d22, #0c0d10); color: #fff; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .55); }
+.cm-hero-top { display: flex; align-items: center; gap: 12px; }
+.cm-hero .ava { background: var(--wp-red); color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .15); }
+.cm-hero-name { display: grid; gap: 2px; margin-right: auto; min-width: 0; }
+.cm-hero-name small { color: #ff4a55; font: italic 900 .72rem/1 var(--num); letter-spacing: .04em; }
+.cm-hero-name b { font-size: 1.25rem; font-weight: 900; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-ibtn { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
+.cm-ibtn .ico { width: 19px; height: 19px; }
+.cm-hero-stats { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 18px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.cm-hero-stats > div:not(.cm-dots) { display: grid; gap: 3px; }
+.cm-hero-stats b { font: italic 800 1.4rem/1 var(--num); }
+.cm-hero-stats b i { margin-left: 2px; font: 700 .6em var(--font); font-style: normal; }
+.cm-hero-stats small { color: #aab0b8; font-size: .7rem; font-weight: 600; }
+.cm-sync { margin: 10px 0 0; color: #aab0b8; font-size: .76rem; }
+.cm-dots { display: flex; justify-content: flex-end; gap: 5px; }
+.cm-dots span { display: grid; justify-items: center; gap: 3px; }
+.cm-dots i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.cm-dots .on i { background: #ff3341; box-shadow: 0 0 8px rgba(255, 51, 65, .6); }
+.cm-dots .today i { outline: 2px solid #fff; outline-offset: 1px; }
+.cm-dots .future i { opacity: .4; }
+.cm-dots small { color: #8b9199; font-size: .58rem; font-weight: 700; }
+.cm .friend .cm-dots { justify-content: flex-start; gap: 3px; }
+.cm .friend .cm-dots i { width: 10px; height: 10px; background: #e6e8eb; box-shadow: none; }
+.cm .friend .cm-dots .on i { background: var(--wp-red); box-shadow: none; }
+.cm .friend .cm-dots .today i { outline: 1.5px solid var(--wp-ink); }
+.cm .friend .cm-dots small { display: none; }
+.cm .fr-stat { display: grid; justify-items: end; gap: 4px; }
+.cm .fr-stat small { color: #8b9199; font-size: .7rem; }
+.cm-tabs { grid-template-columns: repeat(3, 1fr); margin: 0; position: sticky; top: calc(var(--top-h) + 6px); z-index: 5; background: rgba(241, 242, 244, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.cm-tabs button.on { background: #fff; color: var(--wp-ink); box-shadow: 0 2px 8px -4px rgba(20, 24, 30, .3); }
+.cm-tabs .badge { vertical-align: 1px; }
+.cm-share { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1.5px var(--wp-red), var(--wp-shadow); }
+.cm-share.done, .cm-share.empty { box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); }
+.cm-share-txt { display: grid; gap: 3px; min-width: 0; margin-right: auto; }
+.cm-share-txt small { color: var(--wp-red); font-size: .72rem; font-weight: 800; }
+.cm-share.done .cm-share-txt small { color: #8b9199; }
+.cm-share-txt b { font-size: 1rem; font-weight: 900; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-share-txt span { color: #6b717a; font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-share.empty b { font-size: .88rem; font-weight: 700; color: #4b525a; }
+.cm-share-go { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--wp-red); color: #fff; font: 800 .9rem var(--font); text-decoration: none; cursor: pointer; }
+.cm-share-go .ico { width: 17px; height: 17px; }
+.cm-share-ok { flex: none; display: inline-flex; align-items: center; gap: 4px; color: #2a9d5c; font-size: .82rem; font-weight: 800; }
+.cm-share-ok .ico { width: 16px; height: 16px; }
+.cm-scope { display: flex; gap: 8px; }
+.cm .post { padding: 16px; }
+.cm .post-title { font-size: 1.08rem; font-weight: 900; letter-spacing: -.03em; }
+.cm .post-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.cm .post-stats span { gap: 3px; padding: 9px 10px; border-radius: 12px; background: var(--wp-gray); }
+.cm .post-stats b { font: italic 800 1rem/1.1 var(--num); }
+.cm .pr-badge { background: var(--wp-red); color: #fff; }
+.cm .post-ex-wrap { margin-top: 10px; }
+.cm .post-ex-wrap summary { cursor: pointer; color: #4b525a; font-size: .82rem; font-weight: 800; }
+.cm .post-ex { margin-top: 6px; }
+.cm .post-actions { border-top: 1px solid #eef0f2; padding-top: 8px; }
+.cm .pa.on { color: var(--wp-red); }
+.cm .pa.push { color: var(--wp-red); }
+.cm-invite { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 12px; border: 0; border-radius: 16px; background: var(--wp-red); color: #fff; font: 800 .98rem var(--font); cursor: pointer; box-shadow: 0 8px 18px -10px rgba(229, 30, 42, .8); }
+.cm-invite .ico { width: 19px; height: 19px; }
+.cm-invite:disabled { opacity: .6; }
+.cm > .cm-invite { margin-top: 0; }
+.cm-link-btn { display: block; margin: 10px auto 0; border: 0; background: none; color: #8b9199; font-size: .78rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.cm .search-box { background: var(--wp-gray); border: 0; }
+.cm .goal-rows .gr-bar i { background: var(--wp-red); }
+.cm .goal.achieved { box-shadow: 0 0 0 1.5px var(--wp-red), var(--wp-shadow); }
+.cm .goal-badge { background: var(--wp-red); color: #fff; }
+.cm .wk.on { background: var(--wp-red); }
+.cm .fold { background: transparent; box-shadow: none; padding: 6px 4px; }
+.cm-privacy { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .08); color: #fff; font: 600 .84rem var(--font); text-align: left; cursor: pointer; }
+.cm-privacy > .ico { width: 18px; height: 18px; color: #aab0b8; }
+.cm-privacy span { margin-right: auto; color: #cfd3d8; }
+.cm-privacy b { margin-left: 4px; color: #fff; font-weight: 800; }
+.cm-privacy em { display: inline-flex; align-items: center; gap: 2px; font-style: normal; color: #aab0b8; font-size: .76rem; }
+.cm-privacy em .ico { width: 14px; height: 14px; }
+.cm-privacy.v-private b { color: #ff4a55; }
+.cm-vis { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--wp-gray); color: #4b525a; font: 800 .72rem var(--font); cursor: pointer; white-space: nowrap; }
+.cm-vis .ico { width: 14px; height: 14px; }
+.cm-vis.v-private { background: var(--wp-ink); color: #fff; }
+.cm .post.is-hidden { background: #f7f8f9; }
+.cm .post.is-hidden .post-title, .cm .post.is-hidden .post-stats { opacity: .6; }
+.cm-hidden-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff; color: #6b717a; font-size: .76rem; font-weight: 600; box-shadow: 0 0 0 1px #e6e8eb; }
+@media (max-width: 959px) { :root body[data-route] .nav .nav-badge { position: absolute; top: -3px; right: -3px; left: auto; box-shadow: 0 0 0 2px #fff; } }
