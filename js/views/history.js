@@ -12,7 +12,10 @@ import { TYPE_COLORS, dur } from '../ui/format.js';
 import { PARTS, TYPES } from '../data/exerciseDb.js';
 import { openShare } from './shareSheet.js';
 
-const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '', part: '', routine: '' };
+const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '', part: '', routine: '', pick: null };
+
+/** 지금 일지 목록에 보이는 기록 (선택 모드의 「전체 선택」 대상) */
+let shownIds = [];
 
 const monthLabel = k => { const d = parseKey(k); return `${d.getFullYear()}년 ${d.getMonth() + 1}월`; };
 
@@ -54,9 +57,27 @@ function calendar(st, days) {
         </button>`;
       }).join('')}
     </div>
+    ${monthStats(st, days)}
     <div class="legend">${Object.entries(TYPES).filter(([k]) => k !== 'other').map(([k, t]) => `<span><i style="--c:${TYPE_COLORS[k]}"></i>${t.label}</span>`).join('')}<span><i class="rest-i"></i>휴식일</span></div>
   </section>`;
 }
+
+/** 달력 아래 한 줄: 이번 달(또는 이번 주) 운동한 날 수 · 횟수 · 시간 */
+function monthStats(st, days) {
+  const inRange = ui.mode === 'month'
+    ? [...days.entries()].filter(([d]) => d.slice(0, 7) === ui.cursor.slice(0, 7))
+    : [...days.entries()].filter(([d]) => d >= weekStart(ui.cursor) && d <= addDays(weekStart(ui.cursor), 6));
+  const count = inRange.reduce((n, [, v]) => n + v.sessions.length, 0);
+  const sec = inRange.reduce((n, [, v]) => n + (v.sec || 0), 0);
+  return `<div class="h-month">
+    <span><b>${inRange.length}</b><small>운동한 날</small></span>
+    <span><b>${count}</b><small>운동 횟수</small></span>
+    <span><b>${sec ? dur(sec) : '0분'}</b><small>운동 시간</small></span>
+  </div>`;
+}
+
+/** 휴대폰: 아래로 넘기면 다음 쪽 (달력 → 날짜별 기록 → 전체 일지) */
+const pageHint = (label, to) => `<button type="button" class="h-next" data-action="h-page" data-v="${to}">${label} ${icon('chevron')}</button>`;
 
 function dayPanel(st, days) {
   const d = ui.selected;
@@ -100,8 +121,15 @@ function journal(st) {
     if (q && ![s.name, s.note, ...s.exercises.map(we => `${we.name} ${exById(we.exId)?.en || ''} ${we.note}`)].some(t => String(t || '').toLowerCase().replace(/\s/g, '').includes(q))) return false;
     return true;
   });
-  return `<section class="panel journal">
-    <h2 class="block-title">운동 일지 <span class="muted sm">${filtering ? `검색 결과 ${list.length}건` : `${monthLabel(ui.cursor)} · ${list.length}건`}</span></h2>
+  shownIds = list.map(s => s.id);
+  const pick = ui.pick;
+  const row = s => (pick
+    ? `<div class="h-pick ${pick.has(s.id) ? 'on' : ''}"><span class="h-check" aria-hidden="true">${icon('check')}</span>${sessionRow(s, { action: 'pick-toggle' }).replace('class="srow-item"', `class="srow-item" aria-pressed="${pick.has(s.id)}"`)}</div>`
+    : sessionRow(s, { action: 'goto' }));
+  const allOn = list.length > 0 && list.every(s => pick?.has(s.id));
+  return `<section class="panel journal ${pick ? 'picking' : ''}">
+    <h2 class="block-title">운동 일지 <span class="muted sm">${filtering ? `검색 결과 ${list.length}건` : `${monthLabel(ui.cursor)} · ${list.length}건`}</span>
+      ${all.length ? `<button type="button" class="btn ghost sm h-pick-btn" data-action="${pick ? 'pick-end' : 'pick-start'}">${pick ? '완료' : '선택·삭제'}</button>` : ''}</h2>
     <div class="filter-row">
       <label class="search-box">${icon('search')}<input id="h-q" type="search" placeholder="운동명·메모 검색" value="${esc(ui.q)}" data-h="q"></label>
       <select class="input sm" data-h="ex" aria-label="운동 종목 필터"><option value="">모든 종목</option>${usedEx.map(([id, n]) => `<option value="${esc(id)}" ${ui.ex === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
@@ -110,7 +138,12 @@ function journal(st) {
       <select class="input sm" data-h="part" aria-label="부위 필터"><option value="">모든 부위</option>${PARTS.map(p => `<option ${ui.part === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
       <select class="input sm" data-h="routine" aria-label="루틴 필터"><option value="">모든 루틴</option>${[...routineNames].map(([id, name]) => `<option value="${esc(id)}" ${ui.routine === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>
     </div>
-    <div class="list-plain">${list.length ? list.map(s => sessionRow(s, { action: 'goto' })).join('') : '<div class="empty">해당하는 기록이 없습니다</div>'}</div>
+    <div class="list-plain">${list.length ? list.map(row).join('') : '<div class="empty">해당하는 기록이 없습니다</div>'}</div>
+    ${pick ? `<div class="h-selbar" role="group" aria-label="선택한 기록">
+        <button type="button" class="btn ghost sm" data-action="pick-all" ${list.length ? '' : 'disabled'}>${allOn ? '선택 해제' : `전체 선택 (${list.length})`}</button>
+        <button type="button" class="btn danger solid sm" data-action="pick-delete" ${pick.size ? '' : 'disabled'}>${icon('trash')} ${pick.size ? `${pick.size}건 삭제` : '삭제할 기록 선택'}</button>
+      </div>
+      <button type="button" class="link danger-text h-wipe" data-action="delete-all">${icon('trash')} 저장된 기록 전체 삭제 (${all.length}건)</button>` : ''}
   </section>`;
 }
 
@@ -151,14 +184,27 @@ export function onEnter(params, st) {
 export function render(root, st) {
   if (st.draft) { root.innerHTML = editor(st); return; }
   const days = byDate(st.sessions);
+  const prev = root.querySelector('.h-pages')?.scrollTop || 0;
+  const sel = parseKey(ui.selected);
   root.innerHTML = `
   <div class="page-head"><h1>운동일지</h1></div>
-  <div class="history-grid">
-    <div class="h-left">${calendar(st, days)}</div>
-    <div class="h-right">${dayPanel(st, days)}</div>
-    <div class="h-full">${journal(st)}</div>
+  <div class="history-grid h-pages">
+    <section class="h-page h-left" aria-label="달력">${calendar(st, days)}${pageHint(`${sel.getMonth() + 1}월 ${sel.getDate()}일 기록 보기`, 1)}</section>
+    <section class="h-page h-right" aria-label="날짜별 기록">${dayPanel(st, days)}${pageHint('전체 일지 · 삭제', 2)}</section>
+    <section class="h-page h-full" aria-label="전체 일지">${journal(st)}</section>
   </div>`;
+  const pages = root.querySelector('.h-pages');
+  if (prev) pages.scrollTop = prev; // 다시 그려도 보던 쪽을 유지
+  if (goPage != null) {
+    const to = pages.children[goPage];
+    goPage = null;
+    // 휴대폰에서만 쪽을 넘긴다 (PC는 한 화면에 모두 보인다)
+    if (to && pages.scrollHeight > pages.clientHeight + 4) requestAnimationFrame(() => pages.scrollTo({ top: to.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  }
 }
+
+/** 다시 그린 뒤 넘겨 갈 쪽 (날짜를 누르면 그날 기록 쪽으로) */
+let goPage = null;
 
 export function onAction(action, el, root, st) {
   if (st.draft && loggerAction(action, el, 'draft', st.draft.session)) return false;
@@ -178,12 +224,14 @@ export function onAction(action, el, root, st) {
       const first = st.sessions.find(x => x.date === ui.selected && x.status === 'done');
       ui.openId = first?.id || null;
       if (ui.mode === 'month' && ui.selected.slice(0, 7) !== ui.cursor.slice(0, 7)) ui.cursor = ui.selected;
+      goPage = 1;
       return true;
     }
+    case 'h-page': goPage = +el.dataset.v; return true;
     case 'toggle': ui.openId = ui.openId === id ? null : id; return true;
     case 'goto': {
       const s = st.sessions.find(x => x.id === id);
-      if (s) { ui.selected = s.date; ui.cursor = s.date; ui.openId = s.id; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (s) { ui.selected = s.date; ui.cursor = s.date; ui.openId = s.id; goPage = 1; window.scrollTo({ top: 0, behavior: 'smooth' }); }
       return true;
     }
     case 'edit': drafts.edit(id); window.scrollTo(0, 0); return false;
@@ -202,6 +250,42 @@ export function onAction(action, el, root, st) {
       return false;
     }
     case 'rest': toggleRestDay(ui.selected); return false;
+    // ---- 일지 선택 삭제 ----
+    case 'pick-start': ui.pick = new Set(); return true;
+    case 'pick-end': ui.pick = null; return true;
+    case 'pick-toggle':
+      if (!ui.pick) return false;
+      if (ui.pick.has(id)) ui.pick.delete(id); else ui.pick.add(id);
+      return true;
+    case 'pick-all': {
+      if (!ui.pick) return false;
+      const allOn = shownIds.length && shownIds.every(x => ui.pick.has(x));
+      shownIds.forEach(x => (allOn ? ui.pick.delete(x) : ui.pick.add(x)));
+      return true;
+    }
+    case 'pick-delete': {
+      const ids = [...(ui.pick || [])].filter(x => st.sessions.some(s => s.id === x));
+      if (!ids.length) return false;
+      confirmSheet('선택한 기록 삭제', `선택한 운동 기록 ${ids.length}건을 삭제할까요? 삭제하면 되돌릴 수 없고, 통계와 개인 최고 기록이 다시 계산됩니다.`, { ok: `${ids.length}건 삭제`, danger: true }).then(ok => {
+        if (!ok) return;
+        Sx.removeMany(ids);
+        if (ids.includes(ui.openId)) ui.openId = null;
+        ui.pick = null;
+        toast(`기록 ${ids.length}건을 삭제했습니다`);
+      });
+      return false;
+    }
+    case 'delete-all': {
+      const n = doneSessions(st.sessions).length;
+      if (!n) return false;
+      confirmSheet('기록 전체 삭제', `저장된 운동 기록 ${n}건을 모두 삭제할까요? 삭제하면 되돌릴 수 없고, 통계·개인 최고 기록·성장 레벨이 모두 처음으로 돌아갑니다. 진행 중인 운동은 지워지지 않습니다.`, { ok: '동의하고 모두 삭제', danger: true }).then(ok => {
+        if (!ok) return;
+        Sx.removeAll();
+        ui.pick = null; ui.openId = null;
+        toast(`기록 ${n}건을 모두 삭제했습니다`);
+      });
+      return false;
+    }
     case 'draft-cancel':
       confirmSheet('편집 취소', '변경한 내용이 저장되지 않습니다.', { ok: '나가기' }).then(ok => { if (ok) drafts.cancel(); });
       return false;

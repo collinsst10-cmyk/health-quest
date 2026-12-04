@@ -39,7 +39,7 @@ function exRow(st, ex, { reason = false } = {}) {
     <button type="button" class="wp-ex-main" data-action="wp-pick" data-id="${esc(ex.id)}">
       ${exerciseThumb(ex)}
       <span class="wp-ex-body">
-        <b>${tier ? `<i class="wp-tier t-${tier[0]}" aria-label="${TIER_INFO[tier[0]].label}">${tier[0]}</i>` : ''}${esc(ex.ko)}${inSession ? ' <i class="wp-live">진행 중</i>' : ''}</b>
+        <b>${reason && tier ? `<i class="wp-tier t-${tier[0]}" aria-label="${TIER_INFO[tier[0]].label}">${tier[0]}</i>` : ''}${esc(ex.ko)}${inSession ? ' <i class="wp-live">진행 중</i>' : ''}</b>
         <small class="${reason && tier ? 'wp-why' : ''}">${esc(reason && tier ? tier[1] : muscles)}</small>
         <span class="wp-ex-meta"><i class="wp-eq eq-${equipKind(ex)}">${ex.type === 'cardio' ? '유산소' : EQUIP_KINDS[equipKind(ex)]}</i><em class="${last === '기록 없음' ? 'none' : ''}">${esc(last)}</em></span>
       </span>

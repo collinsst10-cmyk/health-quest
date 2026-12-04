@@ -135,11 +135,40 @@ test('운동 고르기: 전체 목록과 추천(S·A·B·C급) 중에 고르고,
   for (const ex of allExercises().filter(x => !x.custom && x.type !== 'stretch')) assert.ok(TIERS[ex.id], `${ex.ko} 등급 없음`);
   const list = page('part=chest');
   assert.match(list, /data-action="wp-view" data-v="all"[\s\S]*data-v="rec"/);
-  assert.match(list, /class="wp-tier t-S"/, '전체 목록에도 등급 표시');
+  assert.doesNotMatch(list, /class="wp-tier/, '등급은 추천 목록에서만 보인다');
   training.onAction('wp-view', { dataset: { v: 'rec' } }, null, getState());
   const rec = page('part=chest');
   assert.match(rec, /S급[\s\S]*체스트 프레스 머신[\s\S]*A급[\s\S]*C급[\s\S]*푸시업/);
   assert.match(rec, /추천 근거[\s\S]*barbend\.com/);
   assert.doesNotMatch(rec, /가슴 스트레칭/, '스트레칭은 추천에 넣지 않는다');
   training.onAction('wp-view', { dataset: { v: 'all' } }, null, getState());
+});
+
+test('운동일지: 달력 → 날짜별 기록 → 전체 일지 세 쪽, 선택 삭제와 전체 삭제', async () => {
+  initState(storage());
+  updateSettings({ autoRest: false });
+  const save = () => {
+    workout.start({ exIds: ['bench-press'] });
+    const we = getState().active.exercises[0];
+    A.toggleDone('active', we.id, we.sets[0].id, { kg: 60, reps: 8 });
+    return workout.finish().session.id;
+  };
+  const ids = [save(), save(), save()];
+  const { sessions: Sx } = await import('../js/workout/state.js');
+  const history = ROUTES.find(r => r.id === 'history').view;
+  const html = () => { const root = { innerHTML: '', querySelector: () => null }; history.render(root, getState()); return root.innerHTML; };
+  assert.match(html(), /class="h-page h-left"[\s\S]*class="h-page h-right"[\s\S]*class="h-page h-full"/, '세 쪽');
+  assert.match(html(), /운동한 날/);
+  const el = (dataset = {}) => ({ dataset });
+  history.onAction('pick-start', el(), null, getState());
+  assert.match(html(), /data-action="pick-toggle"/);
+  history.onAction('pick-toggle', el({ id: ids[0] }), null, getState());
+  history.onAction('pick-toggle', el({ id: ids[1] }), null, getState());
+  assert.match(html(), /2건 삭제/);
+  assert.match(html(), /저장된 기록 전체 삭제 \(3건\)/);
+  Sx.removeMany([ids[0], ids[1]]);
+  assert.deepEqual(getState().sessions.map(s => s.id), [ids[2]]);
+  history.onAction('pick-end', el(), null, getState());
+  Sx.removeAll();
+  assert.equal(getState().sessions.length, 0);
 });

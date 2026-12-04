@@ -376,6 +376,10 @@ export const drafts = {
 // ---------- 기록 관리 ----------
 export const sessions = {
   remove(id) { commit('sessions', S.sessions.filter(x => x.id !== id)); },
+  /** 여러 건 한 번에 (선택 삭제) */
+  removeMany(ids) { const set = new Set(ids); return commit('sessions', S.sessions.filter(x => !set.has(x.id))); },
+  /** 저장된 운동 기록 전체 (진행 중인 운동은 따로 보관돼 그대로 남는다) */
+  removeAll() { return commit('sessions', []); },
   update(id, patch) { commit('sessions', S.sessions.map(x => (x.id === id ? { ...x, ...patch } : x))); },
 };
 

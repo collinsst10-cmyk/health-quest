@@ -516,3 +516,50 @@ dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
 .wp-basis p { margin: 0 0 8px; }
 .wp-basis ul { margin: 0 0 10px; padding-left: 18px; display: grid; gap: 4px; }
 .wp-basis a { color: #c3141e; font-weight: 700; overflow-wrap: anywhere; }
+
+/* ======================================================================
+   기록(운동일지): 휴대폰은 홈처럼 아래로 넘기는 세 쪽 — ① 달력 ② 날짜별 기록 ③ 전체 일지·삭제
+   ====================================================================== */
+.h-month { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; }
+.h-month span { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--mint-soft); }
+.h-month b { font: 800 1.15rem var(--num); }
+.h-month small { color: var(--muted); font-size: .7rem; font-weight: 700; }
+.h-next { display: none; }
+@media (max-width: 959px) {
+  body[data-route="history"] .view:has(.h-pages) { padding-top: 0; padding-bottom: 0; }
+  .h-pages {
+    position: relative; display: block; height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b));
+    margin: 0 -14px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none;
+  }
+  .h-pages::-webkit-scrollbar { display: none; }
+  .h-page { display: flex; flex-direction: column; gap: 10px; min-height: 100%; padding: 10px 14px; scroll-snap-align: start; scroll-snap-stop: always; }
+  .h-page > .panel { margin: 0; }
+  .h-left > .cal-panel { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .h-left .cal.month { flex: 1; grid-auto-rows: minmax(0, 1fr); }
+  /* 운동한 날이 한눈에: 숫자를 빨간 원으로 */
+  .h-left .cal-cell.has .cn { background: var(--accent); color: #fff; font-weight: 800; }
+  .h-left .cal-cell.sel .cn { box-shadow: 0 0 0 2px var(--surface-solid, #fff), 0 0 0 4px var(--accent); }
+  .h-next {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; align-self: center; margin-top: auto;
+    min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mint-soft); color: var(--muted);
+    font: 700 .82rem var(--font); cursor: pointer;
+  }
+  .h-next .ico { width: 16px; height: 16px; transform: rotate(90deg); }
+}
+/* 일지 선택 삭제 */
+.journal .block-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.h-pick-btn { margin-left: auto; }
+.h-pick { display: flex; align-items: center; gap: 4px; border-radius: 14px; }
+.h-pick .srow-item { flex: 1; min-width: 0; }
+.h-check { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-left: 6px; border-radius: 50%; border: 2px solid var(--dim); color: transparent; pointer-events: none; }
+.h-check .ico { width: 15px; height: 15px; stroke-width: 3; }
+.h-pick.on { background: var(--primary-soft); }
+.h-pick.on .h-check { border-color: var(--accent); background: var(--accent); color: #fff; }
+.h-selbar {
+  position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 10px; padding: 10px 0 4px;
+  background: linear-gradient(to top, var(--surface-solid, #fff) 75%, transparent);
+}
+.h-selbar .btn { min-height: 46px; }
+.h-selbar .btn[disabled] { opacity: .45; }
+.h-wipe { display: inline-flex; align-items: center; gap: 6px; margin: 14px auto 4px; padding: 8px 6px; font-size: .82rem; font-weight: 700; }
+.h-wipe .ico { width: 15px; height: 15px; }
