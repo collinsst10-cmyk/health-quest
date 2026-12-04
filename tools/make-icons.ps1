@@ -1,6 +1,6 @@
 ﻿# YONGWON GYM 앱 아이콘(PNG) 생성 — Windows 기본 System.Drawing만 사용 (추가 설치·비용 없음)
 # 실행: powershell -ExecutionPolicy Bypass -File tools/make-icons.ps1
-# 디자인: 검정 바탕 + 빨간 둥근 사각형 + 흰 덤벨. maskable은 안전 영역(가운데 80%) 안에 들어가도록 작게.
+# 설치 아이콘은 저장소의 icon-512.png를 원본으로 사용한다.
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path $PSScriptRoot '..\assets\icons'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -56,11 +56,32 @@ function Draw-Splash([int]$w, [int]$h, [string]$file) {
   $bmp.Save((Join-Path $out $file), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 }
 
-Draw-Icon 192 0.66 'icon-192.png'
-Draw-Icon 512 0.66 'icon-512.png'
-Draw-Icon 512 0.5 'maskable-512.png'
-Draw-Icon 192 0.5 'maskable-192.png'
-Draw-Icon 180 0.66 'apple-touch-icon.png'
+function Draw-InstallIcon([System.Drawing.Image]$source, [int]$size, [int]$artSize, [string]$file) {
+  $bmp = New-Object System.Drawing.Bitmap $size, $size
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  try {
+    $g.Clear([System.Drawing.Color]::FromArgb(255, 5, 5, 5))
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    [int]$offset = [Math]::Floor(($size - $artSize) / 2)
+    $g.DrawImage($source, $offset, $offset, $artSize, $artSize)
+    $bmp.Save((Join-Path $out $file), [System.Drawing.Imaging.ImageFormat]::Png)
+  }
+  finally {
+    $g.Dispose()
+    $bmp.Dispose()
+  }
+}
+
+$installIcon = [System.Drawing.Image]::FromFile((Join-Path $out 'icon-512.png'))
+try {
+  Draw-InstallIcon $installIcon 192 192 'icon-192.png'
+  Draw-InstallIcon $installIcon 180 180 'apple-touch-icon.png'
+  Draw-InstallIcon $installIcon 192 150 'maskable-192.png'
+  Draw-InstallIcon $installIcon 512 399 'maskable-512.png'
+}
+finally {
+  $installIcon.Dispose()
+}
 Draw-Icon 32 0.84 'favicon-32.png'
 Draw-Splash 1206 2622 'splash-1206x2622.png'
 Draw-Splash 1179 2556 'splash-1179x2556.png'
