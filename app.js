@@ -36,7 +36,7 @@ const inPreview = window.self !== window.top;
 
 function renderNav() {
   navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
-    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'} ${r.center ? 'nav-center' : ''}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
+    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
       ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>${r.tab ? `<span class="nav-tab">${r.tab}</span>` : ''}
       ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' && social.incoming ? `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>` : ''}
     </a>`).join('');

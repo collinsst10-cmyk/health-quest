@@ -320,40 +320,32 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
   background: #000 url("assets/icons/icon-192.png") center / cover no-repeat; box-shadow: none;
 }
 
-/* ---------- 하단 메뉴 (휴대폰): 화면에서 떠 있는 검은 알약 막대 ----------
-   아이콘만 둥글게, 지금 메뉴는 흰 알약으로 늘어나 이름이 보인다. 가운데 「나의 현황」은 막대 위로 솟은 흰 원(빨간 아이콘).
+/* ---------- 하단 메뉴 (휴대폰): 사용자가 고른 참고 그림처럼 ----------
+   화면 가운데 떠 있는 밝은 알약 상자 안에 같은 크기의 둥근 아이콘 버튼을 나란히 둔다.
+   지금 메뉴만 검은 알약으로 늘어나 아이콘+이름이 보인다. 가운데 큰 버튼은 두지 않는다(나의 현황도 같은 버튼).
    본문을 가리지 않도록: 아래로 읽어 내려갈 때는 숨고, 위로 올리면 다시 나타난다(app.js nav-hide). 본문 아래에는 막대만큼 여백. */
 @media (max-width: 959px) {
-  :root { --nav-bar: 62px; --nav-gap: 12px; --nav-h: calc(var(--nav-bar) + var(--nav-gap)); } /* --nav-h: 본문이 비워 둘 높이(막대+띄운 간격) */
+  :root { --nav-bar: 60px; --nav-gap: 12px; --nav-h: calc(var(--nav-bar) + var(--nav-gap)); } /* --nav-h: 본문이 비워 둘 높이(막대+띄운 간격) */
   :root body[data-route] .nav {
-    left: calc(14px + var(--safe-l)); right: calc(14px + var(--safe-r)); bottom: calc(var(--nav-gap) + var(--safe-b)); height: var(--nav-bar);
-    display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 0; padding: 0 7px;
-    border: 0; border-radius: 99px; background: #17191d; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .18);
-    backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible;
+    left: 0; right: 0; bottom: calc(var(--nav-gap) + var(--safe-b)); width: fit-content; max-width: calc(100% - 20px - var(--safe-l) - var(--safe-r)); height: var(--nav-bar);
+    display: flex; align-items: center; gap: 6px; margin: 0 auto; padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, .9); border-radius: 99px;
+    background: rgba(246, 247, 248, .82); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow: 0 0 0 1px rgba(20, 24, 30, .06), 0 12px 28px -14px rgba(20, 24, 30, .45);
     transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
   }
   :root body.nav-hide .nav { transform: translateY(calc(100% + var(--nav-gap) + var(--safe-b) + 24px)); opacity: 0; pointer-events: none; }
   :root body[data-route] .nav .nav-item {
-    flex: 0 0 auto; flex-direction: row; gap: 7px; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 99px;
-    background: rgba(255, 255, 255, .08); color: #c3c7cd; box-shadow: none; transition: width .25s, background .2s, color .2s;
+    flex: 0 0 auto; flex-direction: row; gap: 7px; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 99px;
+    background: #fff; color: #17191d; box-shadow: 0 0 0 1.5px #17191d inset; transition: width .25s, background .2s, color .2s;
   }
-  :root body[data-route] .nav .nav-item .ico { width: 22px; height: 22px; stroke-width: 1.9; }
+  :root body[data-route] .nav .nav-item .ico { width: 20px; height: 20px; stroke-width: 1.9; }
   :root body[data-route] .nav .nav-item .nav-tab { display: none; }
-  :root body[data-route] .nav .nav-item[aria-current="page"] { width: auto; padding: 0 16px 0 13px; background: #fff; color: #17191d; }
-  :root body[data-route] .nav .nav-item[aria-current="page"] .nav-tab { display: block; font: 800 .8rem/1 var(--font); letter-spacing: -.02em; }
-  :root body[data-route] .nav .nav-item[aria-current="page"] .ico { color: #e51e2a; stroke-width: 2.3; }
+  :root body[data-route] .nav .nav-item[aria-current="page"] { width: auto; padding: 0 17px 0 14px; background: #17191d; color: #fff; box-shadow: none; }
+  :root body[data-route] .nav .nav-item[aria-current="page"] .nav-tab { display: block; font: 800 .82rem/1 var(--font); letter-spacing: -.02em; }
+  :root body[data-route] .nav .nav-item[aria-current="page"] .ico { stroke-width: 2.2; }
   :root body[data-route] .nav .nav-item:active { transform: scale(.94); }
-  /* 가운데: 막대 위로 솟은 흰 원 + 검은 테두리, 빨간 아이콘 (글자 없이 모양으로 강조) */
-  :root body[data-route] .nav .nav-center, :root body[data-route] .nav .nav-center[aria-current="page"] {
-    width: 64px; height: 64px; padding: 0; margin-top: -26px; background: #fff; color: #e51e2a;
-    box-shadow: 0 0 0 5px #17191d, 0 0 0 7px rgba(229, 30, 42, .9), 0 12px 20px -6px rgba(0, 0, 0, .45);
-  }
-  :root body[data-route] .nav .nav-center .ico { width: 30px; height: 30px; color: #e51e2a; stroke-width: 2.5; }
-  :root body[data-route] .nav .nav-center .nav-tab { display: none !important; }
-  :root body[data-route] .nav .nav-center[aria-current="page"] { background: #e51e2a; box-shadow: 0 0 0 5px #17191d, 0 0 0 7px #fff, 0 12px 20px -6px rgba(229, 30, 42, .6); }
-  :root body[data-route] .nav .nav-center[aria-current="page"] .ico { color: #fff; }
-  :root body[data-route] .nav .live-dot { top: 4px; right: 4px; }
+  :root body[data-route] .nav .live-dot { top: 2px; right: 2px; background: #e51e2a; }
   body.nav-hide .active-bar, body.nav-hide .rest-dock, body.nav-hide .install-bar { bottom: calc(var(--safe-b) + 12px); }
 }
 @media (prefers-reduced-motion: reduce) { :root body[data-route] .nav { transition: none; } }
-@media (min-width: 960px) { .nav .nav-center .ico { color: #e51e2a; } }
