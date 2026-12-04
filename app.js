@@ -1,5 +1,5 @@
 // 용원헬스(YONGWON GYM) — 앱 진입점: 상태 초기화, 라우팅, 전역 이벤트 위임, 운동·휴식 타이머
-import { initState, getState, subscribe, workout, elapsedSec, restLeft, onSaveError } from './js/workout/state.js';
+import { initState, getState, subscribe, workout, elapsedSec, restLeft, restTiming, onSaveError } from './js/workout/state.js';
 import { activateMuscleKey } from './js/ui/muscleMap.js';
 import { admin, onAdmin, initAdmin, isAdminReturn } from './js/social/adminAuth.js';
 import { closeMobilePreview } from './js/ui/mobilePreview.js';
@@ -108,6 +108,9 @@ function navigate() {
       window.scrollTo(0, next.params.toString() ? 0 : scrollMemo.get(route.id) || 0);
       viewEl.focus({ preventScroll: true });
     }
+    if (route.id === 'mypage' && params.get('section') === 'rest') {
+      viewEl.querySelector('#rest-settings')?.scrollIntoView({ block: 'start' });
+    }
   };
   if (changed && route && document.startViewTransition && !reduceMotion.matches) {
     // 빠르게 메뉴를 옮기거나 화면 크기가 바뀌면 전환이 취소되는데, 이는 정상이므로 오류로 남기지 않는다
@@ -212,11 +215,18 @@ function beep() {
     });
   } catch { /* 소리를 낼 수 없는 환경 */ }
 }
+document.addEventListener('click', async event => {
+  if (!event.target.closest('[data-rest-preview]')) return;
+  prepareAudio();
+  if (!audio) return;
+  try { await audio.resume(); beep(); } catch { /* audio is optional */ }
+});
+
 function restDone() {
   const { settings } = getState();
   if (settings.vibrate) navigator.vibrate?.([200, 100, 200]);
   if (settings.sound) beep();
-  toast('휴식 종료 — 다음 세트!', 'lime');
+  if (!document.querySelector('dialog.rest-dock[open]')) toast('휴식 끝 · 다음 세트!', 'lime');
   if (document.hidden && settings.notify && window.Notification?.permission === 'granted') {
     try { new Notification('휴식 종료', { body: '다음 세트를 시작하세요', tag: 'zt-rest' }); } catch { /* 일부 브라우저는 페이지 알림 미지원 */ }
   }
@@ -229,18 +239,19 @@ function tick() {
   const el = clock(elapsedSec(s));
   document.querySelectorAll('[data-clock="elapsed"]').forEach(x => { if (x.textContent !== el) x.textContent = el; });
   if (s.rest) {
-    const left = restLeft(s);
-    const ended = !left && s.rest.pausedLeft == null;
-    const overtime = ended ? Math.max(0, Math.floor((Date.now() - s.rest.endsAt) / 1000)) : 0;
+    const { left, ended, overtime, paused } = restTiming(s);
     const value = ended ? `+${clock(overtime)}` : clock(left);
     document.querySelectorAll('[data-clock="rest"]').forEach(x => { if (x.textContent !== value) x.textContent = value; });
     document.querySelector('.rest-inner')?.style.setProperty('--p', Math.min(1, s.rest.total ? left / s.rest.total : 0));
     const dock = document.querySelector('.rest-dock');
-    dock?.classList.toggle('ending', left <= 10);
+    dock?.classList.toggle('ending', left > 0 && left <= 10);
     dock?.classList.toggle('expired', ended);
     const label = dock?.querySelector('[data-rest-label]');
-    if (label) label.textContent = ended ? '초과 휴식' : '남은 휴식';
-    if (ended && !s.rest.alerted) { workout.markRestAlerted(); restDone(); }
+    const status = ended ? '휴식 종료 · 초과' : paused ? '휴식 일시정지' : '남은 휴식';
+    if (label && label.textContent !== status) label.textContent = status;
+    const less = dock?.querySelector('#rest-less');
+    if (less) less.disabled = ended;
+    if (ended && !paused && !s.rest.alerted) { workout.markRestAlerted(); restDone(); }
   }
 }
 

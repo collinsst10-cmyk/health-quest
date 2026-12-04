@@ -64,7 +64,7 @@ function itemRow(it, i) {
         ${kgOk ? `<label><small>${tr === 'bw' ? '+' : tr === 'assist' ? '보조 ' : ''}${unit()}</small><input id="ri-${it.id}-kg" class="input num" type="number" inputmode="decimal" step="any" min="0" data-k="kg" value="${esc(it.kg == null ? '' : toW(it.kg))}" placeholder="—"></label>` : ''}
         <label><small>${repsLabel}</small><input id="ri-${it.id}-reps" class="input num" type="number" inputmode="numeric" min="0" data-k="reps" value="${esc(it.reps ?? '')}" placeholder="—"></label>
         ${tr === 'cardio' ? `<label class="muted sm">${distUnit()}은 운동 중 입력</label>` : ''}
-        <label><small>휴식</small><select class="input" data-k="rest">${[0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(s => `<option value="${s}" ${+it.rest === s ? 'selected' : ''}>${s ? secText(s) : '없음'}</option>`).join('')}</select></label>
+        <label><small>휴식</small><select class="input" data-k="rest"><option value="" ${it.rest == null ? 'selected' : ''}>기본값</option>${[0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(s => `<option value="${s}" ${it.rest === s ? 'selected' : ''}>${s ? secText(s) : '없음'}</option>`).join('')}</select></label>
       </div>
     </div>
     <button type="button" class="icon-btn" data-action="item-del" aria-label="${esc(ex.ko)} 삭제">${icon('x')}</button>

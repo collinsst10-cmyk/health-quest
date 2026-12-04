@@ -210,6 +210,6 @@ export const change = (cur, prev) => (prev > 0 ? (cur - prev) / prev : null);
 
 /** 루틴 예상 시간(분): 세트당 작업 40초 + 휴식 */
 export function estimateMinutes(items, restDefault = 90) {
-  const sec = sum(items, it => (+it.sets || 0) * (40 + (+it.rest || restDefault)));
+  const sec = sum(items, it => (+it.sets || 0) * (40 + (it.rest ?? restDefault)));
   return Math.max(5, Math.round(sec / 60 / 5) * 5);
 }

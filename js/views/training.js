@@ -5,13 +5,13 @@ import { confirmSheet, promptSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
 import { loggerHtml, loggerAction, loggerInput, loggerSort, focusHtml, focusIndex } from './logger.js';
 import { sessionRow, sessionDetail, summaryStats, prLabel } from './shared.js';
-import { getState, subscribe, workout, sessionActions as A, elapsedSec, restLeft, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
+import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
 import { sessionSummary, doneSessions, estimateMinutes, change, isFilled } from '../workout/calc.js';
 import { clock, dur, vol, w, delta, partTag, secText, dist, setText } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { parseKey } from '../utils/date.js';
 
-const ui = { resultId: null, focus: null, restMini: false };
+const ui = { resultId: null, focus: null, restMini: false, restKey: null };
 
 // 완료 직후 결과 화면 (상태 이벤트가 화면을 다시 그리기 전에 결과 id를 정한다)
 subscribe(ev => {
@@ -68,32 +68,42 @@ function startView(st) {
 }
 
 // ---------- 진행 중 ----------
-function liveView(st) {
+function liveView(st, setsOpen, optionsOpen) {
   const s = st.active;
   const done = s.exercises.reduce((n, we) => n + we.sets.filter(x => x.done).length, 0);
   const total = s.exercises.reduce((n, we) => n + we.sets.length, 0);
   const vol0 = sessionSummary(s).volume;
-  const left = restLeft(s);
-  const nextExercise = s.exercises.find(we => we.sets.some(set => !set.done));
+  const { left, ended, overtime, paused } = restTiming(s);
+  // 새 휴식이 시작될 때마다 크게(휴대폰은 전체 화면) 보여 준다
+  if (s.rest && s.rest.startedAt !== ui.restKey) { ui.restKey = s.rest.startedAt; ui.restMini = false; }
+  if (!s.rest) ui.restKey = null;
+  const hasPending = we => we.sets.some(set => !set.done);
+  const nextExercise = s.exercises.find(we => we.id === ui.focus && hasPending(we)) ?? s.exercises.find(hasPending);
   const nextIndex = nextExercise?.sets.findIndex(set => !set.done);
   const nextSet = nextExercise?.sets[nextIndex];
+  const nextNumber = nextSet?.kind === 'W' ? '웜업' : nextSet && `${nextExercise.sets.slice(0, nextIndex + 1).filter(set => set.kind !== 'W').length}세트`;
+  const restTag = ui.restMini ? 'div' : 'dialog';
   return `
   <div class="live ${s.rest ? 'has-rest' : ''}">
     <header class="live-bar ${s.pausedAt ? 'paused' : ''}">
       <button type="button" class="live-name" data-action="rename">${esc(s.name)} ${icon('edit')}</button>
       <div class="live-clock"><span data-clock="elapsed">${clock(elapsedSec(s))}</span>${s.pausedAt ? '<small>일시정지</small>' : ''}</div>
       <button type="button" class="icon-btn live-pp" data-action="${s.pausedAt ? 'resume' : 'pause'}" aria-label="${s.pausedAt ? '재개' : '일시정지'}">${icon(s.pausedAt ? 'play' : 'pause')}</button>
-      <button type="button" class="btn primary sm" data-action="finish">완료</button>
+      <button type="button" class="btn ghost sm" data-action="finish">운동 종료</button>
     </header>
     <div class="live-progress"><div style="--w:${total ? (done / total) * 100 : 0}%"></div></div>
 
     <div class="live-grid">
       <div class="live-main">
         ${focusHtml(s, ui.focus)}
-        ${s.exercises.length ? '<h2 class="block-title live-all">전체 세트</h2>' : ''}
-        ${loggerHtml(s, 'active')}
+        ${loggerHtml(s, 'active', { open: setsOpen, done, total })}
+        <details class="live-options" ${optionsOpen ? 'open' : ''}>
+          <summary>운동 옵션 ${icon('chevron')}</summary>
+          <button type="button" class="btn ghost wide" data-action="rest-start" data-v="${st.settings.restDefault}">${icon('timer')} 휴식 시작</button>
+          <a href="#/mypage?section=rest" class="btn ghost wide">휴식 설정</a>
         <label class="field session-note">전체 메모<textarea class="input" data-session-f="note" rows="2" maxlength="500" placeholder="컨디션, 특이사항">${esc(s.note || '')}</textarea></label>
         <button type="button" class="btn ghost danger-text wide" data-action="discard">${icon('trash')} 이 운동 취소</button>
+        </details>
       </div>
       <aside class="live-side">
         <section class="panel side-stats">
@@ -111,20 +121,21 @@ function liveView(st) {
       </aside>
     </div>
 
-    <div class="rest-dock ${s.rest ? 'on' : ''} ${ui.restMini ? 'mini' : 'full'} ${left <= 10 ? 'ending' : ''} ${s.rest && !left ? 'expired' : ''}">
-      ${s.rest ? `<div class="rest-inner" style="--p:${s.rest.total ? Math.min(1, left / s.rest.total) : 0}" role="timer" aria-label="휴식 타이머">
-        <div class="rest-head"><span>${icon('timer')} <b data-rest-label>${left ? '남은 휴식' : '초과 휴식'}</b></span>
-          <button type="button" class="rest-size" data-action="rest-mini" aria-label="${ui.restMini ? '타이머 크게 보기' : '타이머 작게 보기'}">${ui.restMini ? '크게' : '작게'}</button></div>
-        <div class="rest-ring"><span data-clock="rest">${clock(left)}</span></div>
-        <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextIndex + 1}세트</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(setText(nextSet, nextExercise.track)) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
+    ${s.rest ? `<${restTag} class="rest-dock on ${ui.restMini ? 'mini' : 'full'} ${left > 0 && left <= 10 ? 'ending' : ''} ${ended ? 'expired' : ''}" aria-label="휴식 타이머">
+      <div class="rest-inner" style="--p:${s.rest.total ? Math.min(1, left / s.rest.total) : 0}">
+        <div class="rest-head"><span>${icon('timer')} <b data-rest-label role="status">${ended ? '휴식 종료 · 초과' : paused ? '휴식 일시정지' : '남은 휴식'}</b></span>
+          <span class="rest-elapsed">운동 <b data-clock="elapsed">${clock(elapsedSec(s))}</b></span>
+          <button type="button" id="rest-size" class="rest-size" data-action="rest-mini" aria-label="${ui.restMini ? '타이머 크게 보기' : '타이머 작게 보기'}">${ui.restMini ? '크게' : '작게'}</button></div>
+        <div class="rest-ring" role="timer"><span data-clock="rest">${ended ? `+${clock(overtime)}` : clock(left)}</span></div>
+        <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(setText(nextSet, nextExercise.track)) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
         <div class="rest-adj">
-          <button type="button" class="btn ghost" data-action="rest-adj" data-v="-15">−15초</button>
-          <button type="button" class="btn ghost" data-action="rest-adj" data-v="15">+15초</button>
-          <button type="button" class="btn ghost" data-action="rest-adj" data-v="30">+30초</button>
+          <button type="button" class="btn ghost" id="rest-less" data-action="rest-adj" data-v="-15" ${ended ? 'disabled' : ''}>−15초</button>
+          <button type="button" class="btn ghost" id="rest-more" data-action="rest-adj" data-v="15">+15초</button>
+          <button type="button" class="btn ghost" id="rest-add" data-action="rest-adj" data-v="30">+30초</button>
         </div>
-        <button type="button" class="btn primary rest-go" data-action="rest-skip">${icon('play')} 다음 세트 시작</button>
-      </div>` : ''}
-    </div>
+        <button type="button" id="rest-go" class="btn primary rest-go" data-action="rest-skip">${icon('play')} ${nextExercise ? '다음 세트 시작' : '운동 화면으로'}</button>
+      </div>
+    </${restTag}>` : ''}
   </div>`;
 }
 
@@ -195,7 +206,19 @@ function keepFocusInView(root) {
 }
 
 export function render(root, st) {
-  root.innerHTML = st.active ? liveView(st) : ui.resultId ? resultView(st) : startView(st);
+  const setsOpen = root.querySelector('.live-sets')?.open;
+  const optionsOpen = root.querySelector('.live-options')?.open;
+  root.innerHTML = st.active ? liveView(st, setsOpen, optionsOpen) : ui.resultId ? resultView(st) : startView(st);
+  const dialog = root.querySelector('dialog.rest-dock');
+  if (dialog) {
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      ui.restMini = true;
+      render(root, getState());
+      root.querySelector('#rest-size')?.focus({ preventScroll: true });
+    });
+    dialog.showModal();
+  }
   if (st.active) keepFocusInView(root); else alignFocus = 0;
 }
 
@@ -256,7 +279,9 @@ export function onAction(action, el, root, st) {
     case 'rest-adj': workout.adjustRest(+el.dataset.v); return false;
     case 'rest-skip':
       alignFocus = Date.now();
+      if (s?.pausedAt) workout.resume();
       workout.skipRest();
+      root.querySelector('.focus-done, .focus-allset .primary')?.focus({ preventScroll: true });
       return false;
     case 'rest-start': workout.startRest(+el.dataset.v); return false;
     case 'close-result': ui.resultId = null; return true;

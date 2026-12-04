@@ -4,7 +4,7 @@ import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { choose, promptSheet, confirmSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
-import { getState, sessionActions as A, records, exById } from '../workout/state.js';
+import { getState, sessionActions as A, records, exById, exerciseRest } from '../workout/state.js';
 import { lastPerformance, isFilled, e1rm } from '../workout/calc.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
 import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, secText, w } from '../ui/format.js';
@@ -75,9 +75,7 @@ function setRow(we, s, i, prev, t, best, label) {
     <button type="button" class="s-kind" data-action="set-menu" aria-label="${i + 1}번째 세트 옵션 (${kind.label})">${s.kind === 'N' ? label : kind.short}${sub ? `<small>${sub}</small>` : ''}</button>
     <button type="button" class="s-prev" data-action="use-prev" ${prevSet ? '' : 'disabled'} aria-label="이전 기록 불러오기">${prevSet ? esc(setText(prevSet, we.track)) : '—'}</button>
     ${fields.map(([f, u]) => `<div class="set-field"><input id="in-${s.id}-${f}" class="s-in" data-f="${f}" type="number" inputmode="${f === 'reps' || f === 'sec' ? 'numeric' : 'decimal'}" step="any" min="0"
-        value="${esc(shown(s, f))}" placeholder="${esc(ref ? shown(ref.set, f) : '')}" aria-label="${i + 1}세트 ${u}">
-        ${t === 'active' && !s.done && (f === 'kg' || f === 'reps') ? `<div class="set-steppers">${[-1, 1].map(sign => `<button type="button" data-action="set-step" data-field="${f}" data-sign="${sign}" aria-label="${u} ${sign < 0 ? '줄이기' : '늘리기'}">${sign < 0 ? '−' : '+'}</button>`).join('')}</div>` : ''}
-      </div>`).join('')}
+        value="${esc(shown(s, f))}" placeholder="${esc(ref ? shown(ref.set, f) : '')}" aria-label="${i + 1}세트 ${u}"></div>`).join('')}
     <button type="button" class="s-chk" data-action="toggle-done" aria-pressed="${s.done}" aria-label="${i + 1}세트 완료">${pr ? '<b class="pr-badge">PR</b>' : icon('check')}</button>
   </div>`;
 }
@@ -107,15 +105,16 @@ function exerciseCard(we, idx, session, t) {
     </div>
     <footer class="wex-foot">
       <button type="button" class="btn ghost sm" data-action="add-set">${icon('plus')} 세트 추가</button>
-      ${t === 'active' ? `<button type="button" class="rest-chip" data-action="we-rest">${icon('timer')} ${we.rest ? secText(we.rest) : '휴식 끔'}</button>` : ''}
+      ${t === 'active' ? `<button type="button" class="rest-chip" data-action="we-rest">${icon('timer')} ${exerciseRest(we) ? secText(exerciseRest(we)) : '휴식 끔'}</button>` : ''}
     </footer>
   </article>`;
 }
 
-export function loggerHtml(session, t) {
-  return `<div class="wex-list" data-sort="exercises">
+export function loggerHtml(session, t, group = null) {
+  const list = `<div class="wex-list" data-sort="exercises">
       ${session.exercises.map((we, i) => exerciseCard(we, i, session, t)).join('')}
-    </div>
+    </div>`;
+  return `${group && session.exercises.length ? `<details class="live-sets" ${group.open ? 'open' : ''}><summary><span>전체 세트</span><small>${group.done}/${group.total} 완료</small>${icon('chevron')}</summary>${list}</details>` : list}
     ${session.exercises.length ? '' : '<div class="empty-card">아래 버튼으로 운동을 추가하세요</div>'}
     <button type="button" class="btn ghost big add-ex" data-action="add-ex">${icon('plus')} 운동 추가</button>`;
 }
@@ -215,7 +214,7 @@ async function exerciseMenu(t, we, session) {
   const v = await choose(we.name, [
     { label: we.note ? '메모 수정' : '메모 추가', value: 'note', icon: 'note' },
     { label: '운동 교체', value: 'swap', icon: 'swap' },
-    ...(t === 'active' ? [{ label: '휴식 시간', value: 'rest', icon: 'timer', hint: we.rest ? secText(we.rest) : '끔' }] : []),
+    ...(t === 'active' ? [{ label: '휴식 시간', value: 'rest', icon: 'timer', hint: exerciseRest(we) ? secText(exerciseRest(we)) : '끔' }] : []),
     ...(i > 0 ? [{ label: '위로 이동', value: 'up' }] : []),
     ...(i < session.exercises.length - 1 ? [{ label: '아래로 이동', value: 'down' }] : []),
     { sep: true },
@@ -241,8 +240,8 @@ async function editNote(t, we) {
 }
 
 async function restMenu(t, we) {
-  const v = await choose(`${we.name} 휴식 시간`, [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(s => ({ label: s ? secText(s) : '자동 휴식 끄기', value: String(s), active: we.rest === s })));
-  if (v != null) A.setExerciseField(t, we.id, { rest: +v }, false);
+  const v = await choose(`${we.name} 휴식 시간`, [{ label: 'MY 기본값', value: 'default', active: we.rest == null }, ...[0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(s => ({ label: s ? secText(s) : '자동 휴식 끄기', value: String(s), active: we.rest === s }))]);
+  if (v != null) A.setExerciseField(t, we.id, { rest: v === 'default' ? null : +v }, false);
 }
 
 // ---------- 현재 세트 포커스 (한 손 조작용 큰 숫자 카드) ----------
@@ -287,7 +286,7 @@ export function focusHtml(session, focusId) {
     </div>
     <div class="focus-body">
       ${ex ? `<span class="focus-art">${exerciseArt(ex)}</span>` : ''}
-      <div class="focus-setno ${set ? '' : 'all'}">${set ? `<small>SET</small><b>${setNo}</b><i>/ ${work}</i>` : `${icon('check')}<b>${we.sets.length}</b><i>세트 완료</i>`}</div>
+      <div class="focus-setno ${setNo === 'W' ? 'is-warmup' : set ? '' : 'all'}">${set ? `<b>${setNo === 'W' ? '웜업' : setNo}</b>${setNo === 'W' ? '' : `<i>/ ${work}세트</i>`}` : `${icon('check')}<b>${we.sets.length}</b><i>세트 완료</i>`}</div>
       <dl class="focus-ref">
         <div><dt>이전</dt><dd>${prevSet ? esc(setText(prevSet, we.track)) : '—'}</dd></div>
         <div><dt>최고</dt><dd>${best ? esc(best) : '—'}</dd></div>
@@ -296,7 +295,7 @@ export function focusHtml(session, focusId) {
     ${set ? `<div class="focus-vals f${fields.length}">${fields.map(([f, u]) => {
       const steps = f === 'kg' || f === 'reps';
       return `<div class="fv">
-        <label for="fv-${set.id}-${f}">${esc(u)}</label>
+        <label for="fv-${set.id}-${f}">${({ kg: `무게 · ${u}`, reps: '횟수 · 회', sec: '시간 · 초', min: '시간 · 분', km: `거리 · ${u}` })[f]}</label>
         <div class="fv-row">
           ${steps ? `<button type="button" class="fv-btn" data-action="set-step" data-field="${f}" data-sign="-1" aria-label="${esc(u)} 줄이기">−</button>` : ''}
           <input id="fv-${set.id}-${f}" class="s-in fv-in" data-f="${f}" type="number" inputmode="${f === 'reps' || f === 'sec' ? 'numeric' : 'decimal'}" step="any" min="0"

@@ -92,7 +92,7 @@ function workoutExercise(ex, { sets, kg = null, reps = null, rest } = {}, sessio
   const n = Math.max(1, Math.min(20, sets || prev?.sets.length || (ex.track === 'cardio' || ex.track === 'stretch' ? 1 : 3)));
   return {
     id: uid(), exId: ex.id, name: ex.ko, part: ex.part, type: ex.type, track: ex.track,
-    rest: rest ?? ex.rest ?? (ex.track === 'cardio' || ex.track === 'stretch' ? 0 : S.settings.restDefault),
+    rest: rest ?? null,
     note: '',
     sets: Array.from({ length: n }, () => newSet(targetValues(ex.track, kg, reps))),
   };
@@ -114,10 +114,23 @@ export function elapsedSec(s, now = Date.now()) {
 }
 
 /** 휴식 남은 시간(초) */
-export function restLeft(s, now = Date.now()) {
-  if (!s?.rest) return 0;
-  if (s.rest.pausedLeft != null) return Math.ceil(s.rest.pausedLeft / 1000);
-  return Math.max(0, Math.ceil((s.rest.endsAt - now) / 1000));
+export function restTiming(s, now = Date.now()) {
+  const rest = s?.rest;
+  if (!rest) return { left: 0, overtime: 0, ended: false, paused: false };
+  const paused = rest.pausedLeft != null;
+  const remaining = rest.pausedLeft ?? (rest.endsAt - now);
+  return {
+    left: Math.max(0, Math.ceil(remaining / 1000)),
+    overtime: Math.max(0, Math.floor(-remaining / 1000)),
+    ended: remaining <= 0,
+    paused,
+  };
+}
+
+export const restLeft = (s, now) => restTiming(s, now).left;
+
+export function exerciseRest(we) {
+  return we.rest ?? (we.track === 'cardio' || we.track === 'stretch' ? 0 : S.settings.restDefault);
 }
 
 // ---------- 대상 세션(진행 중 운동 / 기록 편집 초안) 변경 ----------
@@ -204,7 +217,7 @@ export const sessionActions = {
         set.done = true;
         set.doneAt = Date.now();
         if (t === 'active') {
-          const seconds = set.rest ?? we.rest ?? S.settings.restDefault;
+          const seconds = set.rest ?? exerciseRest(we);
           const hasNext = s.exercises.some(ex => ex.sets.some(item => !item.done));
           const startedAt = Date.now();
           s.rest = S.settings.autoRest && seconds > 0 && !s.pausedAt && hasNext
@@ -257,7 +270,7 @@ export const workout = {
     return mutate('active', s => {
       if (s.pausedAt) return;
       s.pausedAt = Date.now();
-      if (s.rest) s.rest.pausedLeft = Math.max(0, s.rest.endsAt - Date.now());
+      if (s.rest) s.rest.pausedLeft = s.rest.endsAt - s.pausedAt;
     });
   },
   resume() {
@@ -271,10 +284,14 @@ export const workout = {
   adjustRest(delta) {
     return mutate('active', s => {
       if (!s.rest) return;
-      if (s.rest.pausedLeft != null) s.rest.pausedLeft = Math.max(0, s.rest.pausedLeft + delta * 1000);
-      else s.rest.endsAt = Math.max(Date.now(), s.rest.endsAt + delta * 1000);
-      s.rest.total = Math.max(1, s.rest.total + delta);
-      if (restLeft(s) > 0) s.rest.alerted = false;
+      const now = Date.now();
+      const remaining = s.rest.pausedLeft ?? (s.rest.endsAt - now);
+      if (remaining <= 0 && delta <= 0) return;
+      const adjusted = Math.max(0, Math.max(0, remaining) + delta * 1000);
+      if (s.rest.pausedLeft != null) s.rest.pausedLeft = adjusted;
+      else s.rest.endsAt = now + adjusted;
+      s.rest.total = remaining <= 0 ? delta : Math.max(1, s.rest.total + delta);
+      if (adjusted > 0) s.rest.alerted = false;
     });
   },
   startRest(sec) {
@@ -368,7 +385,7 @@ export const routines = {
   item: (exId, patch = {}) => {
     const ex = exById(exId);
     const one = ex?.track === 'cardio' || ex?.track === 'stretch';
-    return { id: uid(), exId, sets: one ? 1 : 3, kg: null, reps: one ? null : 10, rest: ex?.rest || (one ? 0 : S.settings.restDefault), ...patch };
+    return { id: uid(), exId, sets: one ? 1 : 3, kg: null, reps: one ? null : 10, rest: one ? 0 : null, ...patch };
   },
   save(r) {
     const clean = { ...r, name: (r.name || '').trim().slice(0, 30) || '새 루틴', updatedAt: Date.now() };
@@ -412,7 +429,7 @@ export const routines = {
         let id = exId;
         if (!exById(exId) && custom) id = addCustomExercise(custom).id;
         if (!exById(id)) return null;
-        return { id: uid(), exId: id, sets: +sets || 3, kg: kg ?? null, reps: reps ?? null, rest: +rest || 0 };
+        return { id: uid(), exId: id, sets: +sets || 3, kg: kg ?? null, reps: reps ?? null, rest: rest == null ? null : +rest || 0 };
       }).filter(Boolean);
       return r.items.length ? routines.save(r) : null;
     } catch {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initState, getState, workout, sessionActions, restLeft, allExercises, exById } from '../js/workout/state.js';
+import { initState, getState, workout, sessionActions, restLeft, restTiming, updateSettings, allExercises, exById } from '../js/workout/state.js';
 import { KEYS } from '../js/workout/store.js';
 import { sessionSummary } from '../js/workout/calc.js';
 import { catalogExercise, replaceCatalog } from '../js/data/catalog.js';
@@ -22,7 +22,7 @@ function storage() {
 }
 
 function page(id) {
-  const root = { innerHTML: '' };
+  const root = { innerHTML: '', querySelector: () => null };
   ROUTES.find(route => route.id === id).view.render(root, getState());
   return root.innerHTML;
 }
@@ -33,6 +33,7 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.en), ['HOME', 'TRAIN', 'GROWTH', 'LOG', 'STATS']);
   assert.match(page('home'), /data-action="start-main"[\s\S]*운동 시작/);
   assert.ok(workout.start({ exIds: ['bench-press'] }).ok);
+  updateSettings({ restDefault: 75 });
 
   const { id, sets } = getState().active.exercises[0];
   assert.match(page('training'), /data-action="set-step"/);
@@ -40,16 +41,22 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   assert.ok(sessionActions.toggleDone('active', id, sets[0].id).ok);
 
   const rest = getState().active.rest;
-  assert.equal(rest.endsAt - rest.startedAt, 150000);
+  assert.equal(rest.endsAt - rest.startedAt, 75000);
   assert.equal(restLeft(getState().active, rest.endsAt - 12000), 12);
+  assert.deepEqual(restTiming(getState().active, rest.endsAt + 3000), { left: 0, overtime: 3, ended: true, paused: false });
   assert.match(page('home'), /휴식 중/);
   assert.match(page('training'), /rest-dock on/);
 
   initState(db);
+  assert.equal(getState().settings.restDefault, 75);
   assert.equal(getState().active.rest.endsAt, rest.endsAt);
   assert.equal(getState().active.exercises[0].sets[0].kg, 60);
   workout.adjustRest(30);
   assert.equal(getState().active.rest.endsAt, rest.endsAt + 30000);
+  sessionActions.setSessionField('active', { rest: { ...rest, endsAt: Date.now() - 20000, alerted: true } });
+  workout.adjustRest(15);
+  assert.equal(restLeft(getState().active), 15);
+  assert.equal(getState().active.rest.alerted, false);
   workout.skipRest();
   const complete = workout.finish();
   assert.ok(complete.ok);
@@ -137,14 +144,15 @@ test('TRAIN focus card shows the current set with big inputs and moves on after 
   assert.equal(workout.start({ exIds: ['bench-press'] }).ok, true);
   let html = page('training');
   assert.match(html, /class="focus"/);
-  assert.match(html, /<small>SET<\/small><b>1<\/b>/);
+  assert.match(html, /class="focus-setno "[^>]*><b>1<\/b>/);
+  assert.match(html, /<details class="live-sets"\s*>/);
   assert.match(html, /data-action="toggle-done">[\s\S]*1세트 완료/);
   const we = getState().active.exercises[0];
   sessionActions.updateSet('active', we.id, we.sets[0].id, { kg: 60, reps: 8 });
   assert.equal(sessionActions.toggleDone('active', we.id, we.sets[0].id).ok, true);
   html = page('training');
-  assert.match(html, /<small>SET<\/small><b>2<\/b>/);
-  assert.match(html, /rest-dock on full/, 'rest opens as the large timer');
+  assert.match(html, /class="focus-setno "[^>]*><b>2<\/b>/);
+  assert.match(html, /<dialog class="rest-dock on full/, 'rest opens as a full-screen dialog');
   assert.ok(getState().active.exercises[0].sets[0].done && getState().active.exercises[0].sets[0].kg === 60, 'completed set keeps its own values');
   workout.discard();
 });
