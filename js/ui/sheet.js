@@ -36,8 +36,11 @@ export function renderSheet() {
   const active = document.activeElement;
   const keepId = active && body.contains(active) && active.id;
   const caret = keepId ? [active.selectionStart, active.selectionEnd] : null;
+  // 가로로 넘기는 칩 줄은 다시 그려도 보던 위치를 유지
+  const xs = new Map([...body.querySelectorAll('[data-x]')].map(x => [x.dataset.x, x.scrollLeft]));
   body.innerHTML = cur.render();
   body.scrollTop = scroll;
+  body.querySelectorAll('[data-x]').forEach(x => { x.scrollLeft = xs.get(x.dataset.x) || 0; });
   if (keepId) {
     const el = body.querySelector(`#${CSS.escape(keepId)}`);
     if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...caret); } catch { /* 일부 입력은 커서 위치를 지원하지 않음 */ } }

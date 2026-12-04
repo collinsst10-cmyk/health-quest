@@ -1,7 +1,7 @@
 const prefix = 'yongwon-gym-shell-';
-const version = prefix + '7';
+const version = prefix + '8';
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/data/exerciseDb.js',
   './js/router.js',
@@ -42,6 +42,9 @@ const assets = [
   './js/game/growth.js',
   './js/views/game.js',
   './js/views/growth.js',
+  './js/ui/install.js',
+  './js/workout/backup.js',
+  ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'apple-touch-icon', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
   ...['anatomy-front', 'anatomy-back', 'char-tired', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'char-' + n)].map(f => './assets/game/' + f + '.webp'),
 ];
 

@@ -1,8 +1,9 @@
-// MY PAGE — 프로필, 환경 설정, 데이터 관리
+// MY — 간결한 프로필(핵심 수치) + 설정 목록. 경력·선호·목표와 세부 기록 설정은 편집 시트로 분리
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
-import { confirmSheet, promptSheet } from '../ui/sheet.js';
-import { updateProfile, updateSettings, exportAll, exportCsv, importAll, resetAll } from '../workout/state.js';
+import { confirmSheet, promptSheet, openSheet } from '../ui/sheet.js';
+import { installEnv, openInstallGuide } from '../ui/install.js';
+import { getState, updateProfile, updateSettings, exportAll, exportCsv, importAll, resetAll } from '../workout/state.js';
 import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
 import { todayKey } from '../utils/date.js';
@@ -13,68 +14,117 @@ const PREFS = ['웨이트', '맨몸', '유산소', '스트레칭'];
 const SCOPES = [['public', '전체 공개'], ['friends', '친구 공개'], ['private', '비공개']];
 
 const seg = (key, value, options) => `<div class="seg sm-seg">${options.map(([v, l]) => `<button type="button" class="${String(value) === String(v) ? 'active' : ''}" data-action="set" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
-const toggle = (key, on, label) => `<label class="switch-line"><span>${label}</span><input type="checkbox" class="switch" data-change="toggle" data-k="${key}" ${on ? 'checked' : ''}></label>`;
+const toggle = (key, on, label, sub = '') => `<label class="set-row switch-row"><span class="sr-label">${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="switch" data-change="toggle" data-k="${key}" ${on ? 'checked' : ''}></label>`;
+
+// 설정 목록 한 줄: 왼쪽 이름, 오른쪽 값·조작
+const row = (label, control, sub = '') => `<div class="set-row"><span class="sr-label">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="sr-ctl">${control}</span></div>`;
+const linkRow = (label, action, value = '', ico = 'chevron', extra = '') => `<button type="button" class="set-row link-row ${extra}" data-action="${action}"><span class="sr-label">${label}</span><span class="sr-ctl">${value ? `<em>${value}</em>` : ''}${icon(ico)}</span></button>`;
+const restText = v => (v >= 60 ? `${Math.floor(v / 60)}분${v % 60 ? ` ${v % 60}초` : ''}` : `${v}초`);
 
 export function render(root, st) {
   const { profile: p, settings: s } = st;
   const done = doneSessions(st.sessions);
   const totalSec = done.reduce((n, x) => n + sessionSummary(x).durationSec, 0);
+  const sets = done.reduce((n, x) => n + sessionSummary(x).sets, 0);
+  const env = installEnv();
   root.innerHTML = `
-  <div class="page-head"><h1>마이페이지</h1></div>
-  <div class="mypage">
-    <section class="panel profile">
-      <div class="pf-row">
-        <label class="pf-avatar" aria-label="프로필 이미지 변경">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc((p.nickname || '나').slice(0, 1))}</span>`}
-          <input type="file" accept="image/*" data-change="photo" hidden><i>${icon('edit')}</i></label>
-        <div class="pf-main">
-          <button type="button" class="pf-name" data-action="nickname">${esc(p.nickname)} ${icon('edit')}</button>
-          <div class="muted sm">${p.createdAt ? `${esc(p.createdAt)}부터 기록` : ''}</div>
-          <div class="pf-stats"><span><b>${done.length}</b>회 운동</span><span><b>${dur(totalSec)}</b></span></div>
-        </div>
+  <div class="mypage my-compact">
+    <section class="my-profile">
+      <label class="pf-avatar sm" aria-label="프로필 이미지 변경">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc((p.nickname || '나').slice(0, 1))}</span>`}
+        <input type="file" accept="image/*" data-change="photo" hidden></label>
+      <div class="my-id">
+        <button type="button" class="pf-name" data-action="nickname">${esc(p.nickname)} ${icon('edit')}</button>
+        <small>${p.createdAt ? `${esc(p.createdAt)}부터 기록` : '오늘부터 기록'}${p.career ? ` · 경력 ${esc(p.career)}` : ''}</small>
       </div>
-      <div class="field">운동 경력<select class="input" data-change="profile" data-k="career">${CAREERS.map(c => `<option value="${c}" ${p.career === c ? 'selected' : ''}>${c || '선택 안 함'}</option>`).join('')}</select></div>
-      <div class="field">선호 운동<div class="chips wrap">${PREFS.map(x => `<button type="button" class="chip sm ${p.prefer?.includes(x) ? 'active' : ''}" data-action="prefer" data-v="${x}">${x}</button>`).join('')}</div></div>
-      <label class="field">개인 운동 목표<input class="input" data-change="profile" data-k="goal" maxlength="60" placeholder="예: 벤치프레스 100kg" value="${esc(p.goal || '')}"></label>
+      <button type="button" class="btn ghost sm" data-action="edit-profile">편집</button>
     </section>
+    <div class="my-stats">
+      <div><b>${done.length}</b><small>운동 횟수</small></div>
+      <div><b>${dur(totalSec)}</b><small>총 운동 시간</small></div>
+      <div><b>${sets}</b><small>완료 세트</small></div>
+    </div>
+    ${p.goal ? `<p class="my-goal">${icon('trophy')} ${esc(p.goal)}</p>` : ''}
 
-    <section class="panel settings">
-      <h2 class="block-title">${icon('settings')} 운동 설정</h2>
-      <div class="set-line"><span>주간 운동 목표</span>
-        <div class="stepper"><button type="button" class="icon-btn" data-action="goal" data-v="-1" aria-label="줄이기">${icon('minus')}</button><b>${s.weeklyGoal}<small>일</small></b><button type="button" class="icon-btn" data-action="goal" data-v="1" aria-label="늘리기">${icon('plus')}</button></div></div>
-      <div class="set-line"><span>기본 휴식 시간</span><select class="input sm" data-change="setting" data-k="restDefault">${[30, 45, 60, 75, 90, 120, 150, 180, 240].map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${v >= 60 ? `${Math.floor(v / 60)}분${v % 60 ? ` ${v % 60}초` : ''}` : `${v}초`}</option>`).join('')}</select></div>
-      <div class="set-line"><span>중량 단위</span>${seg('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div>
-      <div class="set-line"><span>거리 단위</span>${seg('distUnit', s.distUnit, [['km', 'km'], ['mi', 'mi']])}</div>
-      <div class="set-line"><label for="weight-step">중량 증감 단위</label><input id="weight-step" class="input step-input" type="number" min="0.1" max="50" step="0.1" data-change="step" data-k="weightStep" value="${s.weightStep}"></div>
-      <div class="set-line"><label for="rep-step">반복 증감 단위</label><input id="rep-step" class="input step-input" type="number" min="1" max="20" step="1" data-change="step" data-k="repStep" value="${s.repStep}"></div>
-      ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : ''}
-      ${toggle('autoRest', s.autoRest, '세트 완료 시 휴식 타이머 자동 시작')}
+    <h2 class="set-title">운동</h2>
+    <div class="set-list">
+      ${row('주간 운동 목표', `<span class="stepper"><button type="button" class="icon-btn" data-action="goal" data-v="-1" aria-label="줄이기">${icon('minus')}</button><b>${s.weeklyGoal}<small>일</small></b><button type="button" class="icon-btn" data-action="goal" data-v="1" aria-label="늘리기">${icon('plus')}</button></span>`)}
+      ${row('<label for="rest-default">기본 휴식 시간</label>', `<select id="rest-default" class="input sm" data-change="setting" data-k="restDefault">${[30, 45, 60, 75, 90, 120, 150, 180, 240].map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${restText(v)}</option>`).join('')}</select>`)}
+      ${row('중량 단위', seg('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']]))}
+      ${toggle('autoRest', s.autoRest, '세트 완료 시 휴식 시작')}
+      ${linkRow('기록 세부 설정', 'more-settings', `${s.weightStep}${s.unit} · ${s.repStep}회 · ${s.distUnit}`)}
+    </div>
 
-      <h2 class="block-title">${icon('timer')} 알림</h2>
-      ${navigator.vibrate ? toggle('vibrate', s.vibrate, '진동') : ''}
+    <h2 class="set-title">화면 · 알림</h2>
+    <div class="set-list">
+      ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : row('운동 중 화면 켜두기', '<em class="muted sm">이 브라우저 미지원</em>')}
+      ${navigator.vibrate ? toggle('vibrate', s.vibrate, '진동 피드백', '세트 완료·휴식 종료') : ''}
       ${toggle('sound', s.sound, '휴식 종료 소리')}
-      ${window.Notification ? toggle('notify', s.notify, '브라우저 알림 · 기기 잠금 중 제한') : ''}
+      ${window.Notification ? toggle('notify', s.notify, '휴식 종료 알림', '기기 잠금 중에는 늦거나 오지 않을 수 있음') : ''}
+      ${row('화면 모드', seg('theme', s.theme, [['dark', '다크'], ['light', '라이트'], ['system', '시스템']]))}
+    </div>
 
-      <h2 class="block-title">${icon('lock')} 개인정보 공개 범위</h2>
-      <div class="set-line"><span>운동 기록</span><select class="input sm" data-change="setting" data-k="shareWorkouts">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareWorkouts === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="set-line"><span>신체 정보</span><select class="input sm" data-change="setting" data-k="shareBody">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareBody === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <p class="muted sm">${social.status === 'in' ? '운동 기록 공개 범위는 피드에 올릴 때의 기본값이며, 친구가 내 운동한 날짜를 볼 수 있는지도 정합니다(비공개면 친구도 볼 수 없음. 단, 함께 참여한 공동 목표 안에서는 날짜가 집계됩니다). 신체 정보는 서버로 전송하지 않으므로 이 기기 밖에서는 보이지 않습니다.' : '운동 기록은 이 기기에 저장됩니다. 커뮤니티에 로그인해 직접 공유한 요약과 운동한 날짜만 서버에 올라가며, 신체 정보는 전송하지 않습니다.'}</p>
-      <div class="set-line"><span>커뮤니티 계정</span>${social.status === 'in' ? `<a href="#/community" class="link">${esc(social.me?.nickname || '로그인됨')} ${icon('chevron')}</a>` : social.status === 'off' ? '<span class="muted sm">서버 미연결</span>' : `<a href="#/community" class="link">로그인 ${icon('chevron')}</a>`}</div>
+    <h2 class="set-title">앱</h2>
+    <div class="set-list">
+      ${linkRow(env.standalone ? '앱으로 실행 중' : '앱으로 설치하기', 'install', env.standalone ? '설치됨' : '홈 화면에 추가', env.standalone ? 'check' : 'chevron')}
+    </div>
 
-      <h2 class="block-title">테마</h2>
-      <div class="set-line"><span>화면 모드</span>${seg('theme', s.theme, [['light', '라이트'], ['dark', '다크'], ['system', '시스템']])}</div>
-    </section>
+    <h2 class="set-title">계정 · 개인정보</h2>
+    <div class="set-list">
+      ${social.status === 'in' ? linkRow('커뮤니티 계정', 'community', esc(social.me?.nickname || '로그인됨')) : social.status === 'off' ? row('커뮤니티 계정', '<em class="muted sm">서버 미연결</em>') : linkRow('커뮤니티 로그인', 'community')}
+      ${row('<label for="share-w">운동 기록 공개</label>', `<select id="share-w" class="input sm" data-change="setting" data-k="shareWorkouts">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareWorkouts === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+      ${row('<label for="share-b">신체 정보 공개</label>', `<select id="share-b" class="input sm" data-change="setting" data-k="shareBody">${SCOPES.map(([v, l]) => `<option value="${v}" ${s.shareBody === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`, '서버로 전송하지 않음')}
+    </div>
 
-    <section class="panel data">
-      <h2 class="block-title">데이터 관리</h2>
-      <div class="btn-grid">
-        <button type="button" class="btn ghost" data-action="csv">${icon('download')} CSV 내보내기</button>
-        <button type="button" class="btn ghost" data-action="backup">${icon('download')} 전체 백업 (JSON)</button>
-        <label class="btn ghost file">${icon('upload')} 백업 복구<input type="file" accept="application/json,.json" data-change="restore" hidden></label>
-      </div>
-      ${st.meta.migratedSessions ? `<p class="muted sm">이전 버전 운동 기록 ${st.meta.migratedSessions}일치를 새 운동일지로 옮겼습니다. 원본과 이전 게임 데이터는 보존되어 있습니다.</p>` : ''}
-      <button type="button" class="btn danger wide" data-action="reset">${icon('trash')} 운동 데이터 전체 삭제</button>
-    </section>
+    <h2 class="set-title">데이터</h2>
+    <div class="set-list">
+      ${linkRow('전체 백업 (JSON)', 'backup', '', 'download')}
+      ${linkRow('CSV 내보내기', 'csv', '', 'download')}
+      <label class="set-row link-row file"><span class="sr-label">백업 복구</span><span class="sr-ctl">${icon('upload')}</span><input type="file" accept="application/json,.json" data-change="restore" hidden></label>
+      ${linkRow('운동 데이터 전체 삭제', 'reset', '', 'trash', 'danger-row')}
+    </div>
+    <p class="my-foot">운동 기록은 이 기기에 저장됩니다.${st.meta.migratedSessions ? ` 이전 버전 기록 ${st.meta.migratedSessions}일치를 옮겼습니다.` : ''}</p>
   </div>`;
+}
+
+/** 프로필 편집: 경력·선호 운동·목표 */
+function openProfileEdit() {
+  openSheet({
+    title: '프로필 편집',
+    render: () => {
+      const p = getState().profile;
+      return `<div class="field">운동 경력<div class="chips wrap">${CAREERS.filter(Boolean).map(c => `<button type="button" class="chip sm ${p.career === c ? 'active' : ''}" data-action="career" data-v="${c}">${c}</button>`).join('')}</div></div>
+        <div class="field">선호 운동<div class="chips wrap">${PREFS.map(x => `<button type="button" class="chip sm ${p.prefer?.includes(x) ? 'active' : ''}" data-action="prefer" data-v="${x}">${x}</button>`).join('')}</div></div>
+        <label class="field">개인 운동 목표<input id="pf-goal" class="input" maxlength="60" placeholder="예: 벤치프레스 100kg" value="${esc(p.goal || '')}"></label>
+        <div class="sheet-foot"><button type="button" class="btn primary big" data-action="done">완료</button></div>`;
+    },
+    onInput: el => { if (el.id === 'pf-goal') updateProfile({ goal: el.value.trim() }); return false; },
+    onAction: (a, el) => {
+      const p = getState().profile;
+      if (a === 'career') { updateProfile({ career: p.career === el.dataset.v ? '' : el.dataset.v }); return true; }
+      if (a === 'prefer') { const cur = p.prefer || []; const v = el.dataset.v; updateProfile({ prefer: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] }); return true; }
+      if (a === 'done') return 'close';
+      return false;
+    },
+  });
+}
+
+/** 기록 세부 설정: 증감 단위·거리 단위 */
+function openMoreSettings() {
+  openSheet({
+    title: '기록 세부 설정',
+    render: () => {
+      const s = getState().settings;
+      const chips = (k, list, unit) => `<div class="chips wrap">${list.map(v => `<button type="button" class="chip sm ${s[k] === v ? 'active' : ''}" data-action="pick-step" data-k="${k}" data-v="${v}">${v}${unit}</button>`).join('')}</div>`;
+      return `<div class="field">중량 증감 단위${chips('weightStep', [0.5, 1, 1.25, 2.5, 5], s.unit)}</div>
+        <div class="field">반복 증감 단위${chips('repStep', [1, 2, 5], '회')}</div>
+        <div class="field">거리 단위<div class="chips wrap">${[['km', 'km'], ['mi', 'mi']].map(([v, l]) => `<button type="button" class="chip sm ${s.distUnit === v ? 'active' : ''}" data-action="pick-dist" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+    },
+    onAction: (a, el) => {
+      if (a === 'pick-step') { updateSettings({ [el.dataset.k]: Number(el.dataset.v) }); return true; }
+      if (a === 'pick-dist') { updateSettings({ distUnit: el.dataset.v }); return true; }
+      return false;
+    },
+  });
 }
 
 function download(name, text, type) {
@@ -116,6 +166,10 @@ export function onAction(action, el, root, st) {
       updateProfile({ prefer: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] });
       return false;
     }
+    case 'edit-profile': openProfileEdit(); return false;
+    case 'more-settings': openMoreSettings(); return false;
+    case 'install': openInstallGuide(); return false;
+    case 'community': location.hash = '#/community'; return false;
     case 'goal': updateSettings({ weeklyGoal: Math.min(7, Math.max(1, s.weeklyGoal + +el.dataset.v)) }); return false;
     case 'set': updateSettings({ [el.dataset.k]: el.dataset.v }); return false;
     case 'csv': download(`yongwon-gym-${todayKey()}.csv`, exportCsv(), 'text/csv'); return false;

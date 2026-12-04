@@ -12,11 +12,17 @@ import { clock } from './js/ui/format.js';
 import { esc } from './js/utils/dom.js';
 import { initSocial, onSocial, social } from './js/social/social.js';
 import { checkLevelUp } from './js/views/game.js';
+import { initInstall, refresh as refreshInstall, installEnv } from './js/ui/install.js';
+import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersist } from './js/workout/backup.js';
+import { KEYS } from './js/workout/store.js';
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
 const topActions = document.getElementById('top-actions');
 const activeBar = document.getElementById('active-bar');
+const topTitle = document.getElementById('top-title');
+const topBack = document.getElementById('top-back');
+topBack.addEventListener('click', () => { if (history.length > 1) history.back(); else location.hash = `#/${route.id}`; });
 let route = null;
 let params = new URLSearchParams();
 // 관리자모드의 모바일 미리보기(iframe) 안에서는 회원 화면만 보여준다
@@ -29,6 +35,11 @@ function renderNav() {
       ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' && social.incoming ? `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>` : ''}
     </a>`).join('');
   const { profile } = getState();
+  // 휴대폰 상단: 홈은 로고, 다른 화면은 제목(+특정 항목을 연 경우 뒤로가기)
+  const sub = route && route.id !== 'home';
+  document.body.classList.toggle('top-sub', !!sub);
+  topTitle.textContent = sub ? route.ko : '';
+  topBack.hidden = !(sub && params.toString());
   topActions.innerHTML = `
     <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
     ${admin.status === 'in' && !inPreview ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
@@ -70,6 +81,8 @@ function renderView({ animate = false } = {}) {
   document.body.classList.toggle('is-training', route.id === 'training' && !!state.active);
   renderNav();
   renderActiveBar();
+  // 설치 안내는 운동 중·관리자 화면에서는 띄우지 않는다
+  refreshInstall(!!state.active || route.id === 'admin' || inPreview);
 }
 
 // 메뉴마다 스크롤 위치를 기억해 돌아왔을 때 다시 맞출 필요가 없게 한다
@@ -234,9 +247,41 @@ function tick() {
 // ---------- 시작 ----------
 onSaveError(() => toast('저장 공간이 부족해 저장하지 못했습니다. 데이터를 내보내 백업하세요', 'warn'));
 restoreCatalog();
-initState();
+initState(globalThis.localStorage, mirror);
+// 기록 보호: localStorage가 비워졌으면 IndexedDB 사본으로 되살리고, 아니면 사본을 최신으로 맞춘다
+(async () => {
+  const keys = Object.values(KEYS).filter(k => k !== KEYS.legacy);
+  try {
+    if (await restoreIfWiped(localStorage, keys, [KEYS.sessions, KEYS.active, KEYS.routines])) {
+      try { sessionStorage.setItem('yongwon-gym-restored', '1'); } catch { /* 무시 */ }
+      location.reload();
+      return;
+    }
+  } catch { /* 복구 실패 시 현재 상태로 계속 */ }
+  mirrorAll(localStorage, keys);
+  startMirror();
+  try { if (sessionStorage.getItem('yongwon-gym-restored')) { sessionStorage.removeItem('yongwon-gym-restored'); toast('브라우저가 지운 운동 기록을 기기 안 사본에서 복구했습니다'); } } catch { /* 무시 */ }
+})();
+window.addEventListener('pagehide', flushNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); });
+// 운동을 기록하기 시작하면 저장 공간을 지워지지 않게 요청
+subscribe(ev => { if (ev.started) requestPersist(); });
+if (getState().sessions.length || installEnv().standalone) requestPersist();
+// 네트워크 상태 안내: 운동 기록은 기기에 저장되므로 끊겨도 계속 기록 가능
+window.addEventListener('offline', () => toast('오프라인입니다. 운동 기록은 이 기기에 계속 저장됩니다'));
+window.addEventListener('online', () => toast('다시 연결되었습니다'));
 initSheet();
 initSortable(viewEl);
+initInstall();
+// 홈 화면 앱으로 실행 중이면 표시 (상태 표시줄 영역 등 CSS 분기)
+document.documentElement.classList.toggle('standalone', installEnv().standalone);
+// 휴대폰 키보드가 올라오면 하단 메뉴·고정 버튼이 입력칸을 가리지 않도록 숨김
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const onVV = () => document.body.classList.toggle('kb-open', vv.height < window.innerHeight * 0.78 && /input|textarea|select/i.test(document.activeElement?.tagName || ''));
+  vv.addEventListener('resize', onVV);
+  document.addEventListener('focusout', () => setTimeout(onVV, 120));
+}
 // 저장된 타이머는 화면이 닫힌 시간도 포함해 계산한다.
 
 

@@ -1,5 +1,23 @@
 import { esc } from '../utils/dom.js';
-import { muscleTile } from './muscleMap.js';
+import { muscleTile, muscleArt } from './muscleMap.js';
+import { muscleGroups } from '../data/exerciseDb.js';
+
+/**
+ * 운동 목록용 작은 그림: 사진 → 동작 도해 → 주동근(진한 빨강)·보조근(어두운 빨강)을 칠한 근육 그림 순.
+ * 같은 부위라도 주동근이 다르면 그림이 달라 운동끼리 구분된다.
+ */
+export function exerciseThumb(ex) {
+  if (ex.media?.cover) return `<span class="ex-thumb photo"><img loading="lazy" decoding="async" src="${esc(ex.media.cover)}" alt=""></span>`;
+  const frames = poses[ex.id];
+  if (frames) return `<span class="ex-thumb pose">${figure(frames.at(-1))}</span>`;
+  const main = muscleGroups(ex.primary);
+  const selected = main.length ? main : [ex.part];
+  const secondary = muscleGroups(ex.secondary).filter(p => !selected.includes(p));
+  const rear = ['등', '삼두'].includes(selected[0]);
+  // 자극 부위가 크게 보이도록 상체/하체만 잘라 보여준다 (전신은 전체)
+  const box = selected.includes('전신') ? '0 0 200 432' : selected[0] === '하체' ? '30 200 140 140' : selected[0] === '복근' ? '45 95 110 110' : '25 50 150 150';
+  return `<span class="ex-thumb muscle">${muscleArt({ rear, selected, secondary }).replace(/viewBox="[^"]*"/, `viewBox="${box}"`)}</span>`;
+}
 
 const poses = {
   'bench-press': [

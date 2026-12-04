@@ -3,7 +3,7 @@
 import { esc } from '../utils/dom.js';
 import { workout, sessionActions, routines } from '../workout/state.js';
 import { muscleArt, musclePicker } from '../ui/muscleMap.js';
-import { exerciseArt } from '../ui/exerciseArt.js';
+import { exerciseArt, exerciseThumb } from '../ui/exerciseArt.js';
 import { choose } from '../ui/sheet.js';
 import { exerciseParts, muscleGroups } from '../data/exerciseDb.js';
 import { icon, toast } from '../ui/components.js';
@@ -13,20 +13,73 @@ import { getState, allExercises, exById, recentExerciseIds, toggleFavExercise, a
 import { lastPerformance } from '../workout/calc.js';
 import { partTag, setText, w, dist, secText, PART_COLORS } from '../ui/format.js';
 
-const ui = { q: '', parts: [], rear: false, map: false, equip: '', type: '', tab: 'all', picked: [], detail: null, form: null };
+const ui = { q: '', parts: [], rear: false, map: false, filter: false, equip: '', type: '', tab: 'all', picked: [], detail: null, form: null };
+// 부위 칩: 전체 + 근육 부위 + 유산소(유형으로 거름)
+const CARDIO = '유산소';
+const CHIPS = [...PARTS, CARDIO];
+
+const partMatch = x => !ui.parts.length || ui.parts.some(p => p === CARDIO ? exerciseMovement(x) === 'cardio' : exerciseParts(x).includes(p));
 
 function filtered() {
   const st = getState();
   let list = allExercises();
+  const recent = recentExerciseIds(30);
   if (ui.tab === 'fav') list = list.filter(x => st.favs.includes(x.id));
-  if (ui.tab === 'recent') { const ids = recentExerciseIds(30); list = ids.map(exById).filter(x => x && !x.inactive); }
+  if (ui.tab === 'recent') list = recent.map(exById).filter(x => x && !x.inactive);
   if (ui.tab === 'custom') list = list.filter(x => x.custom);
-  return list.filter(x => (!ui.parts.length || exerciseParts(x).some(p => ui.parts.includes(p))) && (!ui.equip || x.equip === ui.equip) && (!ui.type || exerciseMovement(x) === ui.type) && matchExercise(x, ui.q));
+  // 전체 목록은 최근에 한 운동을 맨 위로 (자주 하는 운동을 바로 찾게)
+  if (ui.tab === 'all' && !ui.q) list = [...recent.map(exById).filter(x => x && !x.inactive), ...list.filter(x => !recent.includes(x.id))];
+  return list.filter(x => partMatch(x) && (!ui.equip || x.equip === ui.equip) && (!ui.type || exerciseMovement(x) === ui.type) && matchExercise(x, ui.q));
 }
 
 const glyph = ex => `<span class="ex-glyph" style="--c:${PART_COLORS[ex.part] || '#8A9A95'}">${esc(ex.ko.slice(0, 1))}</span>`;
+const filterCount = () => (ui.equip ? 1 : 0) + (ui.type ? 1 : 0);
+
+// 선택 화면(pick/replace): 행 전체를 눌러 선택, 오른쪽 i 버튼은 상세
+function pickView(mode) {
+  const st = getState();
+  const list = filtered();
+  const recent = new Set(recentExerciseIds(30));
+  const n = ui.picked.length;
+  const fc = filterCount();
+  return `<div class="pick-screen">
+    <div class="pick-top">
+      <div class="pick-search">
+        <label class="search-box">${icon('search')}<input id="lib-q" type="search" enterkeyhint="search" placeholder="운동 검색 (한글·영문)" value="${esc(ui.q)}" autocomplete="off"></label>
+        <button type="button" class="icon-btn filter-btn ${ui.filter || fc ? 'on' : ''}" data-action="toggle-filter" aria-expanded="${ui.filter}" aria-label="상세 필터${fc ? ` ${fc}개 적용` : ''}">${icon('filter')}${fc ? `<i>${fc}</i>` : ''}</button>
+      </div>
+      ${ui.filter ? `<div class="pick-filter">
+        <div class="pf-row"><span>기구</span><div class="hchips" data-x="equip">${EQUIPMENT.map(e => `<button type="button" class="chip sm ${ui.equip === e ? 'active' : ''}" data-action="f-equip" data-v="${esc(e)}">${e}</button>`).join('')}</div></div>
+        <div class="pf-row"><span>유형</span><div class="hchips" data-x="type">${Object.entries(MOVEMENTS).map(([k, l]) => `<button type="button" class="chip sm ${ui.type === k ? 'active' : ''}" data-action="f-type" data-v="${k}">${l}</button>`).join('')}</div></div>
+        <div class="pf-foot"><button type="button" class="link" data-action="target-map">${ui.map ? '근육 지도 닫기' : '근육 지도로 부위 고르기'}</button>${fc || ui.parts.length ? '<button type="button" class="link" data-action="reset-filter">필터 초기화</button>' : ''}</div>
+        ${ui.map ? musclePicker({ rear: ui.rear, parts: ui.parts, cardMode: true }) : ''}
+      </div>` : ''}
+      <div class="seg tabs-seg">${[['all', '전체'], ['fav', '즐겨찾기'], ['recent', '최근'], ['custom', '내 운동']].map(([k, l]) => `<button type="button" class="${ui.tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="hchips part-chips" data-x="parts" role="group" aria-label="근육 부위">
+        <button type="button" class="chip ${ui.parts.length ? '' : 'active'}" data-action="part" data-v="">전체</button>
+        ${CHIPS.map(p => `<button type="button" class="chip ${ui.parts.includes(p) ? 'active' : ''}" data-action="part" data-v="${p}" aria-pressed="${ui.parts.includes(p)}">${p}</button>`).join('')}
+      </div>
+      ${fc ? `<div class="pf-applied">${[ui.equip, ui.type && MOVEMENTS[ui.type]].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}<button type="button" class="link" data-action="reset-filter">초기화</button></div>` : ''}
+    </div>
+    <ul class="pick-list" aria-label="운동 목록">
+      ${list.length ? list.map(ex => {
+        const on = ui.picked.includes(ex.id);
+        return `<li class="pick-row ${on ? 'on' : ''}">
+          <button type="button" class="pick-main" data-action="pick" data-id="${ex.id}" aria-pressed="${on}">
+            ${exerciseThumb(ex)}
+            <span class="pick-name"><b>${esc(ex.ko)}</b><small>${esc(ex.equip)} · ${esc(muscleGroups(ex.primary)[0] || ex.part)}${recent.has(ex.id) ? ' · <em>최근</em>' : ''}${st.favs.includes(ex.id) ? ` ${icon('star', 'fav-mini')}` : ''}</small></span>
+            <span class="pick-check" aria-hidden="true">${on ? (mode === 'pick' ? `<b>${ui.picked.indexOf(ex.id) + 1}</b>` : icon('check')) : ''}</span>
+          </button>
+          <button type="button" class="icon-btn pick-info" data-action="detail" data-id="${ex.id}" aria-label="${esc(ex.ko)} 정보">${icon('info')}</button>
+        </li>`;
+      }).join('') : `<li class="empty">${ui.tab === 'fav' ? '즐겨찾기한 운동이 없습니다' : ui.tab === 'recent' ? '최근 기록한 운동이 없습니다' : '검색 결과가 없습니다'}${ui.q ? `<button type="button" class="btn ghost sm" data-action="new-custom">${icon('plus')} 「${esc(ui.q)}」 직접 추가</button>` : ''}</li>`}
+    </ul>
+    ${mode === 'pick' ? `<div class="pick-foot"><button type="button" class="btn primary big" data-action="confirm" ${n ? '' : 'disabled'}>${n ? `운동 ${n}개 추가하기` : '운동을 선택하세요'}</button></div>` : ''}
+  </div>`;
+}
 
 function listView(mode) {
+  if (mode !== 'browse') return pickView(mode);
   const st = getState();
   const list = filtered();
   const sel = id => ui.picked.includes(id);
@@ -121,10 +174,12 @@ function customForm() {
  * @param {{mode?: 'browse'|'pick'|'replace', title?: string, onPick?: (ids: string[]) => void}} opts
  */
 export function openLibrary({ mode = 'browse', title, onPick, parts = [], detail = null } = {}) {
-  Object.assign(ui, { q: '', tab: 'all', equip: '', type: '', picked: [], detail, form: null, parts: [...parts], rear: false, map: false });
+  Object.assign(ui, { q: '', tab: 'all', equip: '', type: '', picked: [], detail, form: null, parts: [...parts], rear: false, map: false, filter: false });
   openSheet({
-    title: title || (mode === 'browse' ? '운동 라이브러리' : mode === 'replace' ? '운동 교체' : '운동 추가'),
+    title: title || (mode === 'browse' ? '운동 도감' : mode === 'replace' ? '운동 교체' : '운동 추가'),
     wide: true,
+    full: true,
+    head: { label: '직접 추가', action: 'new-custom' },
     render: () => (ui.form ? customForm() : ui.detail ? detailView(mode) : listView(mode)),
     onInput: (el, root, isChange) => {
       if (el.id === 'lib-q') { ui.q = el.value; return true; }
@@ -138,6 +193,16 @@ export function openLibrary({ mode = 'browse', title, onPick, parts = [], detail
       const id = el.dataset?.id;
       switch (a) {
         case 'tab': ui.tab = el.dataset.v; return true;
+        case 'toggle-filter': ui.filter = !ui.filter; return true;
+        case 'f-equip': ui.equip = ui.equip === el.dataset.v ? '' : el.dataset.v; return true;
+        case 'f-type': ui.type = ui.type === el.dataset.v ? '' : el.dataset.v; return true;
+        case 'reset-filter': ui.equip = ''; ui.type = ''; ui.parts = []; return true;
+        case 'part': {
+          const p = el.dataset.v;
+          ui.parts = !p || (ui.parts.length === 1 && ui.parts[0] === p) ? [] : [p];
+          document.querySelector('.sheet .sheet-body')?.scrollTo({ top: 0 });
+          return true;
+        }
         case 'target-map': ui.map = !ui.map; return true;
         case 'clear-parts': ui.parts = []; return true;
         case 'muscle-side': ui.rear = el.dataset.v === 'rear'; return true;

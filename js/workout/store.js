@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS = {
   shareWorkouts: 'friends',
   shareBody: 'private',
   theme: 'dark',
-  wakeLock: false,
+  wakeLock: true, // 운동 중에만 화면 켜두기 (지원 브라우저)
   weightStep: 2.5,
   repStep: 1,
 };
@@ -45,11 +45,13 @@ function read(storage, key, fallback) {
   }
 }
 
-export function createWorkoutStore(storage = globalThis.localStorage, onError = () => {}) {
+/** onWrite(key, 문자열|null): 저장 성공 직후 호출 — IndexedDB 사본(backup.js)에 쓰인다 */
+export function createWorkoutStore(storage = globalThis.localStorage, onError = () => {}, onWrite = () => {}) {
   const write = (key, value) => {
     try {
       if (value == null) storage.removeItem(key);
       else storage.setItem(key, JSON.stringify(value));
+      try { onWrite(key, value == null ? null : storage.getItem(key)); } catch { /* 사본은 선택 사항 */ }
       return true;
     } catch (err) {
       onError(err);

@@ -17,8 +17,8 @@ let saveErrorHandler = () => {};
 
 export const onSaveError = fn => { saveErrorHandler = fn; };
 
-export function initState(storage = globalThis.localStorage) {
-  store = createWorkoutStore(storage, err => saveErrorHandler(err));
+export function initState(storage = globalThis.localStorage, onWrite) {
+  store = createWorkoutStore(storage, err => saveErrorHandler(err), onWrite);
   S = store.load();
   if (!S.meta.migratedV2) {
     const { sessions, custom, body } = migrateLegacy(store.loadLegacy(), uid);

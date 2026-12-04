@@ -3,10 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070707">
+  <meta name="theme-color" content="#0a0909">
   <meta name="description" content="용원헬스(YONGWON GYM) — 세트 단위 운동 기록, 루틴, 운동일지와 성장 분석">
+  <!-- 홈 화면에 설치한 앱(PWA): 주소창 없이 전체 화면, 상태 표시줄은 앱 배경 위에 겹쳐 표시 -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="YONGWON GYM">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
   <title>용원헬스 · YONGWON GYM</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141416'/%3E%3Cpath d='M9 11v10M23 11v10M6 13.5v5M26 13.5v5M9 16h14' stroke='%23FF6B2C' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <!-- iOS 홈 화면 앱 시작 화면 (iPhone 16·17 Pro / 15·16 / Pro Max) — 흰 화면 대신 로고 -->
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1206x2622.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1320x2868.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1290x2796.png">
+  <!-- 첫 화면 흰색 깜빡임 방지: 스타일시트를 받기 전에도 배경은 검정 -->
+  <style>html,body{background:#0a0909;color:#f4f1f1}</style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap">
@@ -14,6 +28,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="gym.css">
   <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="mobile.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -22,6 +37,9 @@
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-text">YONGWON <span>GYM</span></span>
     </a>
+    <!-- 휴대폰 하위 화면: 로고 대신 뒤로가기 + 화면 제목 -->
+    <button type="button" class="top-back" id="top-back" aria-label="뒤로" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+    <div class="top-title" id="top-title" aria-hidden="true"></div>
     <div class="top-actions" id="top-actions"></div>
   </header>
 
