@@ -17,6 +17,7 @@
 //   restore ID 버전               이전 버전으로 되돌리기
 //   backup [폴더]                 그림 + 메타데이터 전체를 tar.gz 하나로 백업 (기본 backups/)
 //   restore-backup 파일           백업 파일을 assets/exercises 로 되살리기
+//   thumbnails                   목록용 thumbnail.webp 가 없는 버전에 만들어 넣기 (원본은 건드리지 않음, sharp 필요)
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -269,6 +270,24 @@ try {
       console.log(`${id}: v${v} 를 서비스에 반영했습니다`);
     }
     save(db);
+  } else if (cmd === 'thumbnails') {
+    if (!sharp) throw Error('sharp 가 없습니다 — npm i -D sharp 후 다시 실행하세요');
+    let made = 0;
+    for (const [id, entry] of Object.entries(db.images)) {
+      for (const ver of entry.versions) {
+        if (ver.files.thumbnail) continue;
+        const dir = versionDir(entry, ver.v);
+        const dest = join(dir, 'thumbnail.webp');
+        await toWebp(join(dir, ver.files.original), dest, 640);
+        if (!existsSync(dest) || statSync(dest).size === 0) throw Error(`${id} v${ver.v}: 썸네일 저장 확인 실패`);
+        ver.files.thumbnail = 'thumbnail.webp';
+        ver.hashes.thumbnail = sha256(dest);
+        made++;
+        console.log(`썸네일 — ${id} v${ver.v}: ${(statSync(join(dir, ver.files.original)).size / 1024).toFixed(0)}KB → ${(statSync(dest).size / 1024).toFixed(0)}KB`);
+        save(db);
+      }
+    }
+    console.log(made ? `${made}개 만들었습니다` : '모든 버전에 썸네일이 이미 있습니다');
   } else if (cmd === 'backup') {
     const dir = resolve(args[0] || join(ROOT, 'backups'));
     mkdirSync(dir, { recursive: true });

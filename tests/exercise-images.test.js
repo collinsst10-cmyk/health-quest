@@ -42,5 +42,5 @@ test('서비스 중인 버전은 검수 완료 상태이고 운동 DB 종목에 
 test('공통 ExerciseImage: 그림 없는 종목은 빈 문자열, 있는 종목은 img 태그', () => {
   assert.equal(ExerciseImage('no-such-exercise'), '');
   assert.equal(exerciseImageSrc('no-such-exercise'), '');
-  assert.match(ExerciseImage('squat', { alt: '스쿼트' }), /<img [^>]*src="\.\/assets\/exercises\/legs\/squat\/v\d+\/original\.jpg" alt="스쿼트">/);
+  assert.match(ExerciseImage('squat', { alt: '스쿼트' }), /<img [^>]*src="\.\/assets\/exercises\/legs\/squat\/v\d+\/thumbnail\.webp" alt="스쿼트">/);
 });

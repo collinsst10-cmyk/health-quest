@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-04T16:40:13.988Z",
+  "updatedAt": "2026-12-04T16:48:34.879Z",
   "images": {
     "barbell-row": {
       "category": "back",
@@ -15,10 +15,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.webp"
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "51af4cb8cbd07cc2a4702cf9102e0229c60118cd5d6443257226282180e0cbcb"
+            "original": "51af4cb8cbd07cc2a4702cf9102e0229c60118cd5d6443257226282180e0cbcb",
+            "thumbnail": "1db6d89ac368149909fde11ae91786f8598ba106cb0d7200dfd9ee98667e1e7e"
           }
         }
       ]
@@ -36,10 +38,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.jpg"
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "e37133ff7ed5e22d596b8b36a45f3aeecd38d81ccfe6aee0647efee66c44a338"
+            "original": "e37133ff7ed5e22d596b8b36a45f3aeecd38d81ccfe6aee0647efee66c44a338",
+            "thumbnail": "fc6177891b348c15ed9ae4e23d7e5c4fc58f567d7a17557d459ca9bf9311a494"
           }
         }
       ]
@@ -57,10 +61,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.webp"
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "bc89c73426c88d75a6ae8b0f8a28b37524fb542ad912641b4961aea7dd9a20fe"
+            "original": "bc89c73426c88d75a6ae8b0f8a28b37524fb542ad912641b4961aea7dd9a20fe",
+            "thumbnail": "3e63776c3008651fe498519574aa0a79e4dcae5d9a3978b49075917984749add"
           }
         }
       ]
@@ -78,10 +84,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.webp"
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "b62c07891407139db89dfed7060533ff8152850b613ed9d05bb20b300b79f0b3"
+            "original": "b62c07891407139db89dfed7060533ff8152850b613ed9d05bb20b300b79f0b3",
+            "thumbnail": "700e84b4f478349aa4f0e6d948450b90fdc7167b8ad76a7ab3c277bd8939174b"
           }
         }
       ]
@@ -99,10 +107,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.jpg"
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "acc7588d0ee020c2e5d99274039270ac2d7fca48ba157369595aa1496438e6cf"
+            "original": "acc7588d0ee020c2e5d99274039270ac2d7fca48ba157369595aa1496438e6cf",
+            "thumbnail": "7311a4d0bc2facda8c19eb5cd334417cf0f0e9053141765111ac15c09c488ed2"
           }
         }
       ]
@@ -120,10 +130,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.webp"
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "2ea4a839596244e32d1b091af909483c925393f52e348af12a66cc455bc4464b"
+            "original": "2ea4a839596244e32d1b091af909483c925393f52e348af12a66cc455bc4464b",
+            "thumbnail": "fc5ebf9063d26dee5dcbe779fee8b80cbc2418a1f25fb47ec11c2d50fbe37c39"
           }
         }
       ]
@@ -141,10 +153,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.webp"
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "04e0b795bbea19fe4e5bdde01204b50b4072578ad8dfb43ccafeb31a095c8e8f"
+            "original": "04e0b795bbea19fe4e5bdde01204b50b4072578ad8dfb43ccafeb31a095c8e8f",
+            "thumbnail": "fc63ce55dc6e0b6f1ecb5b28dff9992f64e1226ca5c3215ae91f15a7f464e836"
           }
         }
       ]
@@ -162,10 +176,12 @@
           "prompt": null,
           "source": "기존 앱 자산 이전 (AI 생성 · 원 프롬프트 기록 없음)",
           "files": {
-            "original": "original.jpg"
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
           },
           "hashes": {
-            "original": "22687c1feb0bb64bfd624b94f109e2ea4e505c9b40027cbe1a9a0b11904da892"
+            "original": "22687c1feb0bb64bfd624b94f109e2ea4e505c9b40027cbe1a9a0b11904da892",
+            "thumbnail": "5c4eeb58ea390ab4c650e2f1893eaa2e381215bbc6cc6859c591b5dca3ed384a"
           }
         }
       ]
