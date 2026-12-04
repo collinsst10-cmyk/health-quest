@@ -56,11 +56,12 @@ const exList = (st, list, empty, opts) => (list.length
 function liveHead(st) {
   const s = st.active;
   if (!s) return '';
-  return `<div class="wp-live-head">
-    <a href="#/training" class="wp-back" aria-label="진행 중인 운동으로 돌아가기">${icon('back')}</a>
-    <span class="wp-live-txt"><small>진행 중 · ${s.exercises.length}종목</small><b>${esc(s.name)}</b></span>
+  // 줄 전체가 「기록으로 돌아가기」 한 버튼이다 (부위로 돌아가는 버튼과 헷갈리지 않게 글로 적는다)
+  return `<a href="#/training" class="wp-live-head" aria-label="진행 중인 운동 기록으로 돌아가기">
     <span class="wp-live-clock"><i class="wp-dot" aria-hidden="true"></i><span data-clock="elapsed">${clock(elapsedSec(s))}</span></span>
-  </div>`;
+    <span class="wp-live-txt"><small>진행 중 · ${s.exercises.length}종목</small><b>${esc(s.name)}</b></span>
+    <span class="wp-live-go">기록으로 ${icon('chevron')}</span>
+  </a>`;
 }
 
 const search = (placeholder) => `<label class="wp-search">${icon('search')}
@@ -134,7 +135,7 @@ function partHtml(st, bp) {
     ${liveHead(st)}
     <header class="wp-hero">
       <img src="${bodyPartImage(bp.id)}" alt="">
-      <a href="#/training${st.active ? '?pick=1' : ''}" class="wp-hero-back" aria-label="부위 다시 고르기">${icon('back')}</a>
+      <a href="#/training${st.active ? '?pick=1' : ''}" class="wp-hero-back" aria-label="부위 다시 고르기">${icon('back')}<span>부위</span></a>
       <div class="wp-hero-txt"><small>${bp.en}</small><h1>${bp.ko}</h1><span>${all.length}개 운동 · 눌러서 기록 시작</span></div>
     </header>
     <div class="wp-seg" role="tablist" aria-label="운동 보기 방식">

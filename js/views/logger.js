@@ -486,6 +486,15 @@ function trendTab(session, we) {
   </div>`;
 }
 
+/** 운동 전체 시간 줄: 경과 시간 · 일시정지/다시 시작 · 운동 종료·저장 */
+function sessionBar(clockText, paused) {
+  return `<div class="wl-bar" role="group" aria-label="운동 전체">
+    <span class="wl-clock"><i class="wl-dot" aria-hidden="true"></i><span data-clock="elapsed">${clockText}</span><small>${paused ? '일시정지 중' : '운동 시간'}</small></span>
+    <button type="button" class="wl-pause" data-action="wl-pause" aria-pressed="${paused}">${icon(paused ? 'play' : 'pause')}<span>${paused ? '다시 시작' : '일시정지'}</span></button>
+    <button type="button" class="wl-end" data-action="finish">${icon('check')}<span>종료·저장</span></button>
+  </div>`;
+}
+
 /**
  * 진행 중 운동의 기록 화면. 머리줄·운동 바꾸기·탭·아래 고정 버튼까지 그린다.
  * @param {{tab: 'log'|'info'|'trend', clockText: string, paused: boolean, backHref: string}} o
@@ -493,9 +502,10 @@ function trendTab(session, we) {
 export function exercisePage(session, focusId, { tab = 'log', clockText = '', paused = false, sel = null } = {}) {
   const list = session.exercises;
   if (!list.length) {
-    return `<header class="wl-top"><a href="#/training?pick=1" class="wl-ic" aria-label="운동 고르기">${icon('back')}</a>
-      <div class="wl-title"><b>${esc(session.name)}</b><small><span data-clock="elapsed">${clockText}</span></small></div>
-      <button type="button" class="wl-ic" data-action="wl-menu" aria-label="운동 메뉴">${icon('dots')}</button></header>
+    return `<header class="wl-top ${paused ? 'paused' : ''}"><a href="#/training?pick=1" class="wl-back" aria-label="운동 고르기">${icon('back')}<span>운동 고르기</span></a>
+      <div class="wl-title"><b>${esc(session.name)}</b></div>
+      <button type="button" class="wl-ic" data-action="wl-menu" aria-label="운동 메뉴">${icon('dots')}</button>
+      ${sessionBar(clockText, paused)}</header>
       <div class="wp-empty">아직 고른 운동이 없습니다</div>
       <div class="wl-foot"><div class="wl-btns"><a href="#/training?pick=1" class="btn primary big wl-go">${icon('plus')} 운동 고르기</a></div></div>`;
   }
@@ -513,9 +523,10 @@ export function exercisePage(session, focusId, { tab = 'log', clockText = '', pa
   const tabs = [['log', '기록'], ['info', '정보'], ['trend', '기록 추이']];
   return `
     <header class="wl-top ${paused ? 'paused' : ''}">
-      <a href="${back}" class="wl-ic" aria-label="${esc(bp?.ko || '')} 운동 목록으로">${icon('back')}</a>
-      <div class="wl-title"><b>${esc(we.name)}</b><small><i class="wl-dot" aria-hidden="true"></i><span data-clock="elapsed">${clockText}</span>${paused ? ' · 일시정지' : ''}${list.length > 1 ? ` · ${idx + 1}/${list.length} 종목` : ''}</small></div>
+      <a href="${back}" class="wl-back" aria-label="${esc(bp?.ko || '')} 운동 목록으로 (운동은 계속 이어져요)">${icon('back')}<span>${esc(bp?.ko || '운동')} 목록</span></a>
+      <div class="wl-title"><b>${esc(we.name)}</b>${list.length > 1 ? `<small>${idx + 1}/${list.length} 종목</small>` : ''}</div>
       <button type="button" class="wl-ic" data-action="wl-menu" aria-label="운동 메뉴">${icon('dots')}</button>
+      ${sessionBar(clockText, paused)}
     </header>
     ${list.length > 1 ? `<nav class="wl-exs" aria-label="오늘 운동">${list.map((x, i) => {
       const d = x.sets.filter(s => s.done).length;

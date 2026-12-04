@@ -103,10 +103,11 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 .wp-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 12, .15) 0%, rgba(10, 10, 12, .1) 40%, rgba(10, 10, 12, .85) 100%); }
 .wp-hero-back {
-  position: absolute; top: 12px; left: 12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  position: absolute; top: 12px; left: 12px; height: 38px; padding: 0 14px 0 6px; border-radius: 999px; display: inline-flex; align-items: center; gap: 2px;
+  font: 800 .82rem var(--font); text-decoration: none;
   background: rgba(255, 255, 255, .2); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
-.wp-hero-back .ico { width: 22px; height: 22px; }
+.wp-hero-back .ico { width: 20px; height: 20px; }
 .wp-hero-txt { position: absolute; left: 18px; right: 18px; bottom: 16px; display: grid; }
 .wp-hero-txt small { color: #ff5a63; font: italic 800 .74rem/1.2 var(--num); letter-spacing: .08em; }
 .wp-hero-txt h1 { margin: 0; font-size: 2.1rem; font-weight: 900; letter-spacing: -.04em; line-height: 1.1; }
@@ -122,12 +123,12 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 
 /* ---------- 진행 중 운동에 다음 운동을 더할 때: 세션 머리줄 ---------- */
 .wp-live-head {
-  position: sticky; top: calc(var(--safe-t, 0px) + 6px); z-index: 6; display: flex; align-items: center; gap: 10px;
-  margin-bottom: 14px; padding: 7px 14px 7px 7px; border-radius: 18px; background: var(--wp-ink); color: #fff;
+  position: sticky; top: calc(var(--top-h, 0px) + 6px); z-index: 6; display: flex; align-items: center; gap: 12px;
+  margin-bottom: 14px; padding: 9px 9px 9px 16px; text-decoration: none; border-radius: 18px; background: var(--wp-ink); color: #fff;
   box-shadow: 0 10px 26px -14px rgba(10, 10, 12, .6);
 }
-.wp-back { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: #fff; }
-.wp-back .ico { width: 22px; height: 22px; }
+.wp-live-go { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 10px 0 14px; border-radius: 12px; background: var(--wp-red); color: #fff; font: 800 .84rem var(--font); }
+.wp-live-go .ico { width: 18px; height: 18px; }
 .wp-live-txt { flex: 1; min-width: 0; display: grid; }
 .wp-live-txt small { font-size: .7rem; color: rgba(255, 255, 255, .66); font-weight: 600; }
 .wp-live-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -200,7 +201,7 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wl { display: flex; flex-direction: column; min-height: calc(100svh - var(--top-h) - 30px); padding-bottom: 0; }
 body.is-training .view:has(> .wl) { padding-bottom: 0; }
 .wl-top {
-  position: sticky; top: var(--top-h); z-index: 8; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px;
+  position: sticky; top: var(--top-h); z-index: 8; display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) minmax(84px, auto); align-items: center; gap: 4px 6px;
   margin: 0 -14px; padding: 4px 8px; background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 @media (max-width: 959px) {
@@ -215,6 +216,31 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
 .wl-title small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .74rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--wp-red); animation: pulse 1.6s infinite; }
 .wl-top.paused .wl-dot { animation: none; background: var(--dim); }
+.wl-top > .wl-ic { justify-self: end; }
+/* 뒤로: 아이콘만 두지 않고 어디로 가는지 글로 보인다 (운동은 계속 이어진다) */
+.wl-back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; max-width: 100%; padding: 0 12px 0 6px;
+  border-radius: 999px; background: var(--wp-gray); color: var(--wp-ink); font: 800 .82rem var(--font); text-decoration: none; white-space: nowrap;
+}
+.wl-back .ico { width: 20px; height: 20px; flex: none; }
+.wl-back span { overflow: hidden; text-overflow: ellipsis; }
+.wl-back:active { background: #e4e6e9; }
+/* 운동 전체: 경과 시간 · 일시정지 · 종료·저장 */
+.wl-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 16px; background: var(--wp-gray); }
+.wl-clock { display: flex; align-items: baseline; gap: 6px; margin-right: auto; min-width: 0; font-variant-numeric: tabular-nums; }
+.wl-clock > span { font: 800 1.02rem var(--num); color: var(--wp-ink); }
+.wl-clock small { color: var(--muted); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.wl-clock .wl-dot { align-self: center; }
+.wl-pause, .wl-end {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 12px;
+  font: 800 .8rem var(--font); white-space: nowrap; cursor: pointer;
+}
+.wl-pause .ico, .wl-end .ico { width: 16px; height: 16px; }
+.wl-pause { border: 1px solid #dfe2e6; background: #fff; color: var(--wp-ink); }
+.wl-end { border: 0; background: var(--wp-ink); color: #fff; }
+.wl-top.paused .wl-bar { background: #fff4d6; }
+.wl-top.paused .wl-clock > span, .wl-top.paused .wl-clock small { color: #9a6700; }
+.wl-top.paused .wl-pause { border-color: var(--wp-red); background: var(--wp-red); color: #fff; }
 
 .wl-exs { display: flex; gap: 6px; margin: 4px -14px 0; padding: 2px 14px 4px; overflow-x: auto; scrollbar-width: none; }
 .wl-exs::-webkit-scrollbar { display: none; }

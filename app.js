@@ -45,7 +45,8 @@ function renderNav() {
   const sub = route && route.id !== 'home';
   document.body.classList.toggle('top-sub', !!sub);
   topTitle.textContent = sub ? route.ko : '';
-  topBack.hidden = !(sub && params.toString());
+  // 운동 탭은 화면 안에 「부위」·「기록으로」 버튼이 있어 위쪽 뒤로가기를 겹쳐 두지 않는다
+  topBack.hidden = !(sub && params.toString()) || route.id === 'training';
   topActions.innerHTML = `
     <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
     ${admin.status === 'in' && !inPreview ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
@@ -99,7 +100,8 @@ function renderView({ animate = false } = {}) {
   document.body.classList.toggle('home-white', route.id === 'home');
   // 부위·운동 선택 화면은 홈과 같은 흰 바탕
   document.body.classList.toggle('pick-white', !!viewEl.querySelector('.wp'));
-  document.body.classList.toggle('is-training', route.id === 'training' && !!state.active);
+  // 기록 화면에서만 위·아래 메뉴를 숨긴다 (진행 중에 운동을 더 고르는 화면은 아래 메뉴를 그대로 보인다)
+  document.body.classList.toggle('is-training', route.id === 'training' && !!state.active && !!viewEl.querySelector('.wl'));
   renderNav();
   renderActiveBar();
   // 설치 안내는 운동 중·관리자 화면에서는 띄우지 않는다

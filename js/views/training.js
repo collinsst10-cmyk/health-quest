@@ -210,6 +210,17 @@ function discard() {
   confirmSheet('운동 취소', '진행 중인 기록이 모두 삭제됩니다.', { ok: '운동 취소', danger: true }).then(ok => { if (ok) { workout.discard(); toast('운동을 취소했습니다'); } });
 }
 
+/** 운동 전체 일시정지 — 멈춘 시간은 운동 시간에서 빠지므로, 멈추기 전에 기록 정확도 안내를 한 번 보인다 */
+async function togglePause(st) {
+  const s = st.active;
+  if (!s) return;
+  if (s.pausedAt) { workout.resume(); toast('운동 시간을 다시 재요'); return; }
+  const ok = await confirmSheet('운동 일시정지',
+    '멈춘 동안은 운동 시간이 흐르지 않아요. 실제로 헬스장에 있던 시간과 기록이 달라져 운동 시간·휴식 기록의 정확도가 떨어질 수 있어요. 전화나 급한 일처럼 잠깐 자리를 비울 때만 써 주세요.',
+    { ok: '일시정지' });
+  if (ok) workout.pause();
+}
+
 /** ⋯ 메뉴: 운동 종료·일시정지·메모·이 운동 설정·취소 */
 async function sessionMenu(st) {
   const s = st.active;
@@ -228,7 +239,7 @@ async function sessionMenu(st) {
     { label: '이 운동 취소', value: 'discard', icon: 'trash', danger: true },
   ]);
   if (v === 'finish') finish(getState());
-  else if (v === 'pause') { if (s.pausedAt) workout.resume(); else workout.pause(); }
+  else if (v === 'pause') togglePause(getState());
   else if (v === 'rest') workout.startRest(st.settings.restDefault);
   else if (v === 'we' && we) {
     const btn = document.querySelector(`.wl-sets[data-we="${we.id}"]`) || document.querySelector('.wl-btns');
@@ -278,6 +289,7 @@ export function onAction(action, el, root, st) {
     case 'wl-sel': ui.sel = el.closest('[data-set]')?.dataset.set || null; ui.tab = 'log'; return true;
     case 'wl-tab': ui.tab = el.dataset.v; return true;
     case 'wl-menu': sessionMenu(st); return false;
+    case 'wl-pause': togglePause(st); return false;
     case 'rest-mini': ui.restMini = !ui.restMini; return true;
     case 'library': openLibrary({ mode: 'browse' }); return false;
     case 'pause': workout.pause(); return false;
