@@ -10,6 +10,7 @@ import { todayKey } from '../utils/date.js';
 import { social } from '../social/social.js';
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
+import { APP_VERSION } from '../version.js';
 
 const PROVIDERS = { google: 'Google', kakao: '카카오', email: '이메일' };
 function accountRows() {
@@ -106,6 +107,7 @@ export function render(root, st) {
       ${linkRow('운동 데이터 전체 삭제', 'reset', '', 'trash', 'danger-row')}
     </div>
     <p class="my-foot">${social.status === 'in' ? '운동 기록은 이 기기에 먼저 저장되고 내 계정에 자동으로 보관됩니다.' : '운동 기록은 이 기기에 저장됩니다.'}${st.meta.migratedSessions ? ` 이전 버전 기록 ${st.meta.migratedSessions}일치를 옮겼습니다.` : ''}</p>
+    <p class="my-version">용원헬스 v${APP_VERSION}</p>
   </div>`;
 }
 

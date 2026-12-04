@@ -1,8 +1,10 @@
 const prefix = 'yongwon-gym-shell-';
-const version = prefix + '13';
+// 버전은 js/version.js의 APP_VERSION을 app.js가 등록 주소(?v=)로 넘겨 준다
+const version = prefix + (new URL(self.location.href).searchParams.get('v') || 'dev');
 const assets = [
   './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
+  './js/version.js',
   './js/data/exerciseDb.js',
   './js/router.js',
   './js/social/payload.js',

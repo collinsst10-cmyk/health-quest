@@ -16,6 +16,7 @@ import { initInstall, refresh as refreshInstall, installEnv } from './js/ui/inst
 import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersist } from './js/workout/backup.js';
 import { KEYS } from './js/workout/store.js';
 import * as loginView from './js/views/login.js';
+import { APP_VERSION } from './js/version.js';
 import { initAccountSync, onAccount } from './js/sync/sync.js';
 
 const viewEl = document.getElementById('view');
@@ -356,7 +357,7 @@ navigate();
 if (!inPreview) checkLevelUp(getState());
 setInterval(tick, 250);
 if (navigator.serviceWorker) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./gym-worker.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register(`./gym-worker.js?v=${APP_VERSION}`).catch(() => {}));
 }
 initSocial();
 // 관리자 세션이 저장돼 있으면 복원해 상단에 ADMIN MODE 버튼을 보인다 (관리자 화면에서는 화면이 직접 복원)

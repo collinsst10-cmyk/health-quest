@@ -228,6 +228,7 @@ body[data-route="home"].has-install .start-home { min-height: calc(100svh - var(
 .set-row .stepper .icon-btn { width: 36px; height: 36px; min-height: 36px; min-width: 36px; background: var(--surface-2); }
 .switch-row { cursor: pointer; }
 .my-foot { margin: 6px 2px 0; color: var(--dim); font-size: .74rem; text-align: center; }
+.my-version { margin: 4px 2px 0; color: var(--dim); font-size: .7rem; text-align: center; font-family: var(--num); letter-spacing: .04em; opacity: .8; }
 
 /* 휴식과 세트 기록 */
 .live-sets, .live-options { margin-top: 10px; }

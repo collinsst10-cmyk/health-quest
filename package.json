@@ -1,6 +1,6 @@
 {
   "name": "yongwon-gym",
-  "version": "0.2.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "용원헬스(YONGWON GYM) — 세트 단위 운동 기록·루틴·운동일지·분석 웹앱 (빌드 없는 정적 사이트)",
