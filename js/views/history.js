@@ -225,8 +225,7 @@ export function onAction(action, el, root, st) {
       const first = st.sessions.find(x => x.date === ui.selected && x.status === 'done');
       ui.openId = first?.id || null;
       if (ui.mode === 'month' && ui.selected.slice(0, 7) !== ui.cursor.slice(0, 7)) ui.cursor = ui.selected;
-      goPage = 1;
-      return true;
+      return true; // 선택만 — 세부 기록은 「기록 보기」를 눌러야 내려감
     }
     case 'h-page': goPage = +el.dataset.v; return true;
     case 'toggle': ui.openId = ui.openId === id ? null : id; return true;
