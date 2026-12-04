@@ -54,7 +54,7 @@ const assets = [
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
   './assets/icons/apple-touch-icon.png?v=2',
   ...['chest', 'back', 'shoulders', 'legs', 'arms', 'abs', 'cardio', 'full-body'].map(f => './assets/workout/body-parts/' + f + '.jpg'),
-  ...['bench-press', 'incline-dumbbell-press', 'lat-pulldown', 'barbell-row', 'squat', 'deadlift'].map(f => './assets/workout/exercises/' + f + '.jpg'),
+  ...['bench-press.jpg', 'incline-dumbbell-press.jpg', 'lat-pulldown.webp', 'barbell-row.webp', 'squat.jpg', 'deadlift.webp', 'pull-up.webp', 'chin-up.webp'].map(f => './assets/workout/exercises/' + f),
   ...['anatomy-front',
  'anatomy-back', 'char-tired', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'char-' + n)].map(f => './assets/game/' + f + '.webp'),
 ];
