@@ -310,6 +310,18 @@ export const workout = {
       s.restReady = null;
     });
   },
+  /** 휴식 시간을 sec로 다시 맞춘다 (지금부터 sec, 어느 세트의 휴식인지는 그대로) */
+  setRest(sec) {
+    return mutate('active', s => {
+      if (!s.rest || !(sec > 0)) return;
+      const now = Date.now();
+      s.rest.startedAt = now;
+      s.rest.total = sec;
+      if (s.rest.pausedLeft != null) s.rest.pausedLeft = sec * 1000;
+      s.rest.endsAt = now + sec * 1000;
+      s.rest.alerted = false;
+    });
+  },
   dismissRestReady() { return mutate('active', s => { s.restReady = null; }); },
   markRestAlerted() { return mutate('active', s => { if (s.rest) s.rest.alerted = true; }, true); },
   skipRest(silent = false) { return mutate('active', s => { s.rest = null; }, silent); },

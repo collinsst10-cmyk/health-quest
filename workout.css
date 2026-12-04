@@ -333,22 +333,67 @@ dialog.rest-dock.full.on { background: #0b0b0c; }
   opacity: .5; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent);
 }
 dialog.rest-dock.full .rest-inner { position: relative; z-index: 1; }
-dialog.rest-dock.full .rest-head { color: #fff; }
-dialog.rest-dock.full .rest-size { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px 0 0; border: 0; color: #fff; font: 800 1.08rem var(--font); }
-dialog.rest-dock.full .rest-size .ico { width: 24px; height: 24px; }
-.rest-done { color: #d6d8dc; font-size: .86rem; font-weight: 700; }
-.rest-dock.full .rest-ring { display: grid; place-content: center; justify-items: center; gap: 2px; box-shadow: 0 0 46px -6px rgba(229, 30, 42, .55); }
-.rest-dock.full .rest-ring::before { inset: 11px; background: rgba(11, 11, 12, .86); }
-.rest-ring .rest-pp, .rest-ring small, .rest-ring em { position: relative; }
-.rest-pp { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; margin-bottom: 2px; }
-.rest-pp .ico { width: 20px; height: 20px; }
-.rest-dock.full .rest-ring small { color: #b9bcc2; font-size: .74rem; font-weight: 700; letter-spacing: .02em; }
+dialog.rest-dock.full .rest-head { color: #fff; align-items: center; }
+.rest-title { display: grid; gap: 1px; }
+.rest-title b { font-size: 1.15rem; font-weight: 900; letter-spacing: -.02em; }
+.rest-title small { color: #b9bcc2; font-size: .78rem; font-weight: 700; }
+dialog.rest-dock.full .rest-size {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .08); color: #f1f2f4; font: 700 .82rem var(--font);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+dialog.rest-dock.full .rest-size .ico { width: 16px; height: 16px; }
+.rest-dock :focus:not(:focus-visible) { outline: none; }
+
+/* 원: 남은 시간만큼 빨간 호가 부드럽게 줄어든다 (SVG 호 + CSS 애니메이션) */
+.rest-dock.full .rest-ring { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; background: none; box-shadow: none; animation: none; }
+.rest-dock.full .rest-ring::before { inset: 9%; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #1b1b1e, #0b0b0c 70%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 0 60px -10px rgba(229, 30, 42, .45); }
+.rest-arc { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; pointer-events: none; }
+.rest-track { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 4; }
+.rest-fill {
+  fill: none; stroke: var(--wp-red, #e51e2a); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100 100;
+  filter: drop-shadow(0 0 6px rgba(229, 30, 42, .7));
+  animation-name: rest-drain; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+.rest-fill.still { animation: none; }
+@keyframes rest-drain { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: 100; } }
+.rest-dock.full.ending .rest-fill { stroke: #ff3b45; }
+dialog.rest-dock.full.expired .rest-ring { background: none; outline: 0; }
+.rest-dock.full.expired .rest-track { stroke: #ff6369; }
+.rest-dock.full .rest-ring > :not(svg) { position: relative; }
+.rest-pp { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .14); border-radius: 50%; background: rgba(255, 255, 255, .06); color: #fff; cursor: pointer; margin-bottom: 4px; }
+.rest-pp .ico { width: 18px; height: 18px; }
+.rest-dock.paused .rest-pp { background: #fff; color: #111; }
+.rest-dock.full .rest-ring small { color: #a9adb4; font-size: .74rem; font-weight: 700; letter-spacing: .04em; }
 .rest-dock.full .rest-ring span { font-style: italic; font-weight: 800; }
-.rest-dock.full .rest-ring em { color: #b9bcc2; font-style: normal; font-size: .84rem; font-weight: 700; font-family: var(--num); }
-dialog.rest-dock.full .rest-adj { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-dialog.rest-dock.full .rest-adj .btn { min-height: 52px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .12); font-size: 1.05rem; font-weight: 800; }
-dialog.rest-dock.full .rest-go { min-height: 58px; border-radius: 16px; background: linear-gradient(180deg, #f0232f, #d5131f); font-size: 1.08rem; font-weight: 800; }
-.rest-dock.mini .rest-ring :is(.rest-pp, small, em) { display: none; }
+.rest-total {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 34px; margin-top: 4px; padding: 0 10px 0 12px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, .07); color: #c9ccd1; font: 700 .82rem var(--num); cursor: pointer;
+}
+.rest-total .ico { width: 14px; height: 14px; transform: rotate(90deg); transition: transform .2s; }
+.rest-total.on .ico { transform: rotate(-90deg); }
+/* 시간 조절: −30 −10 +10 +30, 설정 시간을 누르면 30초~5분 목록 */
+dialog.rest-dock.full .rest-adj, .rest-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.rest-presets { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px; border-radius: 20px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+.rest-chip {
+  min-height: 46px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .06);
+  color: #f4f5f6; font: 700 1rem var(--num); font-variant-numeric: tabular-nums; cursor: pointer;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .15s, transform .1s;
+}
+.rest-chip i { margin-left: 1px; font: 600 .7rem var(--font); color: #a9adb4; }
+.rest-chip:active:not(:disabled) { transform: scale(.96); background: rgba(255, 255, 255, .14); }
+.rest-chip:disabled { opacity: .35; }
+.rest-chip.on { background: #fff; color: #111; border-color: #fff; }
+.rest-presets .rest-chip { min-height: 40px; font-size: .88rem; }
+dialog.rest-dock.full .rest-go {
+  display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 58px; border-radius: 18px; border: 0;
+  background: linear-gradient(180deg, #f22a35, #d3121d); box-shadow: 0 12px 30px -14px rgba(229, 30, 42, .95), inset 0 1px 0 rgba(255, 255, 255, .18);
+  font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em;
+}
+dialog.rest-dock.full .rest-go .ico { width: 20px; height: 20px; }
+dialog.rest-dock.full.expired .rest-go { background: #fff; color: #541219; }
+.rest-dock.mini .rest-ring :is(.rest-pp, small, .rest-total) { display: none; }
+.rest-dock.mini .rest-title { display: none; }
 .rest-dock.mini .rest-done { display: none; }
 
 /* ======================================================================

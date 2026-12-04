@@ -46,7 +46,7 @@ function liveView(st) {
   const { left, ended, overtime, paused } = restTiming(s);
   // 새 휴식이 시작될 때마다 크게(휴대폰은 전체 화면) 보여 준다
   if (s.rest && s.rest.startedAt !== ui.restKey) { ui.restKey = s.rest.startedAt; ui.restMini = false; }
-  if (!s.rest) ui.restKey = null;
+  if (!s.rest) { ui.restKey = null; ui.restPick = false; }
   const hasPending = we => we.sets.some(set => !set.done);
   const nextExercise = s.exercises.find(we => we.id === ui.focus && hasPending(we)) ?? s.exercises.find(hasPending);
   const nextIndex = nextExercise?.sets.findIndex(set => !set.done);
@@ -74,28 +74,45 @@ function liveView(st) {
     <button type="button" class="btn primary rr-go" data-action="rest-ready-start">${icon('timer')} 휴식 시작</button>
     <button type="button" class="rr-close" data-action="rest-ready-close" aria-label="휴식 없이 계속">${icon('x')}</button>
   </div>` : ''}
-  ${s.rest ? `<${restTag} class="rest-dock on ${ui.restMini ? 'mini' : 'full'} ${left > 0 && left <= 10 ? 'ending' : ''} ${ended ? 'expired' : ''}" aria-label="휴식 타이머">
+  ${s.rest ? `<${restTag} class="rest-dock on ${ui.restMini ? 'mini' : 'full'} ${left > 0 && left <= 10 ? 'ending' : ''} ${ended ? 'expired' : ''} ${paused ? 'paused' : ''}" aria-label="휴식 타이머">
     ${restBp && !ui.restMini ? `<img class="rest-bg" src="${bodyPartImage(restBp.id)}" alt="">` : ''}
     <div class="rest-inner" style="--p:${s.rest.total ? Math.min(1, left / s.rest.total) : 0}">
       <div class="rest-head">
-        <button type="button" id="rest-size" class="rest-size" data-action="rest-mini" aria-label="${ui.restMini ? '휴식 타이머 크게 보기' : '기록 화면 보기 (타이머는 계속)'}">${ui.restMini ? '크게' : `${icon('back')}<b>휴식 시간</b>`}</button>
-        <span class="rest-done">${restDone ? `${esc(restDone)} 완료` : ''}</span>
+        <span class="rest-title"><b>휴식 중</b>${restDone ? `<small>${esc(restWe?.name || '')} ${esc(restDone)} 완료</small>` : ''}</span>
+        <button type="button" id="rest-size" class="rest-size" data-action="rest-mini" aria-label="${ui.restMini ? '휴식 타이머 크게 보기' : '타이머를 작게 줄이고 기록 화면 보기'}">${ui.restMini ? '크게' : `${icon('note')}<span>기록 보기</span>`}</button>
       </div>
       <div class="rest-ring" role="timer">
+        ${ui.restMini ? '' : restArc(s.rest, left, ended, paused)}
         <button type="button" class="rest-pp" data-action="${s.pausedAt ? 'resume' : 'pause'}" aria-label="${s.pausedAt ? '다시 시작' : '일시정지'}">${icon(s.pausedAt ? 'play' : 'pause')}</button>
         <small data-rest-label role="status">${ended ? '휴식 끝 · 다음 세트!' : paused ? '휴식 일시정지' : '남은 휴식'}</small>
         <span data-clock="rest">${ended ? `+${clock(overtime)}` : clock(left)}</span>
-        <em>설정 ${clock(s.rest.total)}</em>
+        <button type="button" class="rest-total ${ui.restPick ? 'on' : ''}" aria-expanded="${!!ui.restPick}" data-action="rest-set" aria-label="휴식 시간 바꾸기 (지금 ${secText(s.rest.total)})">설정 ${clock(s.rest.total)} ${icon('chevron')}</button>
       </div>
       <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(setText(nextSet, nextExercise.track)) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
-      <div class="rest-adj">
-        <button type="button" class="btn ghost" id="rest-less" data-action="rest-adj" data-v="-30" ${ended ? 'disabled' : ''}>− 30초</button>
-        <button type="button" class="btn ghost" id="rest-add" data-action="rest-adj" data-v="30">+ 30초</button>
+      ${ui.restPick && !ui.restMini ? `<div class="rest-presets" role="group" aria-label="휴식 시간 고르기">${REST_PRESETS.map(x => `<button type="button" class="rest-chip ${s.rest.total === x ? 'on' : ''}" data-action="rest-preset" data-v="${x}">${clock(x)}</button>`).join('')}</div>` : ''}
+      <div class="rest-adj" role="group" aria-label="휴식 시간 조절">
+        ${[-30, -10, 10, 30].map(d => `<button type="button" class="rest-chip" ${d === -30 ? 'id="rest-less"' : d === 30 ? 'id="rest-add"' : ''} data-action="rest-adj" data-v="${d}" ${d < 0 && ended ? 'disabled' : ''} aria-label="${d < 0 ? `${-d}초 줄이기` : `${d}초 늘리기`}">${d < 0 ? '−' : '+'}${Math.abs(d)}<i>초</i></button>`).join('')}
       </div>
-      <button type="button" id="rest-go" class="btn primary rest-go" data-action="rest-skip">${nextExercise ? '다음 세트 시작' : '운동 화면으로'} <span aria-hidden="true">→</span></button>
+      <button type="button" id="rest-go" class="btn primary rest-go" data-action="rest-skip" autofocus>${nextExercise ? '다음 세트 시작' : '운동 화면으로'} <span aria-hidden="true">${icon('chevron')}</span></button>
     </div>
   </${restTag}>` : ''}`;
 }
+
+/**
+ * 휴식 원: 남은 시간만큼 빨간 호가 끊김 없이 줄어든다.
+ * 남은 비율에서 시작해 남은 초 동안 0까지 줄어드는 CSS 애니메이션 (일시정지하면 멈춘다)
+ */
+function restArc(rest, left, ended, paused) {
+  const ms = ended ? 0 : rest.pausedLeft ?? Math.max(0, rest.endsAt - Date.now());
+  const from = rest.total ? Math.min(1, ms / (rest.total * 1000)) : 0;
+  return `<svg class="rest-arc" viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="rest-track" cx="50" cy="50" r="46" pathLength="100"/>
+    <circle class="rest-fill ${ended || paused ? 'still' : ''}" cx="50" cy="50" r="46" pathLength="100"
+      style="--from:${(100 * (1 - from)).toFixed(3)};stroke-dashoffset:${(100 * (1 - from)).toFixed(3)};animation-duration:${(ms / 1000).toFixed(2)}s"/>
+  </svg>`;
+}
+
+const REST_PRESETS = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 
 // ---------- 완료 결과 ----------
 /** 총 볼륨: 1톤이 넘으면 t로 짧게 */
@@ -265,6 +282,9 @@ export function onAction(action, el, root, st) {
     case 'finish': finish(st); return false;
     case 'discard': discard(); return false;
     case 'rest-adj': workout.adjustRest(+el.dataset.v); return false;
+    // 휴식 화면은 전체 화면 대화상자라 아래에서 올라오는 시트를 못 쓴다 → 화면 안에서 시간 목록을 펼친다
+    case 'rest-set': ui.restPick = !ui.restPick; return true;
+    case 'rest-preset': ui.restPick = false; workout.setRest(+el.dataset.v); return false;
     case 'rest-skip':
       alignFocus = Date.now();
       if (s?.pausedAt) workout.resume();

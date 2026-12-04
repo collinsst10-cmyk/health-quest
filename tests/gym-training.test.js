@@ -169,7 +169,12 @@ test('TRAIN 기록 화면: 세트 표와 「세트 완료하고 휴식하기」 
   workout.startRest();
   html = page('training');
   assert.match(html, /<dialog class="rest-dock on full/, 'rest opens as a full-screen dialog');
-  assert.match(html, /휴식 시간[\s\S]*1세트 완료[\s\S]*설정 \d+:\d\d/);
+  assert.match(html, /휴식 중[\s\S]*1세트 완료[\s\S]*설정 \d+:\d\d/);
+  assert.match(html, /data-v="-30"[\s\S]*data-v="-10"[\s\S]*data-v="10"[\s\S]*data-v="30"/, '−30·−10·+10·+30초');
+  assert.match(html, /class="rest-fill /, '원은 SVG 호로 부드럽게 줄어든다');
+  workout.setRest(45);
+  assert.equal(getState().active.rest.total, 45, '설정 시간 목록에서 고른 시간으로 다시 맞춘다');
+  assert.equal(getState().active.rest.setId, we.sets[0].id, '어느 세트의 휴식인지는 그대로');
   assert.doesNotMatch(html, /rest-ready-start/);
   assert.ok(getState().active.exercises[0].sets[0].done && getState().active.exercises[0].sets[0].kg === 60, 'completed set keeps its own values');
   sessionActions.updateSet('active', we.id, we.sets[1].id, { kg: 60, reps: 8 });
