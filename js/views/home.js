@@ -73,7 +73,7 @@ export function render(root, st) {
     </section>
 
     <div class="start-area">
-      <button type="button" class="gold-btn" data-action="start-main">${icon('training')}<b>운동 시작</b></button>
+      <button type="button" class="cta-btn" data-action="start-main">${icon('training')}<b>운동 시작</b></button>
       <p class="sh-sub">${routine ? `오늘 루틴 <b>${esc(routine.name)}</b> · ${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분`
         : doneToday ? `<a class="link" href="#/history?id=${encodeURIComponent(last.id)}">오늘 운동 결과 보기</a>`
           : `이번 주 <b>${week.days}</b> / ${goal}일 운동`}</p>

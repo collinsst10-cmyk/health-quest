@@ -1,11 +1,13 @@
 /* =========================================================
    용원헬스 게임 레이어 — 플레이어 홈 · 신체 성장 · 레벨업 연출
-   목업 기준: 검은 바탕 + 금색 경험치. 캐릭터·해부도 그림은 흰 배경이라 밝은 카드 위에 multiply로 얹는다.
+   검은 바탕, 버튼·선택 상태는 앱 공통 붉은색, 레벨·경험치 수치만 금색. 캐릭터·해부도 그림은 흰 배경이라 밝은 카드 위에 multiply로 얹는다.
    ========================================================= */
 :root {
   --gold-1: #F3D88A; --gold-2: #E2B85A; --gold-3: #B8873A;
   --gold-grad: linear-gradient(180deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
   --gold-line: rgba(226, 184, 90, .55);
+  --red-grad: linear-gradient(180deg, #ff3a41, #e51b23 55%, #b30d14);
+  --red-line: rgba(229, 27, 35, .6);
   --art-bg: radial-gradient(120% 90% at 50% 20%, #fbfaf7 0%, #ecebe7 55%, #d9d7d1 100%);
 }
 
@@ -65,22 +67,22 @@ body[data-route="home"] .view { padding-bottom: calc(var(--nav-h) + var(--safe-b
 .gtile .mcrop { width: 100%; height: auto; border-radius: 10px; }
 .gtile span { font-weight: 700; font-size: .86rem; }
 .gtile b { font: 700 .78rem/1 var(--num); color: var(--gold-1); }
-.gtile:hover { border-color: var(--gold-line); }
+.gtile:hover { border-color: var(--red-line); }
 
 .start-area { display: grid; gap: 10px; justify-items: center; }
-.gold-btn {
+.cta-btn {
   width: 100%; min-height: 64px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  border: 0; border-radius: 16px; cursor: pointer; color: #1b1406; background: var(--gold-grad);
-  box-shadow: 0 0 0 1px rgba(255, 236, 180, .5) inset, 0 10px 30px rgba(226, 184, 90, .35);
+  border: 0; border-radius: 16px; cursor: pointer; color: #fff; background: var(--red-grad);
+  box-shadow: 0 0 0 1px rgba(255, 120, 124, .45) inset, 0 10px 30px rgba(229, 27, 35, .4);
   transition: transform .12s ease-out, box-shadow .2s;
 }
-.gold-btn .ico { width: 28px; height: 28px; stroke-width: 2.2; }
-.gold-btn b { font-size: 1.3rem; font-weight: 900; letter-spacing: -.02em; }
-.gold-btn:hover { box-shadow: 0 0 0 1px rgba(255, 236, 180, .7) inset, 0 12px 36px rgba(226, 184, 90, .5); }
-.gold-btn:active { transform: scale(.98); }
+.cta-btn .ico { width: 28px; height: 28px; stroke-width: 2.2; }
+.cta-btn b { font-size: 1.3rem; font-weight: 900; letter-spacing: -.02em; }
+.cta-btn:hover { box-shadow: 0 0 0 1px rgba(255, 140, 144, .7) inset, 0 12px 36px rgba(229, 27, 35, .55); }
+.cta-btn:active { transform: scale(.98); }
 .start-area .sh-actions { max-width: none; }
-.start-area .sh-act .ico { color: var(--gold-2); }
-.start-area .sh-act:hover:not(:disabled) { border-color: var(--gold-line); }
+.start-area .sh-act .ico { color: var(--accent); }
+.start-area .sh-act:hover:not(:disabled) { border-color: var(--red-line); }
 
 @media (min-width: 960px) {
   .game-home { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
@@ -92,7 +94,7 @@ body[data-route="home"] .view { padding-bottom: calc(var(--nav-h) + var(--safe-b
 .growth-view .page-head { display: grid; gap: 4px; margin-bottom: 0; }
 .growth-view .page-head h1, .growth-view .page-head p { margin: 0; }
 .gseg { max-width: 420px; width: 100%; justify-self: center; }
-.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--gold-grad); color: #1b1406; }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--red-grad); color: #fff; box-shadow: 0 0 12px rgba(229, 27, 35, .45); }
 .seg.sm button { min-height: 30px; font-size: .78rem; padding: 0 12px; }
 
 .growth-main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -100,12 +102,12 @@ body[data-route="home"] .view { padding-bottom: calc(var(--nav-h) + var(--safe-b
 .anatomy img { display: block; width: 100%; height: 100%; }
 .hot { position: absolute; border: 2px solid transparent; border-radius: 10px; background: none; cursor: pointer; padding: 0; transition: border-color .15s, box-shadow .15s; }
 .hot em { position: absolute; right: 0; bottom: calc(100% + 1px); font: 700 .62rem/1 var(--num); font-style: normal; padding: 3px 5px; border-radius: 6px; background: #141416; color: var(--gold-1); white-space: nowrap; pointer-events: none; }
-.hot:hover { border-color: rgba(226, 184, 90, .6); }
-.hot.on { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgba(226, 184, 90, .3), 0 0 18px rgba(226, 184, 90, .6); }
-.hot.on em { background: var(--gold-2); color: #141416; }
+.hot:hover { border-color: var(--red-line); }
+.hot.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(229, 27, 35, .3), 0 0 18px rgba(229, 27, 35, .6); }
+.hot.on em { background: var(--accent); color: #fff; }
 .hot-dot { position: absolute; width: 4.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0; }
-.hot-dot.on { opacity: 1; background: rgba(226, 184, 90, .35); box-shadow: 0 0 0 2px var(--gold-2); animation: dot-pulse 1.6s ease-out infinite; }
-@keyframes dot-pulse { 0% { box-shadow: 0 0 0 2px var(--gold-2), 0 0 0 0 rgba(226, 184, 90, .6); } 100% { box-shadow: 0 0 0 2px var(--gold-2), 0 0 0 16px rgba(226, 184, 90, 0); } }
+.hot-dot.on { opacity: 1; background: rgba(229, 27, 35, .35); box-shadow: 0 0 0 2px var(--accent); animation: dot-pulse 1.6s ease-out infinite; }
+@keyframes dot-pulse { 0% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 0 rgba(229, 27, 35, .6); } 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 16px rgba(229, 27, 35, 0); } }
 
 .mlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .mrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 7px; border-radius: 14px; cursor: pointer;
@@ -115,7 +117,7 @@ body[data-route="home"] .view { padding-bottom: calc(var(--nav-h) + var(--safe-b
 .mrow-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .mrow-top b { font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mrow-lv { font: 700 .78rem/1 var(--num); color: var(--muted); white-space: nowrap; }
-.mrow.on { border-color: var(--gold-2); background: linear-gradient(180deg, rgba(226, 184, 90, .14), rgba(226, 184, 90, .04)); box-shadow: 0 0 14px rgba(226, 184, 90, .22); }
+.mrow.on { border-color: var(--accent); background: linear-gradient(180deg, rgba(229, 27, 35, .16), rgba(229, 27, 35, .04)); box-shadow: 0 0 14px rgba(229, 27, 35, .25); }
 .mrow.on .mrow-lv { color: var(--gold-1); }
 
 .mdetail { display: grid; gap: 18px; }
@@ -160,7 +162,7 @@ body[data-route="home"] .view { padding-bottom: calc(var(--nav-h) + var(--safe-b
 #overlay .burst-kicker { font: 700 .78rem/1 var(--num); letter-spacing: .3em; color: var(--gold-1); margin-top: 6px; }
 #overlay .burst-title { font: 800 1.7rem/1.15 var(--num); font-style: italic; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #overlay .burst-sub { color: #c9c9cf; font-size: .9rem; }
-#overlay .burst-close { margin-top: 10px; min-width: 120px; color: #1b1406; background: var(--gold-grad); border: 0; }
+#overlay .burst-close { margin-top: 10px; min-width: 120px; color: #fff; background: var(--red-grad); border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .ph-art .char-img, .hot-dot.on, #overlay .burst-rays, #overlay .burst { animation: none; }

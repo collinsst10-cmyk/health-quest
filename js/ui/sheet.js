@@ -6,14 +6,20 @@ import { icon } from './components.js';
 let cur = null;
 const root = () => document.getElementById('sheet');
 
-export function openSheet({ title, render, onAction = () => false, onInput = null, onClose = null, wide = false }) {
+/**
+ * full: 휴대폰에서 화면 전체를 쓰는 화면(운동 선택 등). 왼쪽 뒤로가기 화살표로 닫는다.
+ * head: 머리줄 오른쪽 버튼 { label, action } — 누르면 onAction(action)으로 전달
+ */
+export function openSheet({ title, render, onAction = () => false, onInput = null, onClose = null, wide = false, full = false, head = null }) {
   if (cur) closeSheet(true);
-  cur = { title, render, onAction, onInput, onClose, wide };
+  cur = { title, render, onAction, onInput, onClose, wide, full };
   const el = root();
   el.innerHTML = `<div class="sheet-backdrop" data-sheet-close></div>
-    <section class="sheet ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <section class="sheet ${wide ? 'wide' : ''} ${full ? 'full' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="sheet-grip" aria-hidden="true"></div>
-      <header class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-sheet-close aria-label="닫기">${icon('x')}</button></header>
+      ${full
+        ? `<header class="sheet-head full-head"><button type="button" class="icon-btn" data-sheet-close aria-label="뒤로">${icon('back')}</button><h2>${esc(title)}</h2>${head ? `<button type="button" class="head-act" data-action="${esc(head.action)}">${esc(head.label)}</button>` : '<span></span>'}</header>`
+        : `<header class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-sheet-close aria-label="닫기">${icon('x')}</button></header>`}
       <div class="sheet-body"></div>
     </section>`;
   el.classList.add('open');
