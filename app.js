@@ -158,21 +158,32 @@ navEl.addEventListener('click', e => {
 // 홈·운동일지처럼 화면 안의 상자가 스크롤되는 경우도 함께 본다(capture).
 {
   // 부드러운 스크롤은 한 번에 몇 px씩만 움직이므로, 같은 방향으로 움직인 거리를 모아서 판단한다
+  // 아이폰의 튕김(맨 위·맨 아래에서 넘쳤다 돌아오는 움직임)과 손가락 떨림에 깜빡이지 않도록
+  // 위치를 0~끝 사이로 자르고, 숨길 때(아래로 56px)와 보일 때(위로 28px) 기준을 다르게 둔다. 한 프레임에 한 번만 판단.
   const track = new WeakMap();
-  const setHide = v => document.body.classList.toggle('nav-hide', v);
-  document.addEventListener('scroll', e => {
-    const el = e.target === document ? document.scrollingElement : e.target;
-    if (!el || !(el instanceof Element)) return;
-    const y = el.scrollTop;
+  let hidden = false, frame = 0, last = null;
+  const setHide = v => { if (v === hidden) return; hidden = v; document.body.classList.toggle('nav-hide', v); };
+  const judge = () => {
+    frame = 0;
+    const el = last;
+    if (!el?.isConnected) return;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max < 120) { setHide(false); return; } // 거의 안 넘어가는 짧은 화면은 늘 보이게
+    const y = Math.min(Math.max(el.scrollTop, 0), max);
     const t = track.get(el) || { y, from: y, dir: 0 };
     const dir = Math.sign(y - t.y);
     if (dir && dir !== t.dir) { t.from = t.y; t.dir = dir; }
     t.y = y;
     track.set(el, t);
-    const atEnd = y + el.clientHeight >= el.scrollHeight - 4;
-    if (y < 40 || atEnd) setHide(false);
-    else if (t.dir > 0 && y - t.from > 30) setHide(true);
-    else if (t.dir < 0 && t.from - y > 30) setHide(false);
+    if (y < 48) setHide(false);
+    else if (t.dir > 0 && y - t.from > 56) setHide(true);
+    else if (t.dir < 0 && t.from - y > 28) setHide(false);
+  };
+  document.addEventListener('scroll', e => {
+    const el = e.target === document ? document.scrollingElement : e.target;
+    if (!el || !(el instanceof Element)) return;
+    last = el;
+    if (!frame) frame = requestAnimationFrame(judge);
   }, { capture: true, passive: true });
   window.addEventListener('hashchange', () => setHide(false));
 }
