@@ -294,3 +294,55 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 }
 .hm-note .ico { width: 15px; height: 15px; vertical-align: -3px; color: #e92332; }
 .hm-note a { color: #e92332; font-weight: 800; text-decoration: none; }
+
+/* ---------- 1쪽: 운동 준비(운동 루틴 · 기록 설정) — 누르면 설정 화면으로 ---------- */
+.hm-setup h2 { margin: 4px 0 0; font-size: 1.3rem; line-height: 1.2; font-weight: 900; letter-spacing: -.04em; color: var(--h-text); }
+.hs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.hs-btn {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 64px; padding: 10px 8px 10px 10px;
+  border-radius: 16px; color: var(--h-text); text-decoration: none; background: var(--h-card); border: 1px solid #fff;
+  box-shadow: 0 0 0 1px var(--h-line), var(--h-shadow); transition: transform .12s ease-out;
+}
+.hs-btn:active { transform: scale(.98); }
+.hs-btn:focus-visible { outline: 3px solid rgba(233, 35, 50, .45); outline-offset: 3px; }
+.hs-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #fdecee; color: var(--h-red); }
+.hs-ico .ico { width: 22px; height: 22px; }
+.hs-txt { display: grid; gap: 3px; min-width: 0; }
+.hs-txt b { font-size: .98rem; font-weight: 800; letter-spacing: -.03em; }
+.hs-txt small { color: var(--h-muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-btn > .ico { width: 16px; height: 16px; color: #b5bac0; }
+.hm-p2 .hm-week { margin-bottom: 6px; }
+@media (max-width: 959px) and (max-height: 760px) { .hm-setup h2 { font-size: 1.15rem; } .hs-btn { min-height: 56px; } .hs-ico { width: 36px; height: 36px; } }
+@media (max-width: 959px) and (max-height: 680px) { .hm-setup h2 { font-size: 1.08rem; } .hs-grid { margin-top: 6px; } .hs-btn { min-height: 50px; padding-block: 6px; } }
+
+/* ---------- 왼쪽 위 로고: 지금 쓰는 앱 아이콘(검은 바탕 흰 팔 근육) ---------- */
+.topbar .brand-mark, body.home-white .topbar .brand-mark, body.pick-white .topbar .brand-mark {
+  background: #000 url("assets/icons/icon-192.png") center / cover no-repeat; box-shadow: none;
+}
+
+/* ---------- 하단 메뉴 가운데: 「나의 현황」 둥근 강조 버튼 (글자 없이 모양·색·높이로 강조) ---------- */
+.nav .nav-center { overflow: visible; }
+@media (max-width: 959px) {
+  .nav .nav-center .nav-tab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav .nav-center { position: relative; background: none !important; box-shadow: none !important; }
+  .nav .nav-center::before {
+    content: ""; position: absolute; left: 50%; top: -22px; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #ff5560, #e51e2a 55%, #b8101b);
+    box-shadow: 0 0 0 5px #fff, 0 10px 22px -6px rgba(229, 30, 42, .75), inset 0 -3px 6px rgba(0, 0, 0, .18);
+    transition: transform .15s ease-out;
+  }
+  .nav .nav-center::after {
+    content: ""; position: absolute; left: 50%; top: -22px; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%;
+    border: 2px solid rgba(229, 30, 42, .45); animation: nav-ring 2.4s ease-out infinite; pointer-events: none;
+  }
+  .nav .nav-center .ico { position: relative; z-index: 1; width: 30px; height: 30px; margin-top: -28px; color: #fff; stroke-width: 2.4; }
+  .nav .nav-center[aria-current="page"]::before { background: radial-gradient(circle at 32% 28%, #3a3d44, #17191d 60%, #000); box-shadow: 0 0 0 5px #fff, 0 0 0 7px #e51e2a, 0 10px 22px -6px rgba(0, 0, 0, .6); }
+  .nav .nav-center[aria-current="page"]::after { animation: none; opacity: 0; }
+  .nav .nav-center:active::before { transform: scale(.94); }
+  body:not(.home-white):not(.pick-white) .nav .nav-center::before { box-shadow: 0 0 0 5px var(--frame, #0b0b0d), 0 10px 22px -6px rgba(229, 30, 42, .75); }
+}
+@media (min-width: 960px) {
+  .nav .nav-center .ico { color: #e51e2a; }
+}
+@keyframes nav-ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nav .nav-center::after { animation: none; opacity: 0; } }

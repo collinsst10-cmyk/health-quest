@@ -30,8 +30,17 @@ function page(id) {
 test('HOME and TRAIN follow the saved session and timestamp-based rest flow', () => {
   const db = storage();
   initState(db);
-  assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.tab), ['홈', '운동', '기록', '크루', 'MY']);
+  assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.tab), ['홈', '운동', '현황', '기록', '크루']);
   assert.match(page('home'), /data-action="start-main"[\s\S]*운동 시작/);
+  // 홈 첫 쪽: 운동 시작 버튼 하나 + 운동 준비(운동 루틴 · 기록 설정), 이번 주 현황은 둘째 쪽
+  const home = page('home');
+  assert.doesNotMatch(home, /start-free|pick-routine/);
+  assert.match(home, /href="#\/routine"[^>]*>[\s\S]*?운동 루틴[\s\S]*href="#\/mypage\?section=record"[\s\S]*?기록 설정/);
+  assert.ok(home.indexOf('이번 주 운동 현황') > home.indexOf('id="hm-p2"'));
+  const mp = ROUTES.find(r => r.id === 'mypage').view;
+  mp.onEnter(new URLSearchParams('section=record'));
+  assert.match(page('mypage'), /기록 설정[\s\S]*rest-default/);
+  mp.onEnter(new URLSearchParams(''));
   assert.ok(workout.start({ exIds: ['bench-press'] }).ok);
   updateSettings({ restDefault: 75, autoRest: false });
 
@@ -71,6 +80,10 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   assert.equal(sessionSummary(complete.session).sets, 1);
   assert.equal(sessionSummary(complete.session).volume, 480);
   assert.match(page('home'), /오늘 운동 완료/);
+  // 나의 현황: 기록에서 계산한 결론·꾸준함·부위 균형, 인바디가 없으면 기록 안내
+  const status = page('status');
+  assert.match(status, /한눈에 보는 결론[\s\S]*꾸준함[\s\S]*부위 균형/);
+  assert.match(status, /인바디 기록하기/);
   assert.match(page('history'), /벤치|자유 운동/);
   assert.match(page('analytics'), /MUSCLE|근육 지도/);
 });

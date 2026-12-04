@@ -41,7 +41,39 @@ const row = (label, control, sub = '') => `<div class="set-row"><span class="sr-
 const linkRow = (label, action, value = '', ico = 'chevron', extra = '') => `<button type="button" class="set-row link-row ${extra}" data-action="${action}"><span class="sr-label">${label}</span><span class="sr-ctl">${value ? `<em>${value}</em>` : ''}${icon(ico)}</span></button>`;
 const restText = v => (v >= 60 ? `${Math.floor(v / 60)}분${v % 60 ? ` ${v % 60}초` : ''}` : `${v}초`);
 
+/** 운동 기록에 쓰는 설정(주간 목표·단위·세부 설정·휴식 타이머). 마이페이지와 홈 「기록 설정」 화면이 함께 쓴다 */
+function recordSettings(s) {
+  return `
+    <h2 class="set-title">운동</h2>
+    <div class="set-list">
+      ${row('주간 운동 목표', `<span class="stepper"><button type="button" class="icon-btn" data-action="goal" data-v="-1" aria-label="줄이기">${icon('minus')}</button><b>${s.weeklyGoal}<small>일</small></b><button type="button" class="icon-btn" data-action="goal" data-v="1" aria-label="늘리기">${icon('plus')}</button></span>`)}
+      ${row('중량 단위', seg('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']]))}
+      ${linkRow('기록 세부 설정', 'more-settings', `${s.weightStep}${s.unit} · ${s.repStep}회 · ${s.distUnit}`)}
+    </div>
+
+    <h2 class="set-title" id="rest-settings">휴식 타이머</h2>
+    <div class="set-list">
+      ${row('<label for="rest-default">기본 휴식 시간</label>', `<select id="rest-default" class="input sm" data-change="setting" data-k="restDefault">${[...new Set([15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, s.restDefault])].sort((a, b) => a - b).map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${restText(v)}</option>`).join('')}</select>`, '개별 휴식 시간이 있는 종목·세트는 해당 시간 적용')}
+      ${toggle('autoRest', s.autoRest !== false, '세트 완료 시 휴식 자동 시작', '끄면 세트 완료 후 휴식 시작 버튼을 눌러 시작')}
+      ${toggle('sound', s.sound, '휴식 종료 소리')}
+      ${s.sound && (globalThis.AudioContext || globalThis.webkitAudioContext) ? row('종료 소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>') : ''}
+    </div>`;
+}
+
+let section = '';
+export function onEnter(params) { section = params.get('section') || ''; }
+
+function renderRecord(root, s) {
+  root.innerHTML = `<div class="mypage my-compact my-record" data-top-title="기록 설정">
+    <div class="page-head"><h1>기록 설정</h1></div>
+    <p class="my-foot">운동을 기록할 때 쓰는 기본값이에요. 바꾸면 바로 저장됩니다.</p>
+    ${recordSettings(s)}
+    <a href="#/mypage" class="set-row link-row"><span class="sr-label">다른 설정 보기 (화면·계정·데이터)</span><span class="sr-ctl">${icon('chevron')}</span></a>
+  </div>`;
+}
+
 export function render(root, st) {
+  if (section === 'record') return renderRecord(root, st.settings);
   const { profile: p, settings: s } = st;
   const done = doneSessions(st.sessions);
   const totalSec = done.reduce((n, x) => n + sessionSummary(x).durationSec, 0);
@@ -65,21 +97,7 @@ export function render(root, st) {
     </div>
     ${p.goal ? `<p class="my-goal">${icon('trophy')} ${esc(p.goal)}</p>` : ''}
 
-    <h2 class="set-title">운동</h2>
-    <div class="set-list">
-      ${row('주간 운동 목표', `<span class="stepper"><button type="button" class="icon-btn" data-action="goal" data-v="-1" aria-label="줄이기">${icon('minus')}</button><b>${s.weeklyGoal}<small>일</small></b><button type="button" class="icon-btn" data-action="goal" data-v="1" aria-label="늘리기">${icon('plus')}</button></span>`)}
-      ${row('중량 단위', seg('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']]))}
-      ${linkRow('기록 세부 설정', 'more-settings', `${s.weightStep}${s.unit} · ${s.repStep}회 · ${s.distUnit}`)}
-    </div>
-
-    <h2 class="set-title" id="rest-settings">휴식 타이머</h2>
-    <div class="set-list">
-      ${row('<label for="rest-default">기본 휴식 시간</label>', `<select id="rest-default" class="input sm" data-change="setting" data-k="restDefault">${[...new Set([15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, s.restDefault])].sort((a, b) => a - b).map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${restText(v)}</option>`).join('')}</select>`, '개별 휴식 시간이 있는 종목·세트는 해당 시간 적용')}
-      ${toggle('autoRest', s.autoRest !== false, '세트 완료 시 휴식 자동 시작', '끄면 세트 완료 후 휴식 시작 버튼을 눌러 시작')}
-      ${toggle('sound', s.sound, '휴식 종료 소리')}
-      ${s.sound && (window.AudioContext || window.webkitAudioContext) ? row('종료 소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>') : ''}
-    </div>
-
+${recordSettings(s)}
     <h2 class="set-title">화면 및 알림</h2>
     <div class="set-list">
       ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : row('운동 중 화면 켜두기', '<em class="muted sm">이 브라우저 미지원</em>')}

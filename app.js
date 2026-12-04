@@ -36,7 +36,7 @@ const inPreview = window.self !== window.top;
 
 function renderNav() {
   navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
-    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
+    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'} ${r.center ? 'nav-center' : ''}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
       ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>${r.tab ? `<span class="nav-tab">${r.tab}</span>` : ''}
       ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' && social.incoming ? `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>` : ''}
     </a>`).join('');
@@ -44,7 +44,7 @@ function renderNav() {
   // 휴대폰 상단: 홈은 로고, 다른 화면은 제목(+특정 항목을 연 경우 뒤로가기)
   const sub = route && route.id !== 'home';
   document.body.classList.toggle('top-sub', !!sub);
-  topTitle.textContent = sub ? route.ko : '';
+  topTitle.textContent = sub ? (viewEl.querySelector('[data-top-title]')?.dataset.topTitle || route.ko) : '';
   // 운동 탭은 화면 안에 「부위」·「기록으로」 버튼이 있어 위쪽 뒤로가기를 겹쳐 두지 않는다
   topBack.hidden = !(sub && params.toString()) || route.id === 'training';
   topActions.innerHTML = `

@@ -1,12 +1,11 @@
 // HOME — 흰 배경 두 쪽 화면.
-// 1쪽: 인사 · 운동 시작 카드(운동 시작하기 / 자유 운동 / 루틴 선택) · 이번 주 운동 현황 · MY BODY 안내
-// 2쪽: 이번 주 운동한 부위 근육 지도 · 부위별 세트 · 신체 성장(레벨)으로 이동
+// 1쪽: 인사 · 운동 시작 카드(운동 시작하기 하나) · 운동 준비(운동 루틴 / 기록 설정 → 설정 화면) · MY BODY 안내
+// 2쪽: 이번 주 운동 현황 · 이번 주 운동한 부위 근육 지도 · 부위별 세트 · 신체 성장(레벨)으로 이동
 // 모든 수치는 저장된 운동 기록에서 계산한다(가짜 숫자를 넣지 않는다).
 import { esc } from '../utils/dom.js';
-import { icon, toast } from '../ui/components.js';
-import { choose } from '../ui/sheet.js';
+import { icon } from '../ui/components.js';
 import { todayKey, weekStart, addDays, DOW } from '../utils/date.js';
-import { workout, getState, elapsedSec, restLeft, exById } from '../workout/state.js';
+import { elapsedSec, restLeft, exById } from '../workout/state.js';
 import { periodStats, sessionSummary, estimateMinutes, doneSessions } from '../workout/calc.js';
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
@@ -14,7 +13,7 @@ import { PARTS } from '../data/exerciseDb.js';
 import { growthOf } from './game.js';
 
 const todayRoutine = st => st.routines.find(r => r.days?.includes(new Date().getDay()) && r.items.some(it => exById(it.exId)));
-const DUMBBELL = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>';
+const SLIDERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 const LAYERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>';
 const ARROW = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 const DOWN2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 6 6 6-6M6 12l6 6 6-6"/></svg>';
@@ -63,9 +62,6 @@ function statCard(kind, label, value, unit, days, field, today, aria) {
 function page1(st, today) {
   const active = st.active;
   const routine = todayRoutine(st);
-  const { week, days } = weekData(st, today);
-  const vol = fmtVolume(week.volume);
-  const tm = fmtTime(week.totalSec);
   const d = new Date();
   const dateText = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
   const rest = active?.rest;
@@ -80,12 +76,8 @@ function page1(st, today) {
     : `<button type="button" class="hm-cta" data-action="start-main"><span class="cta-txt"><span class="cta-play" aria-hidden="true">${icon('play')}</span>운동 시작하기 ${ARROW}</span><i class="cta-slash" aria-hidden="true"></i></button>`;
   const sub = active
     ? `<p class="hm-note">${esc(active.name)} 진행 중</p>`
-    : `<div class="hm-subs">
-        <button type="button" class="hm-sub" data-action="start-free">${DUMBBELL}<span>자유 운동</span></button>
-        <button type="button" class="hm-sub" data-action="pick-routine">${LAYERS}<span>루틴 선택하기</span></button>
-      </div>
-      ${doneToday ? `<p class="hm-note">${icon('check')} 오늘 운동 완료 · <a href="#/history?id=${encodeURIComponent(last.id)}">결과 보기</a></p>`
-        : routine ? `<p class="hm-note">오늘 루틴 <b>${esc(routine.name)}</b> · ${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분</p>` : ''}`;
+    : doneToday ? `<p class="hm-note">${icon('check')} 오늘 운동 완료 · <a href="#/history?id=${encodeURIComponent(last.id)}">결과 보기</a></p>`
+    : routine ? `<p class="hm-note">오늘 루틴 <b>${esc(routine.name)}</b> · ${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분</p>` : '';
 
   return `<section class="hm-page hm-p1" id="hm-p1" aria-label="홈">
     <header class="hm-hello">
@@ -107,15 +99,7 @@ function page1(st, today) {
       ${sub}
     </div>
 
-    <section class="hm-week" aria-labelledby="hm-week-title">
-      <p class="hm-kicker">THIS WEEK</p>
-      <h2 id="hm-week-title">이번 주 운동 현황</h2>
-      <div class="hw-grid">
-        ${statCard('count', '운동 횟수', pad2(week.sessions), '회', days, 'count', today, `이번 주 운동 ${week.sessions}회`)}
-        ${statCard('volume', '총 볼륨', vol.v, vol.u, days, 'volume', today, `이번 주 총 볼륨 ${vol.v}${vol.u}`)}
-        ${statCard('time', '운동 시간', tm.v, tm.u, days, 'sec', today, `이번 주 운동 시간 ${tm.v}${tm.u === 'h' ? '시간' : '분'}`)}
-      </div>
-    </section>
+${setup(st, routine)}
 
     <button type="button" class="hm-body" data-action="to-p2" aria-label="MY BODY: 내 몸의 성장과 신체 변화 보기">
       <span class="hm-body-ico">${ICONS.body}</span>
@@ -130,6 +114,36 @@ function page1(st, today) {
   </section>`;
 }
 
+/** 첫 화면: 운동 시작·기록 전에 맞춰 둘 것 (누르면 설정 화면으로) */
+function setup(st, routine) {
+  const s = st.settings;
+  const n = st.routines.length;
+  const restTxt = s.restDefault >= 60 ? `${Math.floor(s.restDefault / 60)}분${s.restDefault % 60 ? ` ${s.restDefault % 60}초` : ''}` : `${s.restDefault}초`;
+  return `<section class="hm-setup" aria-labelledby="hm-setup-title">
+      <p class="hm-kicker">SET UP</p>
+      <h2 id="hm-setup-title">운동 준비</h2>
+      <div class="hs-grid">
+        <a href="#/routine" class="hs-btn"><span class="hs-ico">${LAYERS}</span><span class="hs-txt"><b>운동 루틴</b><small>${n ? `${n}개${routine ? ` · 오늘 ${esc(routine.name)}` : ''}` : '루틴 만들기'}</small></span>${icon('chevron')}</a>
+        <a href="#/mypage?section=record" class="hs-btn"><span class="hs-ico">${SLIDERS}</span><span class="hs-txt"><b>기록 설정</b><small>휴식 ${restTxt} · ${esc(s.unit)} · 주 ${s.weeklyGoal}일</small></span>${icon('chevron')}</a>
+      </div>
+    </section>`;
+}
+
+function weekSection(st, today) {
+  const { week, days } = weekData(st, today);
+  const vol = fmtVolume(week.volume);
+  const tm = fmtTime(week.totalSec);
+  return `<section class="hm-week" aria-labelledby="hm-week-title">
+      <p class="hm-kicker">THIS WEEK</p>
+      <h2 id="hm-week-title">이번 주 운동 현황</h2>
+      <div class="hw-grid">
+        ${statCard('count', '운동 횟수', pad2(week.sessions), '회', days, 'count', today, `이번 주 운동 ${week.sessions}회`)}
+        ${statCard('volume', '총 볼륨', vol.v, vol.u, days, 'volume', today, `이번 주 총 볼륨 ${vol.v}${vol.u}`)}
+        ${statCard('time', '운동 시간', tm.v, tm.u, days, 'sec', today, `이번 주 운동 시간 ${tm.v}${tm.u === 'h' ? '시간' : '분'}`)}
+      </div>
+    </section>`;
+}
+
 function page2(st, today) {
   const { week } = weekData(st, today);
   const counts = week.partSets;
@@ -139,6 +153,7 @@ function page2(st, today) {
   return `<section class="hm-page hm-p2" id="hm-p2" aria-label="MY BODY">
     <button type="button" class="hm-up" data-action="to-p1" aria-label="이전 페이지로">${DOWN2}</button>
     <header class="hm-p2-head">
+      ${weekSection(st, today)}
       <p class="hm-kicker">MY BODY</p>
       <h2>이번 주 운동한 부위</h2>
       <p class="hm-lead">${trained.length ? `${trained.length}개 부위 · ${week.sets}세트 완료` : '이번 주에 완료한 세트가 아직 없습니다'}</p>
@@ -168,25 +183,6 @@ export function render(root, st) {
   if (prev) pages.scrollTop = prev; // 다시 그려도 보던 쪽을 유지
 }
 
-function go(result) {
-  if (result.ok || result.reason === 'active') location.hash = '#/training';
-  else toast('운동을 시작할 수 없습니다', 'warn');
-}
-
-async function pickRoutine() {
-  const st = getState();
-  if (!st.routines.length) { location.hash = '#/routine'; toast('먼저 루틴을 만들어 주세요'); return; }
-  const today = todayRoutine(st);
-  const list = [...st.routines].sort((a, b) => (b === today) - (a === today) || (b.fav - a.fav));
-  const id = await choose('루틴으로 시작', [
-    ...list.map(r => ({ value: r.id, icon: 'play', label: r.name, hint: `${r.items.length}종목${r === today ? ' · 오늘' : ''}` })),
-    { sep: true },
-    { value: '#manage', icon: 'routine', label: '루틴 관리' },
-  ]);
-  if (id === '#manage') location.hash = '#/routine';
-  else if (id) go(workout.start({ routineId: id }));
-}
-
 function scrollToPage(n) {
   const el = document.getElementById(`hm-p${n}`);
   const pages = el?.parentElement;
@@ -200,8 +196,6 @@ export function onAction(action) {
   // 운동 시작하기: 세션은 아직 만들지 않고 부위 선택으로 간다 (첫 종목을 고를 때 시작)
   if (action === 'start-main') location.hash = '#/training';
 
-  if (action === 'start-free') go(workout.start({}));
-  if (action === 'pick-routine') pickRoutine();
   if (action === 'to-p2') scrollToPage(2);
   if (action === 'to-p1') scrollToPage(1);
   return false;
