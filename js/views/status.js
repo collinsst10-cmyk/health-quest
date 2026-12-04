@@ -3,7 +3,7 @@
 // 기록이 없으면 지어낸 숫자 없이 빈 상태만 보여 준다. 모든 수치는 매번 기록에서 다시 계산한다.
 import { esc } from '../utils/dom.js';
 import { icon } from '../ui/components.js';
-import { todayKey, addDays, weekStart, daysBetween, shortDate } from '../utils/date.js';
+import { todayKey, addDays, daysBetween, shortDate } from '../utils/date.js';
 import { doneSessions, sessionSummary, exerciseSeries } from '../workout/calc.js';
 import { PARTS } from '../data/exerciseDb.js';
 
@@ -34,10 +34,9 @@ function period(done, from, to) {
 export function analyze(st, today = todayKey()) {
   const done = doneSessions(st.sessions);
   const goal = st.settings.weeklyGoal || 3;
-  const thisWeek = weekStart(today);
-  // 최근 4주(이번 주 포함) 주별 운동한 날 수
+  // 최근 4주를 7일씩(오늘로 끝나는 7일 = 지금) 나눠 운동한 날 수 — 월~일이 아니라 최근 7일 기준(사용자 결정)
   const weeks = Array.from({ length: WEEKS }, (_, i) => {
-    const from = addDays(thisWeek, -7 * (WEEKS - 1 - i));
+    const from = addDays(today, -7 * (WEEKS - i) + 1);
     const to = addDays(from, 6);
     return { from, days: new Set(done.filter(s => s.date >= from && s.date <= to).map(s => s.date)).size, current: i === WEEKS - 1 };
   });
@@ -46,7 +45,7 @@ export function analyze(st, today = todayKey()) {
   const prev = period(done, addDays(from, -7 * WEEKS), addDays(from, -1));
   const last = done.at(-1);
   const since = last ? daysBetween(last.date, today) : null;
-  // 지난 완료 주(이번 주 제외) 기준 평균
+  // 지금 7일을 뺀 앞의 7일 구간들 평균
   const fullWeeks = weeks.filter(w => !w.current);
   const avg = fullWeeks.reduce((n, w) => n + w.days, 0) / fullWeeks.length;
   let streak = 0;
@@ -148,7 +147,7 @@ export function render(root, st) {
       <h2 id="st-cons">꾸준함</h2>
       <p class="st-sub">주 ${a.goal}회 목표 · ${a.since == null ? '' : a.since === 0 ? '오늘 운동함' : `마지막 운동 ${a.since}일 전`}</p>
       <div class="st-weeks">${a.weeks.map(w => `<div class="${w.days >= a.goal ? 'ok' : ''} ${w.current ? 'now' : ''}">
-        <i style="--h:${(w.days / maxDays * 100).toFixed(0)}%"></i><b>${w.days}</b><small>${w.current ? '이번 주' : shortDate(w.from)}</small></div>`).join('')}
+        <i style="--h:${(w.days / maxDays * 100).toFixed(0)}%"></i><b>${w.days}</b><small>${w.current ? '최근 7일' : shortDate(w.from)}</small></div>`).join('')}
         <span class="st-goal" style="--g:${(a.goal / maxDays * 100).toFixed(0)}%" aria-hidden="true"></span></div>
     </section>
 

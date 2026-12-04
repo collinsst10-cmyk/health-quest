@@ -1,11 +1,11 @@
 // HOME — 흰 배경 두 쪽 화면.
 // 1쪽: 인사 · 운동 시작 카드(운동 시작하기 하나) · 운동 준비(운동 루틴 / 기록 설정 → 설정 화면) · MY BODY 안내
-// 2쪽(한 화면에 다 보이게, 핵심만): 이번 주 운동 현황 · 이번 주 운동한 부위 근육 지도 · 「나의 현황」으로 이동.
+// 2쪽(한 화면에 다 보이게, 핵심만): 최근 7일 운동 현황 · 최근 7일 운동한 부위 근육 지도 · 「나의 현황」으로 이동.
 //   부위별 세트·신체 성장·운동 분석은 각 메뉴(나의 현황 등)에서 본다 — 사용자 요청(2026-12-05)
 // 모든 수치는 저장된 운동 기록에서 계산한다(가짜 숫자를 넣지 않는다).
 import { esc } from '../utils/dom.js';
 import { icon } from '../ui/components.js';
-import { todayKey, weekStart, addDays, DOW } from '../utils/date.js';
+import { todayKey, addDays, DOW } from '../utils/date.js';
 import { elapsedSec, restLeft, exById } from '../workout/state.js';
 import { periodStats, sessionSummary, estimateMinutes, doneSessions } from '../workout/calc.js';
 import { clock } from '../ui/format.js';
@@ -28,9 +28,9 @@ const pad2 = n => String(n).padStart(2, '0');
 const fmtVolume = kg => (kg >= 1000 ? { v: (kg / 1000).toFixed(kg >= 100000 ? 0 : 1), u: 't' } : { v: String(Math.round(kg)), u: 'kg' });
 const fmtTime = sec => (sec >= 3600 ? { v: (sec / 3600).toFixed(1), u: 'h' } : { v: String(Math.round(sec / 60)), u: '분' });
 
-/** 이번 주(월~일) 요일별 값과 합계 */
+/** 최근 7일(오늘 포함) 날짜별 값과 합계 */
 function weekData(st, today) {
-  const from = weekStart(today);
+  const from = addDays(today, -6);
   const week = periodStats(st.sessions, from, today, st.settings.weeklyGoal);
   const days = Array.from({ length: 7 }, (_, i) => ({ key: addDays(from, i), count: 0, volume: 0, sec: 0 }));
   week.list.forEach(s => {
@@ -134,12 +134,12 @@ function weekSection(st, today) {
   const vol = fmtVolume(week.volume);
   const tm = fmtTime(week.totalSec);
   return `<section class="hm-week" aria-labelledby="hm-week-title">
-      <p class="hm-kicker">THIS WEEK</p>
-      <h2 id="hm-week-title">이번 주 운동 현황</h2>
+      <p class="hm-kicker">LAST 7 DAYS</p>
+      <h2 id="hm-week-title">최근 7일 운동 현황</h2>
       <div class="hw-grid">
-        ${statCard('count', '운동 횟수', pad2(week.sessions), '회', days, 'count', today, `이번 주 운동 ${week.sessions}회`)}
-        ${statCard('volume', '총 볼륨', vol.v, vol.u, days, 'volume', today, `이번 주 총 볼륨 ${vol.v}${vol.u}`)}
-        ${statCard('time', '운동 시간', tm.v, tm.u, days, 'sec', today, `이번 주 운동 시간 ${tm.v}${tm.u === 'h' ? '시간' : '분'}`)}
+        ${statCard('count', '운동 횟수', pad2(week.sessions), '회', days, 'count', today, `최근 7일 운동 ${week.sessions}회`)}
+        ${statCard('volume', '총 볼륨', vol.v, vol.u, days, 'volume', today, `최근 7일 총 볼륨 ${vol.v}${vol.u}`)}
+        ${statCard('time', '운동 시간', tm.v, tm.u, days, 'sec', today, `최근 7일 운동 시간 ${tm.v}${tm.u === 'h' ? '시간' : '분'}`)}
       </div>
     </section>`;
 }
@@ -151,8 +151,8 @@ function page2(st, today) {
   return `<section class="hm-page hm-p2" id="hm-p2" aria-label="MY BODY">
     <button type="button" class="hm-up" data-action="to-p1" aria-label="이전 페이지로">${DOWN2}</button>
     ${weekSection(st, today)}
-    <div class="hm-map" role="group" aria-label="이번 주 운동한 부위">
-      <p class="hm-map-title"><b>이번 주 운동한 부위</b><span>${trained.length ? `${trained.length}개 부위 · ${week.sets}세트` : '아직 없음'}</span></p>
+    <div class="hm-map" role="group" aria-label="최근 7일 운동한 부위">
+      <p class="hm-map-title"><b>최근 7일 운동한 부위</b><span>${trained.length ? `${trained.length}개 부위 · ${week.sets}세트` : '아직 없음'}</span></p>
       <figure>${muscleArt({ counts })}<figcaption>전면</figcaption></figure>
       <figure>${muscleArt({ rear: true, counts })}<figcaption>후면</figcaption></figure>
       ${trained.length ? `<ul class="hm-trained">${trained.sort((a, b) => counts[b] - counts[a]).map(p => `<li>${p} <b>${counts[p]}</b></li>`).join('')}</ul>` : ''}

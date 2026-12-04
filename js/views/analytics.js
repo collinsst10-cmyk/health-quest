@@ -5,20 +5,20 @@ import { icon, toast } from '../ui/components.js';
 import { confirmSheet } from '../ui/sheet.js';
 import { records, exById, body as B } from '../workout/state.js';
 import { periodStats, doneSessions, exerciseSeries, buckets, change, byDate, lastTrainedByPart } from '../workout/calc.js';
-import { addDays, weekStart, todayKey, parseKey, daysBetween } from '../utils/date.js';
+import { addDays, todayKey, parseKey, daysBetween } from '../utils/date.js';
 import { dur, vol, w, delta, deltaAbs, PART_COLORS, toW, unit, secText, dist, big } from '../ui/format.js';
 import { barChart, lineChart, heatmap } from '../ui/charts.js';
 import { sessionRow, prLabel } from './shared.js';
 import { PARTS } from '../data/exerciseDb.js';
 
-const PERIODS = [['week', '주간'], ['month', '월간'], ['3m', '3개월'], ['6m', '6개월'], ['year', '연간'], ['all', '전체'], ['custom', '기간 지정']];
+const PERIODS = [['week', '7일'], ['month', '월간'], ['3m', '3개월'], ['6m', '6개월'], ['year', '연간'], ['all', '전체'], ['custom', '기간 지정']];
 const ui = { period: 'month', from: addDays(todayKey(), -29), to: todayKey(), bar: 'sessions', bucket: null, ex: null, exMetric: 'e1rm', exPoint: null, part: null, bodyMetric: 'weight' };
 
 function range(st) {
   const today = todayKey();
   const first = doneSessions(st.sessions)[0]?.date || today;
   switch (ui.period) {
-    case 'week': return [weekStart(today), today];
+    case 'week': return [addDays(today, -6), today]; // 최근 7일
     case 'month': return [`${today.slice(0, 7)}-01`, today];
     case '3m': return [addDays(today, -89), today];
     case '6m': return [addDays(today, -181), today];

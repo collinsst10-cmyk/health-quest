@@ -12,7 +12,7 @@ import { shareText } from '../ui/share.js';
 import { shareSummary } from './training.js';
 import { sessionRow, prLabel } from './shared.js';
 import { dur, vol, w, dist, secText, partTag } from '../ui/format.js';
-import { addDays, weekStart, todayKey, parseKey, shortDate, DOW } from '../utils/date.js';
+import { addDays, todayKey, parseKey, shortDate, DOW, last7 } from '../utils/date.js';
 import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
@@ -60,7 +60,7 @@ function bestText(x) {
 }
 const prVal = (k, v) => (k === 'e1rm' || k === 'kg' ? w(v) : k === 'reps' ? `${v}회` : k === 'sec' ? secText(v) : k === 'km' ? dist(v) : v);
 
-const thisWeek = () => { const ws = weekStart(todayKey()); return [ws, addDays(ws, 6)]; };
+const thisWeek = () => last7(todayKey()); // 「이번 주」가 아니라 최근 7일(오늘 포함) — 사용자 결정
 
 // ---------- 데이터 불러오기 ----------
 function guard(slot, fn) {
@@ -69,7 +69,7 @@ function guard(slot, fn) {
   slot.p = fn().catch(e => { slot.err = errText(e); }).finally(() => { slot.loading = false; notify(); });
   return slot.p;
 }
-const CREW_SINCE = () => addDays(weekStart(todayKey()), -21); // 최근 4주(이번 주 포함)
+const CREW_SINCE = () => addDays(todayKey(), -27); // 최근 4주(28일, 오늘 포함)
 function loadCrew(force = false) {
   const c = ui.crew;
   if (c.members && !force) return Promise.resolve();
@@ -103,7 +103,7 @@ function loadDetail(id) {
   return guard(d, async () => {
     d.profile = await S.getProfile(id);
     if (!d.profile) throw new Error('사용자를 찾을 수 없습니다');
-    [d.records, d.posts] = await Promise.all([S.loadMemberRecords(id, addDays(weekStart(todayKey()), -83)), S.loadFeed({ scope: 'user', userId: id })]);
+    [d.records, d.posts] = await Promise.all([S.loadMemberRecords(id, addDays(todayKey(), -83)), S.loadFeed({ scope: 'user', userId: id })]);
   });
 }
 function refreshTab() {
@@ -219,9 +219,9 @@ const recsOf = (rows, id) => rows.filter(c => c.user_id === id);
 const volOf = rows => rows.reduce((n, c) => n + (+c.summary?.volume_kg || 0), 0);
 const isHidden = p => p.share_workouts === 'private' && p.id !== social.user.id;
 
-// 랭킹: 기준(운동한 날 / 총 무게) × 기간(이번 주 / 최근 4주). 「숨김」 멤버는 순위에서 빠진다.
+// 랭킹: 기준(운동한 날 / 총 무게) × 기간(최근 7일 / 최근 4주). 「숨김」 멤버는 순위에서 빠진다.
 const RANK_BY = [['days', '운동 빈도'], ['vol', '총 무게']];
-const RANK_PERIOD = [['week', '이번 주'], ['4w', '최근 4주']];
+const RANK_PERIOD = [['week', '최근 7일'], ['4w', '최근 4주']];
 function memberStats(m) {
   const [ws, we] = thisWeek();
   const from = ui.rank.period === 'week' ? ws : CREW_SINCE();
@@ -272,11 +272,11 @@ function membersTab() {
 }
 
 function weeksGrid(rows) {
-  const start = addDays(weekStart(todayKey()), -21);
-  const days = new Set(rows.map(c => c.workout_date));
   const today = todayKey();
+  const start = addDays(today, -27); // 오늘이 맨 아래 줄 오른쪽 끝
+  const days = new Set(rows.map(c => c.workout_date));
   return `<div class="wk-grid" role="img" aria-label="최근 4주 운동한 날">
-    ${'월화수목금토일'.split('').map(d => `<span class="wk-h">${d}</span>`).join('')}
+    ${Array.from({ length: 7 }, (_, i) => `<span class="wk-h">${DOW[parseKey(addDays(start, i)).getDay()]}</span>`).join('')}
     ${Array.from({ length: 28 }, (_, i) => { const d = addDays(start, i); return `<span class="wk ${days.has(d) ? 'on' : ''} ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}" title="${d}"></span>`; }).join('')}
   </div>`;
 }
@@ -318,7 +318,7 @@ function detailView() {
   const head = `<section class="cm-hero cm-person">
       <div class="cm-hero-top">${ava(p, 'lg')}<div class="cm-hero-name"><small>${me ? 'ME' : 'CREW'}</small><b>${esc(p.nickname)}</b></div></div>
       ${isHidden(p) ? '' : `<div class="cm-hero-stats cm-hero-3">
-        <div><b>${new Set(week.map(c => c.workout_date)).size}<i>일</i></b><small>이번 주</small></div>
+        <div><b>${new Set(week.map(c => c.workout_date)).size}<i>일</i></b><small>최근 7일</small></div>
         <div><b>${new Set(four.map(c => c.workout_date)).size}<i>일</i></b><small>최근 4주</small></div>
         <div><b>${hasSummary ? esc(vol(volOf(four))) : '–'}</b><small>4주 총 무게</small></div>
       </div>`}
@@ -363,7 +363,7 @@ function goalsTab() {
   return `<button type="button" class="cm-invite" data-action="goal-new">${icon('plus')} 새 함께 목표 만들기</button>
     ${g.err ? `<div class="empty">${esc(g.err)}</div>` : ''}
     ${g.data ? (g.data.goals.length ? g.data.goals.map(x => goalCard(x, g.data.profiles)).join('')
-      : '<div class="empty-card">멤버와 함께할 주간 운동 횟수 목표를 만들어 보세요. 참여자별 이번 주 달성 현황이 표시됩니다.</div>') : '<div class="loading">불러오는 중…</div>'}`;
+      : '<div class="empty-card">멤버와 함께할 주간 운동 횟수 목표를 만들어 보세요. 참여자별 최근 7일 달성 현황이 표시됩니다.</div>') : '<div class="loading">불러오는 중…</div>'}`;
 }
 
 // ---------- 화면 ----------
@@ -381,8 +381,8 @@ function meBar() {
       <button type="button" class="cm-ibtn" data-action="account" aria-label="계정 메뉴">${icon('settings')}</button>
     </div>
     <div class="cm-hero-stats">
-      <div><b>${days.size}<i>일</i></b><small>이번 주 운동</small></div>
-      <div><b>${weekVol ? esc(vol(weekVol)) : '0'}</b><small>이번 주 총 무게</small></div>
+      <div><b>${days.size}<i>일</i></b><small>최근 7일 운동</small></div>
+      <div><b>${weekVol ? esc(vol(weekVol)) : '0'}</b><small>최근 7일 총 무게</small></div>
       ${weekDots(ws, we, days)}
     </div>
     <button type="button" class="cm-privacy v-${shareW}" data-action="privacy">${icon(VIS_ICON[shareW] || 'community')}
@@ -391,12 +391,13 @@ function meBar() {
   </section>`;
 }
 
-/** 이번 주 월~일 점 (운동한 날 빨강) */
+/** 최근 7일 점 (오늘이 맨 오른쪽, 운동한 날 빨강) */
 function weekDots(ws, we, days) {
   const today = todayKey();
-  return `<div class="cm-dots" role="img" aria-label="이번 주 ${days.size}일 운동">${Array.from({ length: 7 }, (_, i) => {
+  const n = Array.from({ length: 7 }, (_, i) => addDays(ws, i)).filter(d => days.has(d)).length;
+  return `<div class="cm-dots" role="img" aria-label="최근 7일 중 ${n}일 운동">${Array.from({ length: 7 }, (_, i) => {
     const d = addDays(ws, i);
-    return `<span class="${days.has(d) ? 'on' : ''} ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}"><i></i><small>${'월화수목금토일'[i]}</small></span>`;
+    return `<span class="${days.has(d) ? 'on' : ''} ${d === today ? 'today' : ''}"><i></i><small>${DOW[parseKey(d).getDay()]}</small></span>`;
   }).join('')}</div>`;
 }
 

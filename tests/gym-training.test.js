@@ -36,7 +36,7 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   const home = page('home');
   assert.doesNotMatch(home, /start-free|pick-routine/);
   assert.match(home, /href="#\/routine"[^>]*>[\s\S]*?운동 루틴[\s\S]*href="#\/mypage\?section=record"[\s\S]*?기록 설정/);
-  assert.ok(home.indexOf('이번 주 운동 현황') > home.indexOf('id="hm-p2"'));
+  assert.ok(home.indexOf('최근 7일 운동 현황') > home.indexOf('id="hm-p2"'));
   const mp = ROUTES.find(r => r.id === 'mypage').view;
   mp.onEnter(new URLSearchParams('section=record'));
   assert.match(page('mypage'), /기록 설정[\s\S]*rest-default/);
