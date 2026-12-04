@@ -37,7 +37,7 @@ const inPreview = window.self !== window.top;
 function renderNav() {
   navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
     <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
-      ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>
+      ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>${r.tab ? `<span class="nav-tab">${r.tab}</span>` : ''}
       ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' && social.incoming ? `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>` : ''}
     </a>`).join('');
   const { profile } = getState();
@@ -49,6 +49,7 @@ function renderNav() {
   topActions.innerHTML = `
     <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
     ${admin.status === 'in' && !inPreview ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
+    ${route?.id === 'home' ? `<a href="#/community" class="top-bell" aria-label="알림${social.incoming ? ` · 받은 친구 요청 ${social.incoming}건` : ''}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>${social.incoming ? '<i class="bell-dot"></i>' : ''}</a>` : ''}
     <a href="#/mypage" class="top-avatar ${route?.id === 'mypage' ? 'on' : ''}" aria-label="마이페이지">${profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc((profile.nickname || '나').slice(0, 1))}</a>`;
 }
 
@@ -75,7 +76,7 @@ function renderView({ animate = false } = {}) {
   if (gate) {
     loginView.render(viewEl, gate);
     document.body.dataset.mode = 'gym';
-    document.body.classList.remove('is-training', 'has-active');
+    document.body.classList.remove('is-training', 'has-active', 'home-white');
     activeBar.innerHTML = '';
     refreshInstall(true);
     return;
@@ -94,6 +95,7 @@ function renderView({ animate = false } = {}) {
     viewEl.classList.add('enter');
   }
   document.body.dataset.mode = route.id === 'admin' ? 'admin' : 'gym';
+  document.body.classList.toggle('home-white', route.id === 'home');
   document.body.classList.toggle('is-training', route.id === 'training' && !!state.active);
   renderNav();
   renderActiveBar();
