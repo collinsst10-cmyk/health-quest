@@ -32,6 +32,8 @@ async function flush() {
     const tx = db.transaction(STORE, 'readwrite');
     const st = tx.objectStore(STORE);
     batch.forEach(([k, v]) => (v == null ? st.delete(k) : st.put(v, k)));
+    // 로그아웃 직후 새로고침할 때 지우기가 끝난 뒤 넘어가도록 완료를 기다릴 수 있게 한다
+    await new Promise(resolve => { tx.oncomplete = tx.onerror = tx.onabort = resolve; });
   } catch { /* 사본 저장 실패는 원본 저장에 영향 없음 */ }
 }
 
@@ -46,7 +48,7 @@ export function mirror(key, raw) {
 export function startMirror() { ready = true; if (pending.size) { clearTimeout(timer); flush(); } }
 
 /** 화면을 떠날 때 남은 사본을 바로 기록 */
-export function flushNow() { if (timer) { clearTimeout(timer); flush(); } }
+export function flushNow() { if (timer) { clearTimeout(timer); return flush(); } return Promise.resolve(); }
 
 /** 모든 키의 현재 값을 사본으로 맞춤 (처음 한 번) */
 export function mirrorAll(storage, keys) {

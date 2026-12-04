@@ -6,6 +6,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { getState, subscribe, updateProfile, records, routines as R } from '../workout/state.js';
 import { addDays, todayKey } from '../utils/date.js';
 import { checkinsFrom, diffCheckins, postFromSession, postStats, statsChanged } from './payload.js';
+import { startAccountSync, stopAccountSync, flushBeforeLogout, forgetDevice } from '../sync/sync.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const TOMB_KEY = 'zt.social.tomb.v1';      // 이 기기에서 삭제한 세션 id (서버 정리 대기)
@@ -38,6 +39,9 @@ export function errText(e) {
   if (/row-level security|permission denied|42501/i.test(m)) return '권한이 없는 요청입니다';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return '서버에 연결할 수 없습니다. 네트워크를 확인하세요';
   if (/Unable to validate email|invalid format/i.test(m)) return '이메일 형식이 올바르지 않습니다';
+  if (/provider is not enabled|Unsupported provider/i.test(m)) return '이 로그인 방법은 아직 준비 중입니다. 다른 방법으로 로그인하세요';
+  if (/Token has expired|otp.*(invalid|expired)|invalid.*otp/i.test(m)) return '코드가 맞지 않거나 시간이 지났습니다. 새 코드를 받아 주세요';
+  if (/Signups not allowed/i.test(m)) return '지금은 새로 가입할 수 없습니다';
   return m || '알 수 없는 오류가 발생했습니다';
 }
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -83,11 +87,14 @@ async function onAuth(event, session) {
   if (social.user?.id !== user?.id) social.admin = false;
   social.user = user;
   social.status = user ? 'in' : 'out';
-  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; notify(); return; }
+  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; stopAccountSync(); notify(); return; }
   if (lastUid === user.id && event !== 'USER_UPDATED') { notify(); return; }
   lastUid = user.id;
   notify();
   try {
+    // 내 운동 기록부터 계정과 맞춘다 (다른 계정에 연결돼 있던 기기면 비우고 새로고침)
+    if (!await startAccountSync(sb, user)) return;
+    if (uid() !== user.id) return;
     const role = await sb.from('gym_roles').select('role').eq('user_id', user.id).maybeSingle();
     if (uid() !== user.id) return;
     social.admin = role.data?.role === 'admin';
@@ -114,12 +121,33 @@ export async function saveCatalog(rows) {
 }
 
 // ---------- 인증 ----------
+/** 구글·카카오: 그 회사 로그인 화면으로 갔다가 이 주소로 돌아온다. 처음이면 자동으로 가입된다 */
+export async function signInWith(provider) {
+  const queryParams = provider === 'google' ? { prompt: 'select_account' } : undefined;
+  must(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirectUrl(), queryParams } }));
+}
+/** 이메일로 로그인 코드(와 링크) 보내기. 처음이면 자동으로 가입된다 */
+export async function sendEmailCode(email) {
+  must(await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectUrl(), shouldCreateUser: true } }));
+}
+export async function verifyEmailCode(email, token) {
+  must(await sb.auth.verifyOtp({ email: email.trim(), token: token.replace(/s/g, ''), type: 'email' }));
+}
+/** 로그아웃 전에 남은 기록을 올려 보고, 못 올린 항목 수를 돌려준다 */
+export const pendingBeforeLogout = () => flushBeforeLogout();
+/** 로그아웃: 계정에서 나가고 이 기기의 기록을 지운 뒤 처음 화면으로 */
+export async function logout() {
+  try { await sb?.auth.signOut({ scope: 'local' }); } catch { /* 오프라인이어도 이 기기에서는 나간다 */ }
+  await forgetDevice();
+  location.replace(`${location.pathname}#/home`);
+  location.reload();
+}
 export async function signUp(email, password, nickname) {
   const data = must(await sb.auth.signUp({ email, password, options: { data: { nickname: (nickname || '').trim().slice(0, 20) }, emailRedirectTo: redirectUrl() } }));
   return { needsConfirm: !data.session };
 }
 export async function signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); }
-export async function signOut() { must(await sb.auth.signOut()); }
+export const signOut = logout;
 export async function resetPassword(email) { must(await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() })); }
 export async function updatePassword(password) { must(await sb.auth.updateUser({ password })); social.recovery = false; notify(); }
 
