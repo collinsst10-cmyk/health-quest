@@ -15,7 +15,9 @@ const PROVIDERS = { google: 'Google', kakao: '카카오', email: '이메일' };
 function accountRows() {
   if (social.status !== 'in') return social.status === 'off' ? row('계정', '<em class="muted sm">서버 미연결</em>') : row('계정', '<em class="muted sm">오프라인 · 이 기기에 저장 중</em>');
   const u = social.user;
-  const via = PROVIDERS[u.app_metadata?.provider] || u.app_metadata?.provider || '';
+  // 같은 이메일로 구글·카카오를 쓰면 한 계정에 연결되므로 연결된 방법을 모두 보여 준다 (구글 · 이메일)
+  const list = u.app_metadata?.providers?.length ? u.app_metadata.providers : [u.app_metadata?.provider].filter(Boolean);
+  const via = [...list].sort((a, b) => (a === 'email') - (b === 'email')).map(p => PROVIDERS[p] || p).join(' · ');
   const sync = account.state === 'syncing' ? '맞추는 중…'
     : account.state === 'offline' ? `오프라인${account.pending ? ` · 대기 ${account.pending}건` : ''}`
     : account.state === 'error' ? '동기화 오류 · 눌러서 다시 시도'
