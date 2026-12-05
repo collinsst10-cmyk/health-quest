@@ -17,7 +17,7 @@ export const KINDS = {
 export const DOC_ID = 'main';
 
 // 기기마다 다르게 두는 설정 (알림 권한은 기기별로 허락받는다)
-const DEVICE_SETTINGS = ['notify'];
+const DEVICE_SETTINGS = ['notify', 'restSound']; // 내 노래 파일은 기기 안에만 있으므로 소리 선택도 기기별
 
 /** 서버에 올릴 내용 (doc 의 기기 전용 값은 빼고) */
 export function itemData(kind, value) {

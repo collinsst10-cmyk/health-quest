@@ -17,6 +17,7 @@ import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersis
 import { KEYS } from './js/workout/store.js';
 import * as loginView from './js/views/login.js';
 import { APP_VERSION } from './js/version.js';
+import { playSong, stopSong, songPlaying } from './js/workout/restSound.js';
 import { initAccountSync, onAccount } from './js/sync/sync.js';
 
 const viewEl = document.getElementById('view');
@@ -289,11 +290,29 @@ function beep(long = false) {
     else play();
   } catch { /* 소리를 낼 수 없는 환경 */ }
 }
+// 휴식 끝: 설정이 「내 노래」면 저장한 노래 구간, 아니면(또는 노래가 없으면) 벨소리
+async function restSound() {
+  if (getState().settings.restSound === 'song') {
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== 'running') await audio.resume();
+      if (await playSong(audio, 'rest')) return;
+    } catch { /* 벨소리로 대신 */ }
+  }
+  beep(true);
+}
 document.addEventListener('click', async event => {
-  if (!event.target.closest('[data-rest-preview]')) return;
+  const btn = event.target.closest('[data-rest-preview]');
+  if (!btn) return;
   prepareAudio();
   if (!audio) return;
-  try { await audio.resume(); beep(); } catch { /* audio is optional */ }
+  try {
+    await audio.resume();
+    if (btn.dataset.restPreview === 'song') {
+      if (songPlaying('preview')) { stopSong('preview'); return; }
+      if (!(await playSong(audio, 'preview'))) toast('노래를 먼저 넣어 주세요', 'warn');
+    } else beep();
+  } catch { /* audio is optional */ }
 });
 
 // 초과된 뒤에도 15초마다 한 번씩 최대 4번 더 알린다 (휴식을 끝내거나 시간을 늘리면 멈춤)
@@ -306,14 +325,14 @@ function restNag(s, overtime) {
   nag.n = due;
   const { settings } = getState();
   if (settings.vibrate) navigator.vibrate?.([300, 120, 300]);
-  if (settings.sound) beep();
+  if (settings.sound && !songPlaying('rest')) beep();
 }
 
 function restDone() {
   const { settings } = getState();
   nag = null;
   if (settings.vibrate) navigator.vibrate?.([400, 150, 400, 150, 400]);
-  if (settings.sound) beep(true);
+  if (settings.sound) restSound();
   if (!document.querySelector('dialog.rest-dock[open]')) toast('휴식 끝 · 다음 세트!', 'lime');
   if (document.hidden && settings.notify && window.Notification?.permission === 'granted') {
     try { new Notification('휴식 종료', { body: '다음 세트를 시작하세요', tag: 'zt-rest' }); } catch { /* 일부 브라우저는 페이지 알림 미지원 */ }
@@ -323,6 +342,7 @@ function restDone() {
 // ---------- 타이머 표시 (화면 재렌더 없이 숫자만 갱신) ----------
 function tick() {
   const s = getState().active;
+  if (!s?.rest) stopSong('rest'); // 휴식을 끝내면 노래도 멈춘다
   if (!s) return;
   const el = clock(elapsedSec(s));
   document.querySelectorAll('[data-clock="elapsed"]').forEach(x => { if (x.textContent !== el) x.textContent = el; });

@@ -11,6 +11,7 @@ import { social } from '../social/social.js';
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
 import { APP_VERSION } from '../version.js';
+import { loadSong, saveSong, setRange, removeSong, MAX_FILE_MB } from '../workout/restSound.js';
 
 const PROVIDERS = { google: 'Google', kakao: '카카오', email: '이메일' };
 function accountRows() {
@@ -56,8 +57,38 @@ function recordSettings(s) {
       ${row('<label for="rest-default">기본 휴식 시간</label>', `<select id="rest-default" class="input sm" data-change="setting" data-k="restDefault">${[...new Set([15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, s.restDefault])].sort((a, b) => a - b).map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${restText(v)}</option>`).join('')}</select>`, '개별 휴식 시간이 있는 종목·세트는 해당 시간 적용')}
       ${toggle('autoRest', s.autoRest !== false, '세트 완료 시 휴식 자동 시작', '끄면 세트 완료 후 휴식 시작 버튼을 눌러 시작')}
       ${toggle('sound', s.sound, '휴식 종료 소리')}
-      ${s.sound && (globalThis.AudioContext || globalThis.webkitAudioContext) ? row('종료 소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>') : ''}
+      ${s.sound && (globalThis.AudioContext || globalThis.webkitAudioContext) ? `
+        ${row('알림음', seg('restSound', s.restSound === 'song' ? 'song' : 'chime', [['chime', '벨소리'], ['song', '내 노래']]))}
+        ${s.restSound === 'song' ? `<div class="song-box" data-song-box>${songBox()}</div>` : row('벨소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>')}` : ''}
     </div>`;
+}
+
+// ---------- 휴식 알림음: 내 노래 ----------
+let song;          // undefined = 아직 안 불러옴, null = 없음
+let songBusy = '';  // 처리 중 안내 문구
+const mmss = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+function songBox() {
+  if (song === undefined) {
+    loadSong().then(r => { song = r; refreshSongBox(); });
+    return '<p class="song-note">불러오는 중…</p>';
+  }
+  const pick = label => `<label class="btn ${song ? 'ghost' : 'primary'} sm song-pick">${label}<input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" data-change="song-file" hidden></label>`;
+  if (songBusy) return `<p class="song-note">${esc(songBusy)}</p>`;
+  if (!song) {
+    return `${row('노래 넣기', pick('파일 고르기'), '휴대폰에 저장된 mp3·m4a 파일 · 이 기기 안에만 저장돼요')}
+      <p class="song-note">노래를 넣기 전에는 벨소리가 울려요. 음악 앱(멜론·애플뮤직 등)의 곡은 고를 수 없어요.</p>`;
+  }
+  const starts = [];
+  for (let t = 0; t < Math.max(1, song.duration - 3); t += 5) starts.push(t);
+  if (!starts.includes(Math.floor(song.start / 5) * 5)) starts.push(Math.floor(song.start / 5) * 5);
+  return `${row(`<span class="song-name">♪ ${esc(song.name)}</span>`, `${pick('바꾸기')}<button type="button" class="btn ghost sm" data-action="song-remove">지우기</button>`, `전체 ${mmss(song.duration)}`)}
+    ${row('<label for="song-start">시작 위치</label>', `<select id="song-start" class="input sm" data-change="song-range" data-k="start">${starts.sort((a, b) => a - b).map(t => `<option value="${t}" ${Math.floor(song.start / 5) * 5 === t ? 'selected' : ''}>${mmss(t)}</option>`).join('')}</select>`, '노래의 이 부분부터 울려요')}
+    ${row('<label for="song-len">울리는 길이</label>', `<select id="song-len" class="input sm" data-change="song-range" data-k="len">${[5, 10, 15, 20].map(n => `<option value="${n}" ${song.len === n ? 'selected' : ''}>${n}초</option>`).join('')}</select>`, '「다음 세트 시작」을 누르면 바로 멈춰요')}
+    ${row('들어 보기', '<button type="button" class="btn ghost sm" data-rest-preview="song">미리 듣기 / 멈춤</button>')}`;
+}
+function refreshSongBox() {
+  const box = document.querySelector('[data-song-box]');
+  if (box) box.innerHTML = songBox();
 }
 
 let section = '';
@@ -217,6 +248,12 @@ export function onAction(action, el, root, st) {
     case 'sync': syncNow().then(() => toast(account.state === 'ok' ? '기록을 계정과 맞췄습니다' : '지금은 동기화할 수 없습니다. 연결을 확인하세요', account.state === 'ok' ? '' : 'warn')); return false;
     case 'logout': confirmLogout().catch(() => toast('로그아웃하지 못했습니다', 'warn')); return false;
     case 'goal': updateSettings({ weeklyGoal: Math.min(7, Math.max(1, s.weeklyGoal + +el.dataset.v)) }); return false;
+    case 'song-remove':
+      confirmSheet('노래 지우기', '넣어 둔 노래를 이 기기에서 지우고 벨소리로 돌아갈까요?', { ok: '지우기', danger: true }).then(async ok => {
+        if (!ok) return;
+        await removeSong(); song = null; updateSettings({ restSound: 'chime' }); toast('노래를 지웠어요');
+      });
+      return false;
     case 'set': updateSettings({ [el.dataset.k]: el.dataset.v }); return false;
     case 'csv': download(`yongwon-gym-${todayKey()}.csv`, exportCsv(), 'text/csv'); return false;
     case 'backup': download(`yongwon-gym-backup-${todayKey()}.json`, exportAll(), 'application/json'); return false;
@@ -242,6 +279,21 @@ export async function onChange(kind, el) {
       toast('이 브라우저는 알림을 지원하지 않습니다', 'warn'); el.checked = false; return false;
     }
     updateSettings({ [k]: el.checked });
+  }
+  if (kind === 'song-file' && el.files[0]) {
+    const file = el.files[0]; el.value = '';
+    if (file.size > MAX_FILE_MB * 1024 * 1024) { toast(`${MAX_FILE_MB}MB 이하 파일만 넣을 수 있어요`, 'warn'); return false; }
+    songBusy = '노래를 준비하는 중… (몇 초 걸려요)'; refreshSongBox();
+    try { song = await saveSong(file, { len: song?.len || 10 }); toast('노래를 넣었어요. 시작 위치를 골라 보세요'); }
+    catch { toast('이 파일은 재생할 수 없어요. mp3·m4a 파일로 해 주세요', 'warn'); }
+    songBusy = ''; refreshSongBox();
+  }
+  if (kind === 'song-range' && song) {
+    const v = +el.value;
+    songBusy = '구간을 자르는 중…'; refreshSongBox();
+    try { song = await setRange(k === 'start' ? v : song.start, k === 'len' ? v : song.len); }
+    catch { toast('구간을 바꾸지 못했어요', 'warn'); }
+    songBusy = ''; refreshSongBox();
   }
   if (kind === 'photo' && el.files[0]) {
     try { updateProfile({ photo: await shrink(el.files[0]) }); } catch { toast('이미지를 읽을 수 없습니다', 'warn'); }

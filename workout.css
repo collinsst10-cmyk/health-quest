@@ -986,3 +986,10 @@ div.cm-rec-row { cursor: default; grid-template-columns: 52px 1fr; }
 .rt-edit .ri-fields label { flex: 1 1 0; min-width: 0; }
 .rt-edit .ri-fields select.input { padding: 4px 2px; font-size: .74rem; }
 .rt-fav-line input { appearance: auto; -webkit-appearance: checkbox; }
+
+/* 휴식 알림음: 내 노래 */
+.song-box { display: contents; }
+.song-note { margin: 0; padding: 10px 16px; color: var(--muted, #8a8f98); font-size: .78rem; line-height: 1.45; }
+.song-name { font-weight: 800; word-break: break-all; }
+.song-pick { cursor: pointer; }
+.song-box .sr-ctl { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

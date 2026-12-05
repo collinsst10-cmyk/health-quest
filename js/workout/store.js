@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
   autoRest: true,
   vibrate: true,
   sound: true,
+  restSound: 'chime', // 휴식 끝 소리: chime(벨소리) | song(내 노래, 기기 안에 저장)
   notify: false,
   shareWorkouts: 'friends',
   shareBody: 'private',

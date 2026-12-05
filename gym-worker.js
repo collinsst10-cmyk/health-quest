@@ -44,6 +44,7 @@ const assets = [
   './js/workout/migrate.js',
   './js/workout/state.js',
   './js/workout/store.js',
+  './js/workout/restSound.js',
   './js/data/catalog.js',
   './js/ui/exerciseArt.js',
   './js/ui/exerciseImage.js',
