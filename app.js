@@ -437,13 +437,22 @@ if (navigator.serviceWorker) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`./gym-worker.js?v=${APP_VERSION}`).catch(() => {}));
 }
 initSocial();
-// 앱을 열 때 화면 아래에 지금 버전을 잠깐 보여 준다(어느 버전으로 접속했는지 확인용)
-if (!inPreview) {
-  const ver = document.createElement('div');
-  ver.className = 'launch-ver'; ver.setAttribute('aria-hidden', 'true'); ver.textContent = `YONGWON GYM v${APP_VERSION}`;
-  document.body.append(ver);
-  setTimeout(() => ver.classList.add('out'), 2600);
-  setTimeout(() => ver.remove(), 3200);
+// 로딩 화면(index.html #splash): 버전을 적고, 최소 1.5초는 보여 준 뒤 홈 사진이 준비되면 부드럽게 사라진다 (늦어도 3.5초)
+{
+  const splash = document.getElementById('splash');
+  if (splash) {
+    const ver = document.getElementById('splash-ver');
+    if (ver) ver.textContent = `v${APP_VERSION}`;
+    const since = () => performance.now();
+    const photo = document.querySelector('.hm-athlete');
+    const ready = photo && !photo.complete ? new Promise(r => { photo.addEventListener('load', r, { once: true }); photo.addEventListener('error', r, { once: true }); }) : Promise.resolve();
+    const minWait = new Promise(r => setTimeout(r, Math.max(0, (inPreview ? 0 : 1500) - since())));
+    const maxWait = new Promise(r => setTimeout(r, Math.max(0, 3500 - since())));
+    Promise.race([Promise.all([minWait, ready.then(() => photo?.decode?.().catch(() => {}))]), maxWait]).then(() => {
+      splash.classList.add('out');
+      setTimeout(() => splash.remove(), 500);
+    });
+  }
 }
 // 관리자 세션이 저장돼 있으면 복원해 상단에 ADMIN MODE 버튼을 보인다 (관리자 화면에서는 화면이 직접 복원)
 try { if (localStorage.getItem('yongwon-gym-admin-auth')) initAdmin(); } catch { /* storage can be disabled */ }

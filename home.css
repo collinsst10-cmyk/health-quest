@@ -335,9 +335,10 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 .hm-cta::after {
   content: ""; position: absolute; z-index: -1; top: -20%; bottom: -20%; left: -45%; width: 38%; pointer-events: none;
   background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .15) 30%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, .15) 70%, transparent 100%);
-  transform: skewX(-20deg); animation: hm-shine 3s cubic-bezier(.4, 0, .2, 1) .8s infinite;
+  transform: translateX(0) skewX(-20deg); will-change: transform; animation: hm-shine 3s cubic-bezier(.4, 0, .2, 1) .8s infinite;
 }
-@keyframes hm-shine { 0% { left: -45%; } 45%, 100% { left: 125%; } }
+/* left 대신 transform으로 움직여 매 프레임 배치 계산을 하지 않는다 (버튼 너비의 170% = 빛 줄기 너비의 약 4.5배) */
+@keyframes hm-shine { 0% { transform: translateX(0) skewX(-20deg); } 45%, 100% { transform: translateX(450%) skewX(-20deg); } }
 .hm-cta:not(.done):not(.live) { animation: hm-glow 2.4s ease-in-out infinite; }
 @keyframes hm-glow {
   0%, 100% { transform: scale(1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 8px rgba(90, 0, 8, .28), 0 14px 26px -12px rgba(220, 20, 34, .75), 0 0 0 0 rgba(233, 35, 50, .45); }

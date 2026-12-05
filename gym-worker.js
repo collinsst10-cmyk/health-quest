@@ -102,6 +102,20 @@ self.addEventListener('fetch', event => {
   // An authentication redirect must still reach the existing auth handler.
   const navigation = request.mode === 'navigate' && !url.search && url.href.startsWith(self.registration.scope);
   if (!inShell && !navigation) return;
+  // 앱 안 그림(사진·아이콘)은 저장해 둔 것을 바로 보여 주고, 새 파일은 뒤에서 받아 둔다 — 켤 때 사진이 늦게 뜨며 끊기지 않게
+  if (inShell && /\.(?:png|jpe?g|webp|svg)$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(version);
+      const hit = await cache.match(request);
+      const refresh = fetch(request, { cache: 'no-cache' }).then(live => {
+        if (live.ok) cache.put(request, live.clone()).catch(() => {});
+        return live;
+      });
+      if (hit) { event.waitUntil(refresh.catch(() => {})); return hit; }
+      return refresh.catch(() => Response.error());
+    })());
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(version);
     try {

@@ -15,14 +15,39 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2">
   <!-- iOS 홈 화면 앱 시작 화면 (iPhone 16·17 Pro / 15·16 / Pro Max) — 흰 화면 대신 로고 -->
-  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1206x2622.png?v=2">
-  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1179x2556.png?v=2">
-  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1320x2868.png?v=2">
-  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1290x2796.png?v=2">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1206x2622.png?v=3">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1179x2556.png?v=3">
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1320x2868.png?v=3">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/icons/splash-1290x2796.png?v=3">
   <!-- 첫 화면 흰색 깜빡임 방지: 스타일시트를 받기 전에도 배경은 검정 -->
   <style>html,body{background:#0a0909;color:#f4f1f1}</style>
+  <!-- 앱 안 로딩 화면: 아이폰 시작 사진(splash-*.png)과 똑같이 그려서 이어지게 보이고, 버전을 함께 보여 준다.
+       크기는 모두 화면 너비 기준(vw, 402px 화면에서 1vw = 4.02px)이라 시작 사진과 위치가 맞는다. app.js가 잠깐 보여 준 뒤 사라지게 한다 -->
+  <style>
+    #splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #060606; color: #fff; font-family: Poppins, "Pretendard Variable", sans-serif; transition: opacity .45s ease, visibility .45s; }
+    #splash.out { opacity: 0; visibility: hidden; pointer-events: none; }
+    #splash .sp-glow { position: absolute; left: -19.9vw; top: 59.7vw; width: 104.5vw; height: 104.5vw; background: radial-gradient(circle, rgba(233, 35, 50, .22), transparent 65%); }
+    #splash .sp-ph { position: absolute; right: -7.46vw; top: 27.36vw; height: 116.9vw; width: auto; filter: grayscale(1) contrast(1.25) brightness(.72);
+      -webkit-mask-image: radial-gradient(ellipse 62% 58% at 62% 46%, #000 45%, transparent 78%); mask-image: radial-gradient(ellipse 62% 58% at 62% 46%, #000 45%, transparent 78%); }
+    #splash .sp-txt { position: absolute; left: 7.46vw; top: 106.97vw; }
+    #splash .sp-pill { display: inline-block; padding: 1.24vw 2.99vw; background: #e92332; font: italic 700 3.23vw/1.2 Poppins, sans-serif; letter-spacing: .06em; transform: skewX(-12deg); }
+    #splash .sp-big { margin-top: 3.48vw; font: italic 700 15.92vw/.92 Poppins, sans-serif; letter-spacing: -.04em; }
+    #splash .sp-big i { color: #e92332; font-style: inherit; }
+    #splash .sp-rule { width: 9.95vw; height: 1vw; margin-top: 3.98vw; background: #e92332; border-radius: 2px; }
+    #splash .sp-foot { position: absolute; left: 7.46vw; right: 7.46vw; bottom: 17.41vw; display: flex; align-items: center; gap: 2.99vw; }
+    #splash .sp-logo { width: 9.95vw; height: 9.95vw; border-radius: 2.99vw; background: #000 url("assets/icons/icon-192.png") center / cover; }
+    #splash .sp-word { font: 700 3.73vw/1 Poppins, sans-serif; letter-spacing: .14em; }
+    #splash .sp-word b { color: #e92332; }
+    #splash .sp-ko { margin-left: auto; font: 500 2.99vw/1 "Pretendard Variable", sans-serif; color: rgba(255, 255, 255, .45); }
+    #splash .sp-ver { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 3vw); text-align: center; font: 600 2.74vw/1 Poppins, sans-serif; letter-spacing: .12em; color: rgba(255, 255, 255, .38); }
+    #splash .sp-ver:empty { display: none; }
+    @media (min-width: 700px) { #splash { font-size: 0; } #splash .sp-ph, #splash .sp-txt, #splash .sp-glow { display: none; } #splash .sp-foot { left: 50%; right: auto; bottom: 50%; transform: translate(-50%, 50%); } #splash .sp-ko { display: none; } #splash .sp-logo { width: 48px; height: 48px; border-radius: 14px; } #splash .sp-word { font-size: 18px; } #splash .sp-foot { gap: 14px; } #splash .sp-ver { font-size: 12px; bottom: 32px; } }
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <!-- 홈 첫 화면 사진은 화면 코드보다 먼저 받아 둔다 (켤 때 사진이 늦게 뜨지 않게) -->
+  <link rel="preload" as="image" href="assets/home/athlete.png" fetchpriority="high">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
@@ -36,6 +61,13 @@
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="sp-glow"></div>
+    <img class="sp-ph" src="assets/home/athlete.png" alt="">
+    <div class="sp-txt"><span class="sp-pill">TRAINING</span><div class="sp-big">NO<br>EXCUSES<i>.</i></div><div class="sp-rule"></div></div>
+    <div class="sp-foot"><div class="sp-logo"></div><div class="sp-word">YONGWON <b>GYM</b></div><div class="sp-ko">오늘도 강하게.</div></div>
+    <div class="sp-ver" id="splash-ver"></div>
+  </div>
   <header class="topbar">
     <a href="#/home" class="brand" aria-label="용원헬스 홈">
       <span class="brand-mark" aria-hidden="true"></span>

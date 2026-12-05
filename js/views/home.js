@@ -101,7 +101,7 @@ function page1(st, today) {
           <p class="hm-slogan">NO<br>EXCUSES<em>.</em></p>
           <i class="hm-rule" aria-hidden="true"></i>
         </div>
-        <img class="hm-athlete" src="./assets/home/athlete.png" alt="" decoding="async">
+        <img class="hm-athlete" src="./assets/home/athlete.png" alt="" width="364" height="384" fetchpriority="high">
         ${livePill()}
       </div>
       ${cta}
