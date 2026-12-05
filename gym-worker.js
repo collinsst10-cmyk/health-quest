@@ -133,3 +133,12 @@ self.addEventListener('fetch', event => {
     }
   })());
 });
+
+// 휴식 끝 알림을 누르면 열려 있는 앱으로 돌아간다
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const win = list.find(c => 'focus' in c);
+    return win ? win.focus() : self.clients.openWindow('./');
+  }));
+});

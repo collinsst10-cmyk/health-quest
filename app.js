@@ -327,6 +327,32 @@ document.addEventListener('click', async event => {
   } catch { /* audio is optional */ }
 });
 
+// 휴식 끝 진동: 짧으면 주머니 속에서 못 느껴서 길게 여러 번 (약 4초). 세기는 웹에서 정할 수 없어 길이로 보완
+const VIB_DONE = [700, 200, 700, 200, 700, 200, 1000];
+const VIB_NAG = [500, 150, 500, 150, 500];
+function vibrate(pattern) {
+  if (!getState().settings.vibrate || !navigator.vibrate) return false;
+  try { navigator.vibrate(0); return navigator.vibrate(pattern); } catch { return false; } // 이전 진동을 멈추고 새로 시작
+}
+// 화면이 꺼졌거나 다른 앱을 보는 중에는 브라우저가 진동을 막는다 → 알림(진동 포함)으로 대신하고, 돌아오면 한 번 더 울린다
+let missedAlert = false;
+async function restNotify() {
+  const { settings } = getState();
+  if (!settings.notify || window.Notification?.permission !== 'granted') return;
+  const opts = { body: '다음 세트를 시작하세요', tag: 'zt-rest', renotify: true, requireInteraction: false, vibrate: VIB_DONE, icon: './assets/icons/icon-192.png', badge: './assets/icons/icon-192.png' };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) { await reg.showNotification('휴식 끝 · 다음 세트!', opts); return; }
+  } catch { /* 아래로 */ }
+  try { new Notification('휴식 끝 · 다음 세트!', opts); } catch { /* 안드로이드 크롬은 이 방식을 막는다 */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !missedAlert) return;
+  missedAlert = false;
+  const s = getState().active;
+  if (s?.rest && restTiming(s).ended) vibrate(VIB_DONE);
+});
+
 // 초과된 뒤에도 15초마다 한 번씩 최대 4번 더 알린다 (휴식을 끝내거나 시간을 늘리면 멈춤)
 let nag = null;
 function restNag(s, overtime) {
@@ -336,19 +362,18 @@ function restNag(s, overtime) {
   if (overtime > 75 || due <= nag.n || nag.n >= 4) return;
   nag.n = due;
   const { settings } = getState();
-  if (settings.vibrate) navigator.vibrate?.([300, 120, 300]);
+  vibrate(VIB_NAG);
   if (settings.sound && !songPlaying('rest')) beep();
 }
 
 function restDone() {
   const { settings } = getState();
   nag = null;
-  if (settings.vibrate) navigator.vibrate?.([400, 150, 400, 150, 400]);
+  if (!document.hidden) vibrate(VIB_DONE);
+  if (document.hidden && settings.vibrate) missedAlert = true;
   if (settings.sound) restSound();
   if (!document.querySelector('dialog.rest-dock[open]')) toast('휴식 끝 · 다음 세트!', 'lime');
-  if (document.hidden && settings.notify && window.Notification?.permission === 'granted') {
-    try { new Notification('휴식 종료', { body: '다음 세트를 시작하세요', tag: 'zt-rest' }); } catch { /* 일부 브라우저는 페이지 알림 미지원 */ }
-  }
+  if (document.hidden) restNotify();
 }
 
 // ---------- 타이머 표시 (화면 재렌더 없이 숫자만 갱신) ----------
