@@ -993,3 +993,13 @@ div.cm-rec-row { cursor: default; grid-template-columns: 52px 1fr; }
 .song-name { font-weight: 800; word-break: break-all; }
 .song-pick { cursor: pointer; }
 .song-box .sr-ctl { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* 운동 완료: 「기록 저장하기」를 스크롤 없이 바로 — 화면 아래에 붙여 두고, 이 화면에선 아래 메뉴를 숨긴다 */
+.rs-save {
+  position: sticky; z-index: 5; bottom: calc(var(--safe-b, 0px) + 14px);
+  box-shadow: 0 14px 30px -12px rgba(213, 19, 31, .75), 0 -18px 26px 4px rgba(255, 255, 255, .92);
+}
+@media (max-width: 959px) {
+  body:has(.wp.rs) .nav { transform: translate3d(0, calc(100% + 40px), 0); opacity: 0; pointer-events: none; }
+  body:has(.wp.rs) .view { padding-bottom: calc(var(--safe-b, 0px) + 24px); }
+}
