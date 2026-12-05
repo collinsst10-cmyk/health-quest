@@ -235,8 +235,11 @@ function prepareAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
   try {
+    const first = !audio;
     audio ||= new Audio();
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+    // 아이폰: 손가락으로 누를 때 소리 없는 소리를 한 번 내 두어야 나중에 타이머가 끝났을 때 소리가 난다
+    if (first) { const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0); }
   } catch { /* audio is optional */ }
 }
 document.addEventListener('pointerdown', prepareAudio, { passive: true });
@@ -261,21 +264,29 @@ async function syncWakeLock() {
   }
 }
 
-// 휴식 종료 알림음. long이면 세 번씩 두 묶음으로 더 길게 울린다
+// 휴식 종료 알림음: 맑은 벨소리 「딩-동-딩」(사인파 + 배음, 부드럽게 사라짐). long이면 한 번 더 울린다
+// 음악을 듣는 중이면 음악과 함께 들린다(음악을 끊지 않음). 아이폰 무음 모드에서는 웹 소리가 나지 않는다
+function chime(at, freq, vol = 0.3) {
+  [[1, vol], [2, vol * 0.28], [3, vol * 0.12]].forEach(([k, v]) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'sine'; o.frequency.value = freq * k;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(v, at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+    o.connect(g).connect(audio.destination);
+    o.start(at); o.stop(at + 0.95);
+  });
+}
 function beep(long = false) {
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
-    (long ? [0, 0.22, 0.44, 0.9, 1.12, 1.34] : [0, 0.22, 0.44]).forEach((t, i) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'square';
-      o.frequency.value = i % 3 === 2 ? 1180 : 880;
-      g.gain.setValueAtTime(0.0001, audio.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.3, audio.currentTime + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.18);
-      o.connect(g).connect(audio.destination);
-      o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.2);
-    });
+    const play = () => {
+      const t = audio.currentTime + 0.03;
+      const notes = [[0, 1318.5], [0.18, 1046.5], [0.36, 1568]]; // E6 · C6 · G6
+      (long ? [0, 1.1] : [0]).forEach(d => notes.forEach(([dt, f]) => chime(t + d + dt, f)));
+    };
+    if (audio.state !== 'running') audio.resume().then(play).catch(() => {});
+    else play();
   } catch { /* 소리를 낼 수 없는 환경 */ }
 }
 document.addEventListener('click', async event => {

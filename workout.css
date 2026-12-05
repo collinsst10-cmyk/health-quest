@@ -448,8 +448,9 @@ dialog.rest-dock.full .rest-adj, .rest-presets { display: grid; grid-template-co
   color: #f4f5f6; font: 700 1rem var(--num); font-variant-numeric: tabular-nums; cursor: pointer;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .15s, transform .1s;
 }
-.rest-chip { letter-spacing: -.01em; }
-.rest-chip i { margin-left: 1px; font: 500 .66rem var(--font); font-style: normal; color: rgba(255, 255, 255, .45); vertical-align: 1px; }
+.rest-chip { display: flex; justify-content: center; align-items: baseline; gap: 2px; padding: 0 4px; letter-spacing: -.01em; }
+.rest-chip, .rest-presets .rest-chip { align-items: center; }
+.rest-chip i { margin-left: 0; font: 500 .66rem var(--font); font-style: normal; color: rgba(255, 255, 255, .45); vertical-align: 1px; }
 .rest-chip:active:not(:disabled) { transform: scale(.96); background: rgba(255, 255, 255, .14); }
 .rest-chip:disabled { opacity: .35; }
 .rest-chip.on { background: #fff; color: #111; border-color: #fff; }
