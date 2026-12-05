@@ -56,7 +56,20 @@ function dominantType(exs) {
 }
 
 /** 완료된 세션만, 시작 시각 순 */
-export const doneSessions = sessions => sessions.filter(s => s.status === 'done').sort((a, b) => a.startedAt - b.startedAt);
+export const doneSessions = sessions => (sessions || []).filter(s => s && s.status === 'done').sort((a, b) => (+a.startedAt || 0) - (+b.startedAt || 0));
+
+/**
+ * 세션이 속한 날짜 키(YYYY-MM-DD, 기기 시각 기준). 저장된 date를 쓰되, 다른 모양(시각이 붙은 글자, 빈 값)이면
+ * 시작 시각으로 다시 계산한다 — 날짜 모양이 어긋난 기록 하나 때문에 기간 통계에서 빠지지 않게.
+ */
+export function sessionDay(s) {
+  const d = typeof s?.date === 'string' ? s.date.trim() : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  const t = +s?.startedAt;
+  if (Number.isFinite(t) && t > 0) return dateKey(new Date(t));
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(d);
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
+}
 
 /** 종목별 최고 기록과 PR 달성 이력. 웜업 세트는 제외, 첫 기록은 기준값일 뿐 PR로 세지 않는다. */
 export function computeRecords(sessions) {
@@ -131,15 +144,15 @@ export function exerciseSeries(sessions, exId) {
 
 /** 기간 [from, to] (날짜 키, 포함) 통계 */
 export function periodStats(sessions, from, to, weeklyGoal = 3) {
-  const list = doneSessions(sessions).filter(s => (!from || s.date >= from) && (!to || s.date <= to));
+  const list = doneSessions(sessions).filter(s => { const d = sessionDay(s); return d && (!from || d >= from) && (!to || d <= to); });
   const sums = list.map(sessionSummary);
   const totalSec = sum(sums, x => x.durationSec);
-  const days = new Set(list.map(s => s.date));
+  const days = new Set(list.map(sessionDay));
   const partSets = {};
   const partDays = {};
   list.forEach((s, i) => Object.entries(sums[i].partSets).forEach(([p, n]) => {
     partSets[p] = (partSets[p] || 0) + n;
-    (partDays[p] ||= new Set()).add(s.date);
+    (partDays[p] ||= new Set()).add(sessionDay(s));
   }));
   // 주간 목표 달성률: 기간 안의 각 주(월~일)에서 운동한 날 수 / 목표
   let goalRate = null;
@@ -165,6 +178,20 @@ export function periodStats(sessions, from, to, weeklyGoal = 3) {
     goalRate,
     list,
   };
+}
+
+/** 최근 7일(오늘 포함) 합계와 날짜별 값 — 홈 2쪽 「최근 7일 운동 현황」 */
+export function recentWeek(sessions, today, weeklyGoal = 3) {
+  const from = addDays(today, -6);
+  const week = periodStats(sessions, from, today, weeklyGoal);
+  const days = Array.from({ length: 7 }, (_, i) => ({ key: addDays(from, i), count: 0, volume: 0, sec: 0 }));
+  week.list.forEach(s => {
+    const d = days.find(x => x.key === sessionDay(s));
+    if (!d) return;
+    const sm = sessionSummary(s);
+    d.count++; d.volume += sm.volume; d.sec += sm.durationSec;
+  });
+  return { week, days };
 }
 
 /** 부위별 마지막 운동 날짜 */

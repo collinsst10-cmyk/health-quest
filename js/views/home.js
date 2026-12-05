@@ -5,9 +5,9 @@
 // 모든 수치는 저장된 운동 기록에서 계산한다(가짜 숫자를 넣지 않는다).
 import { esc } from '../utils/dom.js';
 import { icon } from '../ui/components.js';
-import { todayKey, addDays, DOW } from '../utils/date.js';
+import { todayKey, DOW } from '../utils/date.js';
 import { elapsedSec, restLeft, exById } from '../workout/state.js';
-import { periodStats, sessionSummary, estimateMinutes, doneSessions } from '../workout/calc.js';
+import { recentWeek, sessionDay, estimateMinutes, doneSessions } from '../workout/calc.js';
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
@@ -27,23 +27,11 @@ const ICONS = {
   body: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5c2 .8 4.2 1.2 7 1.2s5-.4 7-1.2l-1.4 6.2c-.3 1.2-.4 2.4-.3 3.6l.7 4.2H6l.7-4.2c.1-1.2 0-2.4-.3-3.6z"/><path d="M12 10v6M9.5 13h5"/></svg>',
 };
 
-const pad2 = n => String(n).padStart(2, '0');
 const fmtVolume = kg => (kg >= 1000 ? { v: (kg / 1000).toFixed(kg >= 100000 ? 0 : 1), u: 't' } : { v: String(Math.round(kg)), u: 'kg' });
 const fmtTime = sec => (sec >= 3600 ? { v: (sec / 3600).toFixed(1), u: 'h' } : { v: String(Math.round(sec / 60)), u: '분' });
 
 /** 최근 7일(오늘 포함) 날짜별 값과 합계 */
-function weekData(st, today) {
-  const from = addDays(today, -6);
-  const week = periodStats(st.sessions, from, today, st.settings.weeklyGoal);
-  const days = Array.from({ length: 7 }, (_, i) => ({ key: addDays(from, i), count: 0, volume: 0, sec: 0 }));
-  week.list.forEach(s => {
-    const d = days.find(x => x.key === s.date);
-    if (!d) return;
-    const sm = sessionSummary(s);
-    d.count++; d.volume += sm.volume; d.sec += sm.durationSec;
-  });
-  return { week, days };
-}
+const weekData = (st, today) => recentWeek(st.sessions, today, st.settings?.weeklyGoal);
 
 function bars(days, field, today) {
   const max = Math.max(1, ...days.map(d => d[field]));
@@ -69,7 +57,7 @@ function page1(st, today) {
   const dateText = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
   const rest = active?.rest;
   const last = doneSessions(st.sessions).at(-1);
-  const doneToday = last?.date === today;
+  const doneToday = !!last && sessionDay(last) === today;
 
   // 오늘 운동을 끝냈으면: 빨간 시작 버튼 대신 검은 '완료' 카드(결과 보기) + 작은 '한 번 더 운동하기'
   const cta = active
@@ -160,7 +148,7 @@ function weekSection(st, today) {
       <p class="hm-kicker">LAST 7 DAYS</p>
       <h2 id="hm-week-title">최근 7일 운동 현황</h2>
       <div class="hw-grid">
-        ${statCard('count', '운동 횟수', pad2(week.sessions), '회', days, 'count', today, `최근 7일 운동 ${week.sessions}회`)}
+        ${statCard('count', '운동 횟수', String(week.sessions), '회', days, 'count', today, `최근 7일 운동 ${week.sessions}회`)}
         ${statCard('volume', '총 볼륨', vol.v, vol.u, days, 'volume', today, `최근 7일 총 볼륨 ${vol.v}${vol.u}`)}
         ${statCard('time', '운동 시간', tm.v, tm.u, days, 'sec', today, `최근 7일 운동 시간 ${tm.v}${tm.u === 'h' ? '시간' : '분'}`)}
       </div>
