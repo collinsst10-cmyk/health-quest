@@ -383,10 +383,11 @@ function restDone() {
   if (document.hidden) restNotify();
 }
 
+let keepSongUntil = 0;
 // ---------- 타이머 표시 (화면 재렌더 없이 숫자만 갱신) ----------
 function tick() {
   const s = getState().active;
-  if (!s?.rest) stopSong('rest'); // 휴식을 끝내면 노래도 멈춘다
+  if (!s?.rest && Date.now() > keepSongUntil) stopSong('rest'); // 휴식을 끝내면 노래도 멈춘다 (자동으로 넘어간 경우엔 끝까지)
   if (!s) return;
   const el = clock(elapsedSec(s));
   document.querySelectorAll('[data-clock="elapsed"]').forEach(x => { if (x.textContent !== el) x.textContent = el; });
@@ -404,6 +405,8 @@ function tick() {
     const less = dock?.querySelector('#rest-less');
     if (less) less.disabled = ended;
     if (ended && !paused && !s.rest.alerted) { workout.markRestAlerted(); restDone(); }
+    // 휴식이 끝나면 다음 세트를 한다고 보고 3초(알림을 보고 들을 시간) 뒤 기록 화면으로 자동으로 넘어간다 — 버튼을 안 눌러도 초과 시간이 쌓이지 않게
+    else if (ended && !paused && getState().settings.restAutoNext !== false && overtime >= 3) { const full = dock?.classList.contains('full'); keepSongUntil = Date.now() + 25000; workout.skipRest(); if (full) toast('휴식 끝 · 다음 세트 시작!', 'lime'); }
     else if (ended && !paused && overtime >= 15) restNag(s, overtime);
   }
 }

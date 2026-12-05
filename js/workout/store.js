@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
   unit: 'kg',
   distUnit: 'km',
   autoRest: true,
+  restAutoNext: true, // 휴식이 끝나면 버튼 없이 자동으로 다음 세트(기록 화면)로
   vibrate: true,
   sound: true,
   restSound: 'chime', // 휴식 끝 소리: chime(벨소리) | song(내 노래, 기기 안에 저장)

@@ -59,6 +59,7 @@ function recordSettings(s) {
     <div class="set-list">
       ${row('<label for="rest-default">기본 휴식 시간</label>', `<select id="rest-default" class="input sm" data-change="setting" data-k="restDefault">${[...new Set([15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, s.restDefault])].sort((a, b) => a - b).map(v => `<option value="${v}" ${s.restDefault === v ? 'selected' : ''}>${restText(v)}</option>`).join('')}</select>`, '개별 휴식 시간이 있는 종목·세트는 해당 시간 적용')}
       ${toggle('autoRest', s.autoRest !== false, '세트 완료 시 휴식 자동 시작', '끄면 세트 완료 후 휴식 시작 버튼을 눌러 시작')}
+      ${toggle('restAutoNext', s.restAutoNext !== false, '휴식 끝나면 자동으로 다음 세트', '「다음 세트 시작」을 안 눌러도 3초 뒤 기록 화면으로. 끄면 누를 때까지 초과 시간을 셉니다')}
       ${toggle('sound', s.sound, '휴식 종료 소리')}
       ${s.sound && (globalThis.AudioContext || globalThis.webkitAudioContext) ? `
         ${row('알림음', seg('restSound', s.restSound === 'song' ? 'song' : 'chime', [['chime', '벨소리'], ['song', '내 노래']]))}
