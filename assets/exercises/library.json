@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-04T16:48:34.879Z",
+  "updatedAt": "2026-12-05T00:10:19.916Z",
   "images": {
     "barbell-row": {
       "category": "back",
@@ -94,6 +94,54 @@
         }
       ]
     },
+    "decline-push-up": {
+      "category": "chest",
+      "slug": "decline-push-up",
+      "name": "디클라인 푸시업",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-05T00:10:12.463Z",
+          "status": "approved",
+          "prompt": null,
+          "source": null,
+          "files": {
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "6f95c2738e1eb3546d60a492c254be821efb8ab7c76d1d02e419d574953f0ec7",
+            "thumbnail": "8745ccc2d4692baa117e4dc6f2edefe23283db66167cb686f138e2b73c1cb487"
+          },
+          "reviewedAt": "2026-12-05T00:10:17.032Z"
+        }
+      ]
+    },
+    "incline-db-fly": {
+      "category": "chest",
+      "slug": "incline-db-fly",
+      "name": "인클라인 덤벨 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-05T00:10:12.539Z",
+          "status": "approved",
+          "prompt": null,
+          "source": null,
+          "files": {
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "68cabdb968a363d916d7c309d7f4bef56a683291458ac4492e34e8902a3b3bd3",
+            "thumbnail": "b60a070645a8c75db82cd8332b84b4804661aeffbe428764996e12d173ab6fd5"
+          },
+          "reviewedAt": "2026-12-05T00:10:17.977Z"
+        }
+      ]
+    },
     "incline-db-press": {
       "category": "chest",
       "slug": "incline-db-press",
@@ -140,6 +188,30 @@
         }
       ]
     },
+    "low-cable-fly": {
+      "category": "chest",
+      "slug": "low-cable-fly",
+      "name": "로우 케이블 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-05T00:10:12.613Z",
+          "status": "approved",
+          "prompt": null,
+          "source": null,
+          "files": {
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "4e9be53adfec70d95e45b46e7e4c4e6de9bb162a9902db12ea6c6b986c5881e0",
+            "thumbnail": "9d89a391b1dbdf171a768016965b60af31d1f23d4839fdcf6e1fe097313911fa"
+          },
+          "reviewedAt": "2026-12-05T00:10:18.940Z"
+        }
+      ]
+    },
     "pull-up": {
       "category": "back",
       "slug": "pull-up",
@@ -160,6 +232,30 @@
             "original": "04e0b795bbea19fe4e5bdde01204b50b4072578ad8dfb43ccafeb31a095c8e8f",
             "thumbnail": "fc63ce55dc6e0b6f1ecb5b28dff9992f64e1226ca5c3215ae91f15a7f464e836"
           }
+        }
+      ]
+    },
+    "smith-incline-press": {
+      "category": "chest",
+      "slug": "smith-incline-press",
+      "name": "스미스 인클라인 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-05T00:10:12.706Z",
+          "status": "approved",
+          "prompt": null,
+          "source": null,
+          "files": {
+            "original": "original.jpg",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "56039804ce5f768e58f1058ac53957983d1a60962a84f7a06e121732cfe1512e",
+            "thumbnail": "cc66dcaecff108883e61331a195b9c8a5a0ff28b8671c2d49b13b8a8803adb82"
+          },
+          "reviewedAt": "2026-12-05T00:10:19.914Z"
         }
       ]
     },
