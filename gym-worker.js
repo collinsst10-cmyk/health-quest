@@ -67,6 +67,8 @@ const assets = [
   './js/views/login.js',
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
   './assets/icons/apple-touch-icon.png?v=2',
+  // 앱 안 로딩 화면 첫 장면(아이폰 시작 사진과 같은 그림)
+  ...['1206x2622', '1179x2556', '1320x2868', '1290x2796'].map(s => './assets/icons/splash-' + s + '.png'),
   ...['chest', 'back', 'shoulders', 'legs', 'arms', 'abs', 'cardio', 'full-body'].map(f => './assets/workout/body-parts/' + f + '.jpg'),
   ...['anatomy-front',
  'anatomy-back', 'char-tired', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'char-' + n)].map(f => './assets/game/' + f + '.webp'),
