@@ -1025,3 +1025,36 @@ div.cm-rec-row { cursor: default; grid-template-columns: 52px 1fr; }
   body:has(.wp.rs) .nav { transform: translate3d(0, calc(100% + 40px), 0); opacity: 0; pointer-events: none; }
   body:has(.wp.rs) .view { padding-bottom: calc(var(--safe-b, 0px) + 24px); }
 }
+
+/* 휴식 끝 알람: 운동 중 멀리서 봐도 알 수 있게 — 화면 가장자리가 빨갛게 숨 쉬듯 빛나고, 원에서 물결이 퍼지고,
+   「휴식 끝」 표시가 빨간 알약으로 커진다. 처음 1초는 화면 전체가 한 번 번쩍. 깜빡임은 빠르지 않게(1.2초 주기) */
+dialog.rest-dock.full.expired::after {
+  animation: rest-edge 1.2s ease-in-out infinite, rest-flash-in .9s ease-out 1;
+}
+@keyframes rest-edge {
+  0%, 100% { box-shadow: inset 0 0 60px 6px rgba(229, 30, 42, .35); }
+  50% { box-shadow: inset 0 0 140px 40px rgba(229, 30, 42, .85); }
+}
+@keyframes rest-flash-in { 0% { background-color: rgba(255, 60, 70, .75); } 100% { background-color: transparent; } }
+dialog.rest-dock.full.expired .rest-ring { animation: rest-beat 1.2s cubic-bezier(.3, 0, .2, 1) infinite; }
+@keyframes rest-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.045); } 28% { transform: scale(.995); } }
+dialog.rest-dock.full.expired .rest-ring::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(255, 70, 80, .9); pointer-events: none;
+  animation: rest-wave 1.2s ease-out infinite;
+}
+@keyframes rest-wave { from { transform: scale(1); opacity: .9; } to { transform: scale(1.32); opacity: 0; } }
+dialog.rest-dock.full.expired .rest-ring small {
+  padding: 5px 12px; border-radius: 999px; background: var(--wp-red, #e51e2a); color: #fff; font-size: .9rem; font-weight: 800; letter-spacing: 0;
+  box-shadow: 0 0 22px rgba(229, 30, 42, .8); animation: rest-pill 1.2s ease-in-out infinite;
+}
+@keyframes rest-pill { 50% { transform: scale(1.06); } }
+dialog.rest-dock.full.expired .rest-ring span { color: #ff5a63; }
+dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-out infinite, rest-pill 1.2s ease-in-out infinite; }
+/* 작게 줄인 타이머(기록 보기 중)도 빨갛게 깜빡여 알린다 */
+.rest-dock.mini.expired .rest-inner { animation: rest-mini-alarm 1.2s ease-in-out infinite; }
+@keyframes rest-mini-alarm { 0%, 100% { background: #141416; box-shadow: inset 0 0 0 1px rgba(229, 30, 42, .7); } 50% { background: #b3121c; box-shadow: inset 0 0 0 2px #ff5a63, 0 0 24px rgba(229, 30, 42, .8); } }
+.rest-dock.mini.expired .rest-ring span { color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.rest-dock.full.expired::after, dialog.rest-dock.full.expired .rest-ring, dialog.rest-dock.full.expired .rest-ring::after,
+  dialog.rest-dock.full.expired .rest-ring small, dialog.rest-dock.full.expired .rest-go, .rest-dock.mini.expired .rest-inner { animation: none; }
+}

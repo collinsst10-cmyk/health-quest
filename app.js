@@ -119,6 +119,7 @@ function renderView({ animate = false } = {}) {
   syncThemeColor();
   // 설치 안내는 운동 중·관리자 화면에서는 띄우지 않는다
   refreshInstall(!!state.active || route.id === 'admin' || inPreview);
+  document.dispatchEvent(new Event('yg:rendered'));
 }
 
 // 메뉴마다 스크롤 위치를 기억해 돌아왔을 때 다시 맞출 필요가 없게 한다
@@ -176,10 +177,14 @@ navEl.addEventListener('click', e => {
   const track = new WeakMap();
   let hidden = false, frame = 0, last = null;
   const setHide = v => { if (v === hidden) return; hidden = v; document.body.classList.toggle('nav-hide', v); };
+  // 숨기지 않는 경우: 홈(두 쪽 스냅 화면 — 2쪽에서도 메뉴가 보여야 한다), 스냅으로 넘기는 상자, 화면 밖 상자(시트·창)
+  const pageScroller = el => el === document.scrollingElement || viewEl.contains(el);
+  const snaps = el => { const t = getComputedStyle(el).scrollSnapType; return t.startsWith('y') || t.startsWith('block') || t.startsWith('both'); };
+  const neverHide = el => document.body.dataset.route === 'home' || !pageScroller(el) || snaps(el);
   const judge = () => {
     frame = 0;
     const el = last;
-    if (!el?.isConnected) return;
+    if (!el?.isConnected || neverHide(el)) { setHide(false); return; }
     const max = el.scrollHeight - el.clientHeight;
     if (max < 120) { setHide(false); return; } // 거의 안 넘어가는 짧은 화면은 늘 보이게
     const y = Math.min(Math.max(el.scrollTop, 0), max);
@@ -188,7 +193,7 @@ navEl.addEventListener('click', e => {
     if (dir && dir !== t.dir) { t.from = t.y; t.dir = dir; }
     t.y = y;
     track.set(el, t);
-    if (y < 48) setHide(false);
+    if (y < 48 || max - y < 24) setHide(false); // 맨 위·맨 아래에 닿으면 다시 보인다 (마지막 버튼까지 메뉴로 갈 수 있게)
     else if (t.dir > 0 && y - t.from > 56) setHide(true);
     else if (t.dir < 0 && t.from - y > 28) setHide(false);
   };
@@ -199,6 +204,8 @@ navEl.addEventListener('click', e => {
     if (!frame) frame = requestAnimationFrame(judge);
   }, { capture: true, passive: true });
   window.addEventListener('hashchange', () => setHide(false));
+  // 화면을 다시 그린 뒤 보던 상자가 사라졌거나 짧아졌으면(더 내릴 수 없으면) 메뉴를 다시 보인다
+  document.addEventListener('yg:rendered', () => { if (hidden) { last ||= document.scrollingElement; judge(); } });
 }
 
 // ---------- 전역 이벤트 위임 ----------
@@ -330,8 +337,27 @@ document.addEventListener('click', async event => {
 // 휴식 끝 진동: 짧으면 주머니 속에서 못 느껴서 길게 여러 번 (약 4초). 세기는 웹에서 정할 수 없어 길이로 보완
 const VIB_DONE = [700, 200, 700, 200, 700, 200, 1000];
 const VIB_NAG = [500, 150, 500, 150, 500];
+// 아이폰 사파리는 진동 기능이 없다. 대신 「스위치」 칸을 눌렀을 때 나는 짧은 햅틱을 빌려 쓴다(iOS 17.4~, 최신 iOS에서는 막혔다는 보고가 있어 되면 좋고 안 되면 그만)
+function iosTap() {
+  try {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.setAttribute('switch', '');
+    label.append(input);
+    label.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.append(label);
+    label.click();
+    setTimeout(() => label.remove(), 50);
+  } catch { /* 무시 */ }
+}
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function vibrate(pattern) {
-  if (!getState().settings.vibrate || !navigator.vibrate) return false;
+  if (!getState().settings.vibrate) return false;
+  if (!navigator.vibrate) {
+    // 진동 패턴의 울리는 구간마다 짧은 햅틱을 여러 번
+    if (isIOS) { let t = 0; pattern.forEach((ms, i) => { if (i % 2 === 0) for (let k = 0; k < ms; k += 140) setTimeout(iosTap, t + k); t += ms; }); }
+    return false;
+  }
   try { navigator.vibrate(0); return navigator.vibrate(pattern); } catch { return false; } // 이전 진동을 멈추고 새로 시작
 }
 // 화면이 꺼졌거나 다른 앱을 보는 중에는 브라우저가 진동을 막는다 → 알림(진동 포함)으로 대신하고, 돌아오면 한 번 더 울린다
