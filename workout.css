@@ -588,25 +588,17 @@ dialog.rest-dock.full.expired .rest-go { background: linear-gradient(180deg, #f2
 .h-month b { font: 800 1.15rem var(--num); }
 .h-month small { color: var(--muted); font-size: .7rem; font-weight: 700; }
 .h-next { display: none; }
+/* 휴대폰: 안쪽 스크롤 상자·쪽 넘김 없이 위에서 아래로 — 달력 → 고른 날의 기록 → (버튼) 전체 일지 */
 @media (max-width: 959px) {
-  body[data-route="history"] .view:has(.h-pages) { padding-top: 0; padding-bottom: 0; }
-  .h-pages {
-    position: relative; display: block; height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b));
-    margin: 0 -14px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none;
-  }
-  .h-pages::-webkit-scrollbar { display: none; }
-  /* 진행 중 운동 바·설치 안내가 아래에 떠 있으면 그만큼 줄여 마지막 줄이 가려지지 않게 */
-  body.has-active .h-pages, body.has-install .h-pages { height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b) - 64px); }
-  .h-page { display: flex; flex-direction: column; gap: 10px; min-height: 100%; padding: 10px 14px; scroll-snap-align: start; scroll-snap-stop: always; }
-  .h-page > .panel { margin: 0; }
-  .h-left > .cal-panel { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .h-left .cal.month { flex: 1; grid-auto-rows: minmax(0, 1fr); }
+  .h-wrap .history-grid { gap: 12px; }
+  .h-wrap .h-left, .h-wrap .h-right { display: grid; gap: 10px; }
+  .h-wrap .h-full { scroll-margin-top: calc(var(--top-h, 56px) + 8px); }
   .h-next {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px; align-self: center; margin-top: auto;
-    min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mint-soft); color: var(--muted);
-    font: 700 .82rem var(--font); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; justify-self: center;
+    min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: var(--wp-ink, #17191d);
+    box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); font: 800 .82rem var(--font); cursor: pointer;
   }
-  .h-next .ico { width: 16px; height: 16px; transform: rotate(90deg); }
+  .h-next .ico { width: 16px; height: 16px; transform: rotate(90deg); color: var(--wp-red, #e51e2a); }
 }
 /* 일지 선택 삭제 */
 .journal .block-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -626,35 +618,82 @@ dialog.rest-dock.full.expired .rest-go { background: linear-gradient(180deg, #f2
 .h-wipe { display: inline-flex; align-items: center; gap: 6px; margin: 14px auto 4px; padding: 8px 6px; font-size: .82rem; font-weight: 700; }
 .h-wipe .ico { width: 15px; height: 15px; }
 
-/* 운동일지 달력 — 흰 바탕·빨강: 운동한 날은 칸 전체를 빨갛게, 고른 날은 검은 테두리 */
-.wh .panel { background: #fff; border: 1px solid #eceef1; box-shadow: var(--wp-shadow); }
+/* 운동일지 — 흰 카드·옅은 그림자·빨강 포인트 (홈·MY와 같은 모양)
+   운동한 날: 숫자 아래 빨간 점 · 오늘: 빨간 테두리 · 고른 날: 빨간 동그라미 숫자 */
+.wh .panel { background: #fff; border: 0; border-radius: 20px; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); padding: 14px; }
+.wh .page-head h1 { font-weight: 900; letter-spacing: -.03em; color: var(--wp-ink); }
+.wh .block-title { font-weight: 900; letter-spacing: -.02em; color: var(--wp-ink); }
+.wh .cal-head { margin-bottom: 8px; }
 .wh .cal-head > b { color: var(--wp-ink); font-weight: 900; }
-.wh .cal { gap: 4px; }
+.wh .cal-head .icon-btn { width: 34px; height: 34px; border-radius: 11px; }
+.wh .sm-seg { background: var(--wp-gray); border: 0; }
+.wh .sm-seg button.active { color: var(--wp-red); }
+.wh .cal-head .btn.ghost { background: #fff1f2; color: var(--wp-red); border-color: transparent; font-weight: 800; }
+.wh .cal { gap: 2px; }
 .wh .cal-dow { color: var(--muted); font-weight: 700; }
 .wh .cal-dow.sun { color: var(--wp-red); }
-.wh .cal-cell { gap: 1px; border-radius: 14px; background: none; box-shadow: none; }
-.wh .cal-cell .cn { width: auto; height: auto; background: none !important; box-shadow: none !important; color: var(--wp-ink); font: 700 .95rem var(--num); }
+.wh .cal.month .cal-cell { min-height: 46px; padding: 4px 0 3px; }
+.wh .cal-cell { gap: 2px; border-radius: 12px; background: none; box-shadow: none; }
+.wh .cal-cell:hover { background: var(--wp-gray); }
+.wh .cal-cell .cn {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: none; box-shadow: none; color: var(--wp-ink); font: 700 .92rem var(--num);
+}
 .wh .cal-cell.out { opacity: .3; }
 .wh .cal-cell.future .cn { color: #c2c6cb; }
-.wh .cal-cell .dots { min-height: 14px; }
-.wh .cal-cell.has { background: linear-gradient(160deg, #f0323d, #d5131f); box-shadow: 0 6px 14px -8px rgba(229, 30, 42, .9); }
-.wh .cal-cell.has .cn { color: #fff; font-weight: 900; }
-.wh .cal-cell .cnt { display: grid; place-items: center; color: #fff; font: 800 .62rem var(--num); }
-.wh .cal-cell .cnt .ico { width: 13px; height: 13px; stroke-width: 3; }
-.wh .cal-cell.rest { background: var(--wp-gray); }
-.wh .cal-cell .dots em { color: var(--muted); font-size: .6rem; }
-.wh .cal-cell.today:not(.has) { box-shadow: inset 0 0 0 2px var(--wp-red); }
-.wh .cal-cell.today:not(.has) .cn { color: var(--wp-red); font-weight: 900; }
-.wh .cal-cell.sel { outline: 2.5px solid var(--wp-ink); outline-offset: 1px; }
-.wh .h-month span { background: var(--wp-gray); }
+.wh .cal-cell .dots { display: flex; gap: 3px; min-height: 6px; }
+.wh .cal-cell .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--wp-red); }
+.wh .cal-cell .dots em { color: var(--muted); font-size: .58rem; line-height: 6px; }
+.wh .cal-cell.has .cn { color: var(--wp-red); font-weight: 900; }
+.wh .cal-cell.today .cn { box-shadow: inset 0 0 0 2px var(--wp-red); color: var(--wp-red); font-weight: 900; }
+.wh .cal-cell.sel .cn { background: var(--wp-red); color: #fff; box-shadow: 0 6px 14px -6px rgba(229, 30, 42, .8); }
+.wh .cal-cell.sel .dots i { background: var(--wp-ink); }
+.wh .cal-cell.rest:not(.sel) .cn { background: var(--wp-gray); }
+.wh .cal.week .cal-cell { background: var(--wp-gray); }
+.wh .cal.week .cal-cell.has { background: #fff1f2; }
+.wh .h-month { margin: 8px 0 2px; }
+.wh .h-month span { background: var(--wp-gray); padding: 8px 4px; }
 .wh .h-month span:first-child { background: #fff1f2; }
 .wh .h-month span:first-child b { color: var(--wp-red); }
-.h-legend { display: flex; gap: 14px; justify-content: center; }
-.h-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; color: var(--muted); font-weight: 700; }
-.h-legend i { width: 12px; height: 12px; border-radius: 4px; }
-.h-legend .lg-on { background: var(--wp-red); }
+.h-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 8px; }
+.h-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; color: var(--muted); font-weight: 700; }
+.h-legend i { width: 10px; height: 10px; border-radius: 50%; }
+.h-legend .lg-on { width: 6px; height: 6px; background: var(--wp-red); }
 .h-legend .lg-today { box-shadow: inset 0 0 0 2px var(--wp-red); }
+.h-legend .lg-sel { background: var(--wp-red); }
 .h-legend .lg-rest { background: #dfe2e6; }
+/* 고른 날의 기록 카드 */
+.wh .day-panel .block-title { margin-bottom: 8px; }
+.wh .day-session { background: #fff; border: 0; border-radius: 16px; box-shadow: 0 0 0 1px #eceef1; padding: 4px 12px 10px 14px; position: relative; overflow: hidden; }
+.wh .day-session::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--wp-red); }
+.wh .day-session.open { box-shadow: 0 0 0 1.5px var(--wp-red), var(--wp-shadow); }
+.wh .ds-head b { color: var(--wp-ink); font-weight: 900; }
+.wh .day-session .stat-row { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; }
+.wh .day-session .stat-row > div { padding: 8px 4px; background: var(--wp-gray); }
+.wh .day-session .stat-row b { font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.wh .day-panel .empty { padding: 14px 10px; border-radius: 14px; background: var(--wp-gray); text-align: center; color: #6b7078; font-weight: 600; }
+.wh .day-panel .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.wh .day-panel .btn-row .btn { flex: 1 1 0; min-width: 0; min-height: 42px; }
+.wh .btn.primary { background: var(--wp-red); color: #fff; border-color: transparent; box-shadow: 0 6px 14px -6px rgba(229, 30, 42, .8); }
+.wh .btn.primary:hover:not(:disabled) { background: #cf1823; }
+.wh .btn.ghost { background: var(--wp-gray); border-color: transparent; color: var(--wp-ink); }
+/* 전체 일지: 검색 한 줄 + 필터 세 칸 한 줄 (▼ 표시가 글자를 가리지 않게) */
+.wh .h-search { margin-bottom: 8px; }
+.wh .search-box { background: var(--wp-gray); border: 1.5px solid transparent; border-radius: 14px; }
+.wh .search-box:focus-within { background: #fff; border-color: var(--wp-ink); box-shadow: none; }
+.h-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.h-filters select.input.sm {
+  width: 100%; min-width: 0; min-height: 40px; padding: 4px 26px 4px 10px; border-radius: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background-color: var(--wp-gray, #f1f2f4); border: 1.5px solid transparent; color: var(--wp-ink, #17191d); font-weight: 700;
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+}
+.h-filters select.input.sm.on { background-color: #fff1f2; border-color: var(--wp-red, #e51e2a); color: var(--wp-red, #e51e2a); }
+.wh .journal .srow-item:hover { background: var(--wp-gray); }
+.wh .journal .date-badge { background: #fff1f2; }
+.wh .journal .date-badge b { color: var(--wp-red); }
+.wh .h-pick.on { background: #fff1f2; }
+.wh .h-pick.on .h-check { border-color: var(--wp-red); background: var(--wp-red); }
 
 /* ---------- 나의 현황 (st-) ---------- */
 .st { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }

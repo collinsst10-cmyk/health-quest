@@ -433,7 +433,11 @@ initAccountSync();
 window.addEventListener('pagehide', flushNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); });
 // 운동을 기록하기 시작하면 저장 공간을 지워지지 않게 요청
-subscribe(ev => { if (ev.started) requestPersist(); });
+subscribe(ev => {
+  if (ev.started) requestPersist();
+  // 운동을 끝내면 기기 안 사본(IndexedDB)도 바로 맞춰, 앱이 곧바로 닫혀도 끝낸 기록이 남게
+  if (ev.finished || ev.saved) void flushNow();
+});
 if (getState().sessions.length || installEnv().standalone) requestPersist();
 // 네트워크 상태 안내: 운동 기록은 기기에 저장되므로 끊겨도 계속 기록 가능
 window.addEventListener('offline', () => toast('오프라인입니다. 운동 기록은 이 기기에 계속 저장됩니다'));

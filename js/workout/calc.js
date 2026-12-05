@@ -71,6 +71,32 @@ export function sessionDay(s) {
   return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
 }
 
+/**
+ * 저장된 세션 목록 정리: id 없는 값은 버리고, 같은 id가 두 번 있으면 하나만(완료된 쪽, 같으면 나중 것) 남기고,
+ * 날짜(date)가 YYYY-MM-DD 모양이 아니면 sessionDay로 고친다. 고칠 것이 없으면 받은 배열을 그대로 돌려준다.
+ * 홈(오늘 운동 완료·최근 7일)과 기록(달력·일지)이 같은 날짜로 세게 하는 단일 기준.
+ */
+export function normalizeSessions(list) {
+  if (!Array.isArray(list)) return [];
+  let changed = false;
+  const byId = new Map();
+  for (const s of list) {
+    if (!s || typeof s !== 'object' || s.id == null || s.id === '') { changed = true; continue; }
+    let x = s;
+    const day = sessionDay(s);
+    if (day && s.date !== day) { x = { ...s, date: day }; changed = true; }
+    const prev = byId.get(String(x.id));
+    if (prev) {
+      changed = true;
+      const keepPrev = prev.status === 'done' && x.status !== 'done';
+      if (!keepPrev) byId.set(String(x.id), x);
+      continue;
+    }
+    byId.set(String(x.id), x);
+  }
+  return changed ? [...byId.values()] : list;
+}
+
 /** 종목별 최고 기록과 PR 달성 이력. 웜업 세트는 제외, 첫 기록은 기준값일 뿐 PR로 세지 않는다. */
 export function computeRecords(sessions) {
   const best = new Map();
@@ -197,7 +223,7 @@ export function recentWeek(sessions, today, weeklyGoal = 3) {
 /** 부위별 마지막 운동 날짜 */
 export function lastTrainedByPart(sessions) {
   const out = {};
-  doneSessions(sessions).forEach(s => sessionSummary(s).parts.forEach(p => { out[p] = s.date; }));
+  doneSessions(sessions).forEach(s => sessionSummary(s).parts.forEach(p => { out[p] = sessionDay(s); }));
   return out;
 }
 
@@ -206,11 +232,13 @@ export function byDate(sessions) {
   const map = new Map();
   doneSessions(sessions).forEach(s => {
     const sm = sessionSummary(s);
-    const d = map.get(s.date) || { date: s.date, sessions: [], sets: 0, volume: 0, sec: 0, types: new Set() };
+    const day = sessionDay(s);
+    if (!day) return;
+    const d = map.get(day) || { date: day, sessions: [], sets: 0, volume: 0, sec: 0, types: new Set() };
     d.sessions.push(s);
     d.sets += sm.sets; d.volume += sm.volume; d.sec += sm.durationSec;
     if (sm.mainType) d.types.add(sm.mainType);
-    map.set(s.date, d);
+    map.set(day, d);
   });
   return map;
 }

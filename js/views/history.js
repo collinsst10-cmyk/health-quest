@@ -6,13 +6,13 @@ import { loggerHtml, loggerAction, loggerInput, loggerSort } from './logger.js';
 import { sessionRow, sessionDetail, summaryStats } from './shared.js';
 import { shareSummary } from './training.js';
 import { getState, drafts, sessions as Sx, workout, toggleRestDay, sessionActions as A, exById } from '../workout/state.js';
-import { byDate, doneSessions, sessionSummary } from '../workout/calc.js';
+import { byDate, doneSessions, sessionDay } from '../workout/calc.js';
 import { addDays, weekStart, todayKey, dateKey, parseKey, DOW, pad } from '../utils/date.js';
 import { dur } from '../ui/format.js';
 import { PARTS } from '../data/exerciseDb.js';
 import { openShare } from './shareSheet.js';
 
-const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), openId: null, q: '', ex: '', part: '', routine: '', pick: null };
+const ui = { mode: 'month', cursor: todayKey(), selected: todayKey(), day: todayKey(), openId: null, q: '', ex: '', part: '', routine: '', pick: null };
 
 /** 지금 일지 목록에 보이는 기록 (선택 모드의 「전체 선택」 대상) */
 let shownIds = [];
@@ -52,13 +52,13 @@ function calendar(st, days) {
         const rest = st.restDays.includes(d);
         return `<button type="button" class="cal-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === ui.selected ? 'sel' : ''} ${v ? 'has' : ''} ${rest ? 'rest' : ''} ${d > today ? 'future' : ''}" data-action="pick" data-v="${d}" aria-label="${d}${v ? ` 운동 ${v.sessions.length}회` : ''}${rest ? ' 휴식일' : ''}">
           <span class="cn">${parseKey(d).getDate()}</span>
-          <span class="dots">${v ? `<b class="cnt">${v.sessions.length > 1 ? `${v.sessions.length}회` : icon('check')}</b>` : rest ? '<em>휴식</em>' : ''}</span>
+          <span class="dots">${v ? Array.from({ length: Math.min(3, v.sessions.length) }, () => '<i></i>').join('') : rest ? '<em>휴식</em>' : ''}</span>
           ${ui.mode === 'week' && v ? `<small>${dur(v.sec)}</small>` : ''}
         </button>`;
       }).join('')}
     </div>
     ${monthStats(st, days)}
-    <div class="legend h-legend"><span><i class="lg-on"></i>운동한 날</span><span><i class="lg-today"></i>오늘</span><span><i class="lg-rest"></i>휴식일</span></div>
+    <div class="legend h-legend"><span><i class="lg-on"></i>운동한 날</span><span><i class="lg-today"></i>오늘</span><span><i class="lg-sel"></i>선택한 날</span><span><i class="lg-rest"></i>휴식일</span></div>
   </section>`;
 }
 
@@ -76,8 +76,8 @@ function monthStats(st, days) {
   </div>`;
 }
 
-/** 휴대폰: 아래로 넘기면 다음 쪽 (달력 → 날짜별 기록 → 전체 일지) */
-const pageHint = (label, to) => `<button type="button" class="h-next" data-action="h-page" data-v="${to}">${label} ${icon('chevron')}</button>`;
+/** 휴대폰: 달력·날짜별 기록 아래에서 전체 일지(검색·삭제)로 내려가는 버튼 */
+const journalHint = () => `<button type="button" class="h-next" data-action="h-page">전체 일지 · 검색·삭제 ${icon('chevron')}</button>`;
 
 function dayPanel(st, days) {
   const d = ui.selected;
@@ -100,7 +100,7 @@ function dayPanel(st, days) {
           </div>` : ''}
       </article>`).join('') : `<div class="empty">${rest ? '휴식일로 기록된 날입니다' : future ? '아직 오지 않은 날입니다' : '운동 기록이 없습니다'}</div>`}
     ${future ? '' : `<div class="btn-row">
-      <button type="button" class="btn ghost sm" data-action="add-past">${icon('plus')} 이 날짜에 기록 추가</button>
+      <button type="button" class="btn primary sm h-add" data-action="add-past">${icon('plus')} 이 날짜에 기록 추가</button>
       <button type="button" class="btn ghost sm" data-action="rest">${rest ? '휴식일 해제' : '휴식일로 표시'}</button>
     </div>`}
   </section>`;
@@ -114,7 +114,7 @@ function journal(st) {
   for (const routine of st.routines) if (routineNames.has(routine.id)) routineNames.set(routine.id, routine.name);
   const filtering = q || ui.ex || ui.part || ui.routine;
   const list = all.filter(s => {
-    if (!filtering) return s.date.slice(0, 7) === ui.cursor.slice(0, 7);
+    if (!filtering) return sessionDay(s).slice(0, 7) === ui.cursor.slice(0, 7);
     if (ui.routine && s.routineId !== ui.routine) return false;
     if (ui.part && !s.exercises.some(we => we.part === ui.part)) return false;
     if (ui.ex && !s.exercises.some(we => we.exId === ui.ex)) return false;
@@ -130,13 +130,13 @@ function journal(st) {
   return `<section class="panel journal ${pick ? 'picking' : ''}">
     <h2 class="block-title">운동 일지 <span class="muted sm">${filtering ? `검색 결과 ${list.length}건` : `${monthLabel(ui.cursor)} · ${list.length}건`}</span>
       ${all.length ? `<button type="button" class="btn ghost sm h-pick-btn" data-action="${pick ? 'pick-end' : 'pick-start'}">${pick ? '완료' : '선택·삭제'}</button>` : ''}</h2>
-    <div class="filter-row">
+    <div class="filter-row h-search">
       <label class="search-box">${icon('search')}<input id="h-q" type="search" placeholder="운동명·메모 검색" value="${esc(ui.q)}" data-h="q"></label>
-      <select class="input sm" data-h="ex" aria-label="운동 종목 필터"><option value="">모든 종목</option>${usedEx.map(([id, n]) => `<option value="${esc(id)}" ${ui.ex === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
     </div>
-    <div class="filter-row">
-      <select class="input sm" data-h="part" aria-label="부위 필터"><option value="">모든 부위</option>${PARTS.map(p => `<option ${ui.part === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
-      <select class="input sm" data-h="routine" aria-label="루틴 필터"><option value="">모든 루틴</option>${[...routineNames].map(([id, name]) => `<option value="${esc(id)}" ${ui.routine === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>
+    <div class="h-filters">
+      <select class="input sm ${ui.ex ? 'on' : ''}" data-h="ex" aria-label="운동 종목 필터"><option value="">모든 종목</option>${usedEx.map(([id, n]) => `<option value="${esc(id)}" ${ui.ex === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <select class="input sm ${ui.part ? 'on' : ''}" data-h="part" aria-label="부위 필터"><option value="">모든 부위</option>${PARTS.map(p => `<option ${ui.part === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <select class="input sm ${ui.routine ? 'on' : ''}" data-h="routine" aria-label="루틴 필터"><option value="">모든 루틴</option>${[...routineNames].map(([id, name]) => `<option value="${esc(id)}" ${ui.routine === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>
     </div>
     <div class="list-plain">${list.length ? list.map(row).join('') : '<div class="empty">해당하는 기록이 없습니다</div>'}</div>
     ${pick ? `<div class="h-selbar" role="group" aria-label="선택한 기록">
@@ -168,44 +168,46 @@ function editor(st) {
 }
 
 export function onEnter(params, st) {
+  // 앱을 켜 둔 채 날짜가 바뀌었으면 오늘로 (휴대폰 앱은 며칠씩 켜져 있을 수 있다)
+  const today = todayKey();
+  if (ui.day !== today) { if (ui.selected === ui.day) ui.selected = today; if (ui.cursor === ui.day) ui.cursor = today; ui.day = today; }
   const id = params.get('id');
   const date = params.get('date');
   ui.part = PARTS.includes(params.get('part')) ? params.get('part') : '';
   if (id) {
     const s = st.sessions.find(x => x.id === id);
-    if (s) { ui.selected = s.date; ui.cursor = s.date; ui.openId = s.id; }
+    if (s) { ui.selected = ui.cursor = sessionDay(s) || today; ui.openId = s.id; }
   } else if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     ui.selected = date; ui.cursor = date;
-    const first = st.sessions.find(x => x.date === date && x.status === 'done');
-    ui.openId = first?.id || null;
+    ui.openId = firstOn(st, date)?.id || null;
   }
 }
+
+/** 그 날짜의 첫 완료 기록 (홈과 같은 날짜 기준 sessionDay) */
+const firstOn = (st, day) => doneSessions(st.sessions).find(x => sessionDay(x) === day);
 
 export function render(root, st) {
   if (st.draft) { root.innerHTML = editor(st); return; }
   const days = byDate(st.sessions);
-  const prev = root.querySelector('.h-pages')?.scrollTop || 0;
-  const sel = parseKey(ui.selected);
   // 홈·운동 화면과 같은 흰 바탕·빨강 테마 (.wp 팔레트, body.pick-white)
-  root.innerHTML = `<div class="wp wh">
+  // 휴대폰: 맨 위 달력 → 바로 아래 고른 날의 기록 → 그 아래 전체 일지(검색·삭제). PC: 달력|날짜별 기록, 아래 전체 일지
+  root.innerHTML = `<div class="wp wh h-wrap">
   <div class="page-head"><h1>운동일지</h1></div>
-  <div class="history-grid h-pages">
-    <section class="h-page h-left" aria-label="달력">${calendar(st, days)}${pageHint(`${sel.getMonth() + 1}월 ${sel.getDate()}일 기록 보기`, 1)}</section>
-    <section class="h-page h-right" aria-label="날짜별 기록">${dayPanel(st, days)}${pageHint('전체 일지 · 삭제', 2)}</section>
-    <section class="h-page h-full" aria-label="전체 일지">${journal(st)}</section>
+  <div class="history-grid">
+    <section class="h-left" aria-label="달력">${calendar(st, days)}</section>
+    <section class="h-right" aria-label="날짜별 기록">${dayPanel(st, days)}${journalHint()}</section>
+    <section class="h-full" id="h-journal" aria-label="전체 일지">${journal(st)}</section>
   </div></div>`;
-  const pages = root.querySelector('.h-pages');
-  if (prev) pages.scrollTop = prev; // 다시 그려도 보던 쪽을 유지
-  if (goPage != null) {
-    const to = pages.children[goPage];
-    goPage = null;
-    // 휴대폰에서만 쪽을 넘긴다 (PC는 한 화면에 모두 보인다)
-    if (to && pages.scrollHeight > pages.clientHeight + 4) requestAnimationFrame(() => pages.scrollTo({ top: to.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  if (goJournal) {
+    goJournal = false;
+    const to = root.querySelector('#h-journal');
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (to) requestAnimationFrame(() => to.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' }));
   }
 }
 
-/** 다시 그린 뒤 넘겨 갈 쪽 (날짜를 누르면 그날 기록 쪽으로) */
-let goPage = null;
+/** 다시 그린 뒤 전체 일지로 내려갈지 */
+let goJournal = false;
 
 export function onAction(action, el, root, st) {
   if (st.draft && loggerAction(action, el, 'draft', st.draft.session)) return false;
@@ -222,16 +224,15 @@ export function onAction(action, el, root, st) {
     case 'today': ui.cursor = ui.selected = todayKey(); return true;
     case 'pick': {
       ui.selected = el.dataset.v;
-      const first = st.sessions.find(x => x.date === ui.selected && x.status === 'done');
-      ui.openId = first?.id || null;
+      ui.openId = firstOn(st, ui.selected)?.id || null;
       if (ui.mode === 'month' && ui.selected.slice(0, 7) !== ui.cursor.slice(0, 7)) ui.cursor = ui.selected;
-      return true; // 선택만 — 세부 기록은 「기록 보기」를 눌러야 내려감
+      return true; // 고른 날의 기록은 달력 바로 아래 카드에 보인다
     }
-    case 'h-page': goPage = +el.dataset.v; return true;
+    case 'h-page': goJournal = true; return true;
     case 'toggle': ui.openId = ui.openId === id ? null : id; return true;
     case 'goto': {
       const s = st.sessions.find(x => x.id === id);
-      if (s) { ui.selected = s.date; ui.cursor = s.date; ui.openId = s.id; goPage = 1; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (s) { ui.selected = ui.cursor = sessionDay(s) || ui.selected; ui.openId = s.id; window.scrollTo({ top: 0, behavior: 'smooth' }); }
       return true;
     }
     case 'edit': drafts.edit(id); window.scrollTo(0, 0); return false;
@@ -292,7 +293,7 @@ export function onAction(action, el, root, st) {
     case 'draft-save': {
       const r = drafts.save();
       if (!r.ok) { toast('완료 체크된 세트가 1개 이상 있어야 저장됩니다', 'warn'); return false; }
-      ui.selected = ui.cursor = r.session.date; ui.openId = r.session.id;
+      ui.selected = ui.cursor = sessionDay(r.session) || ui.selected; ui.openId = r.session.id;
       toast('기록을 저장했습니다');
       return false;
     }

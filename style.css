@@ -258,6 +258,8 @@ textarea.input { resize: vertical; min-height: 64px; line-height: 1.5; }
 .input.num { font-family: var(--num); font-weight: 600; text-align: center; }
 .input.sm { width: auto; min-height: 36px; padding: 4px 10px; font-size: .84rem; }
 select.input { appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+/* 작은 선택 칸(.input.sm)의 padding이 ▼ 자리를 덮지 않게 */
+select.input.sm { padding-right: 28px; background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; }
 select.input option { background: var(--surface-solid); color: var(--text); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--muted); margin-top: 12px; }
 .field:first-child { margin-top: 0; }

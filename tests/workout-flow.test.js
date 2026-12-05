@@ -144,7 +144,7 @@ test('운동 고르기: 전체 목록과 추천(S·A·B·C급) 중에 고르고,
   training.onAction('wp-view', { dataset: { v: 'all' } }, null, getState());
 });
 
-test('운동일지: 달력 → 날짜별 기록 → 전체 일지 세 쪽, 선택 삭제와 전체 삭제', async () => {
+test('운동일지: 맨 위 달력 → 고른 날의 기록 → 전체 일지, 선택 삭제와 전체 삭제', async () => {
   initState(storage());
   updateSettings({ autoRest: false });
   const save = () => {
@@ -157,7 +157,9 @@ test('운동일지: 달력 → 날짜별 기록 → 전체 일지 세 쪽, 선�
   const { sessions: Sx } = await import('../js/workout/state.js');
   const history = ROUTES.find(r => r.id === 'history').view;
   const html = () => { const root = { innerHTML: '', querySelector: () => null }; history.render(root, getState()); return root.innerHTML; };
-  assert.match(html(), /class="h-page h-left"[\s\S]*class="h-page h-right"[\s\S]*class="h-page h-full"/, '세 쪽');
+  assert.match(html(), /class="h-left"[\s\S]*class="cal month"[\s\S]*class="h-right"[\s\S]*day-panel[\s\S]*class="h-full" id="h-journal"/, '달력 → 날짜 카드 → 전체 일지 순서');
+  assert.doesNotMatch(html(), /h-pages/, '안쪽 스크롤 상자(쪽 넘김) 없이 한 흐름');
+  assert.match(html(), /class="h-filters"[\s\S]*모든 종목[\s\S]*모든 부위[\s\S]*모든 루틴/, '필터 세 칸 한 줄');
   assert.match(html(), /운동한 날/);
   const el = (dataset = {}) => ({ dataset });
   history.onAction('pick-start', el(), null, getState());

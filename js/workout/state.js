@@ -4,7 +4,7 @@
 import { createWorkoutStore, KEYS, DEFAULT_SETTINGS, DEFAULT_PROFILE } from './store.js';
 import { normalizeCustom } from '../data/exerciseDb.js';
 import { catalogList, catalogById } from '../data/catalog.js';
-import { computeRecords, doneSets, isFilled, lastPerformance } from './calc.js';
+import { computeRecords, doneSets, isFilled, lastPerformance, normalizeSessions } from './calc.js';
 import { migrateLegacy } from './migrate.js';
 import { todayKey, dateKey } from '../utils/date.js';
 import { uid } from '../utils/dom.js';
@@ -36,13 +36,37 @@ export function initState(storage = globalThis.localStorage, onWrite) {
   }
   if (!S.profile.createdAt) { S.profile.createdAt = todayKey(); store.save('profile', S.profile); }
   S.custom = S.custom.map(normalizeCustom);
+  repairSessions();
   // 다른 탭에서 바뀐 기록을 반영 (같은 운동이 두 탭에서 따로 진행되는 것 방지)
   globalThis.addEventListener?.('storage', e => {
     if (!e.key || !Object.values(KEYS).includes(e.key)) return;
     S = store.load();
     S.custom = S.custom.map(normalizeCustom);
+    S.sessions = normalizeSessions(S.sessions);
     emit({ external: true });
   });
+}
+
+/**
+ * 시작할 때 한 번: 기록 목록을 홈·기록 화면이 같은 기준으로 읽도록 정리하고(날짜 모양·중복 id),
+ * 끝낸 운동이 「진행 중」 칸에 남아 있으면 기록으로 옮긴다 (이미 기록에 있으면 남은 사본만 치운다).
+ */
+function repairSessions() {
+  let list = normalizeSessions(S.sessions);
+  const a = S.active;
+  if (a && typeof a === 'object' && a.id != null) {
+    const saved = list.find(x => String(x.id) === String(a.id));
+    if (saved?.status === 'done') {
+      // 완료 저장은 됐는데 「진행 중」을 비우지 못한 경우 — 같은 운동이 두 번 보이지 않게 진행 중 사본만 치운다
+      if (store.save('active', null)) S.active = null;
+    } else if (a.status === 'done' && Array.isArray(a.exercises)) {
+      const done = { ...a, exercises: a.exercises.map(we => ({ ...we, sets: doneSets(we) })).filter(we => we.sets.length) };
+      delete done.rest; delete done.restReady; delete done.pausedAt;
+      if (done.exercises.length) list = normalizeSessions([...list.filter(x => String(x.id) !== String(a.id)), done]);
+      if (!done.exercises.length || store.save('sessions', list)) { if (store.save('active', null)) S.active = null; }
+    }
+  }
+  if (list !== S.sessions) { S.sessions = list; store.save('sessions', list); }
 }
 
 export const getState = () => S;
@@ -50,6 +74,7 @@ export const subscribe = fn => { listeners.add(fn); return () => listeners.delet
 function emit(ev = {}) { listeners.forEach(fn => fn(ev)); }
 
 function commit(name, value, ev) {
+  if (name === 'sessions') value = normalizeSessions(value);
   const saved = store.save(name, value);
   if (!saved) return false;
   S[name] = value;
