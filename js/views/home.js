@@ -11,6 +11,7 @@ import { periodStats, sessionSummary, estimateMinutes, doneSessions } from '../w
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
+import { social, liveList } from '../social/social.js';
 
 const todayRoutine = st => st.routines.find(r => r.days?.includes(new Date().getDay()) && r.items.some(it => exById(it.exId)));
 const SLIDERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
@@ -101,6 +102,7 @@ function page1(st, today) {
           <i class="hm-rule" aria-hidden="true"></i>
         </div>
         <img class="hm-athlete" src="./assets/home/athlete.png" alt="" decoding="async">
+        ${livePill()}
       </div>
       ${cta}
       ${sub}
@@ -119,6 +121,19 @@ ${setup(st, routine)}
       <button type="button" class="hm-down" data-action="to-p2" aria-label="다음 페이지로">${DOWN2}</button>
     </div>
   </section>`;
+}
+
+/** 지금 운동 중인 다른 멤버 (로그인했을 때만, 누르면 크루 화면) — 사용자 요청(2026-12-05) */
+function livePill() {
+  if (social.status !== 'in') return '';
+  const list = liveList().filter(x => x.id !== social.user?.id);
+  const on = list.filter(x => x.online);
+  const face = p => `<span class="hl-ava">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc((p.nickname || '?').slice(0, 1))}</span>`;
+  const label = list.length ? `지금 운동 중 ${list.length}명: ${list.map(x => x.profile.nickname).join(', ')}` : '지금 운동 중인 멤버 없음';
+  return `<a href="#/community" class="hm-live ${list.length ? 'on' : ''}" aria-label="${esc(label)}, 크루 화면으로">
+      <i class="hl-dot ${on.length ? '' : 'off'}" aria-hidden="true"></i>
+      ${list.length ? `<span class="hl-faces" aria-hidden="true">${list.slice(0, 3).map(x => face(x.profile)).join('')}</span><b>${list.length === 1 ? esc(list[0].profile.nickname) : `${list.length}명`}</b><span>운동 중</span>` : '<span>운동 중인 멤버 없음</span>'}
+    </a>`;
 }
 
 /** 첫 화면: 운동 시작·기록 전에 맞춰 둘 것 (누르면 설정 화면으로) */

@@ -447,3 +447,16 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 .pz-tip { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff6f6; color: #3d4248; font-size: .86rem; line-height: 1.5; }
 .pz-tip b { flex: none; color: var(--wp-red); font: italic 900 .8rem/1.7 var(--num); }
 .pz-note { margin: 14px 2px 0; color: var(--dim); font-size: .76rem; line-height: 1.5; }
+
+/* 지금 운동 중인 멤버 (히어로 오른쪽 아래, 누르면 크루) */
+.hm-live { position: absolute; right: 2px; bottom: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; max-width: 62%; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #5f6670; font-size: .74rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .35); backdrop-filter: blur(6px); }
+.hm-live.on { color: #17191d; }
+.hm-live b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-live > span:not(.hl-faces) { white-space: nowrap; }
+.hm-live:focus-visible { outline: 3px solid #22c55e; outline-offset: 2px; }
+.hl-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .22); }
+.hl-dot.off { background: #b6bcc4; box-shadow: none; }
+.hl-faces { display: inline-flex; }
+.hl-ava { display: inline-grid; place-items: center; width: 20px; height: 20px; overflow: hidden; border: 1.5px solid #fff; border-radius: 50%; background: #e51e2a; color: #fff; font-size: .62rem; font-weight: 800; }
+.hl-ava + .hl-ava { margin-left: -6px; }
+.hl-ava img { width: 100%; height: 100%; object-fit: cover; }

@@ -828,6 +828,28 @@ img.wp-sub-ico { object-fit: cover; }
 .cm-rank-by button:disabled { opacity: .45; cursor: default; }
 .cm-rank-period { display: flex; gap: 6px; }
 .cm-rank-period .wp-chip { min-height: 34px; padding: 0 14px; font-size: .8rem; }
+/* 피드: 크루 운동 현황 · 공유한 글 */
+.cm-activity { margin: 12px 0; padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); }
+.cm-act-head { display: flex; align-items: baseline; gap: 8px; }
+.cm-act-head h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 1rem; font-weight: 800; color: var(--wp-ink); }
+.cm-act-head h3 .ico { width: 18px; height: 18px; color: var(--wp-red); }
+.cm-act-head span { margin-left: auto; font-size: .76rem; color: var(--muted); }
+.cm-acts { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.cm-acts li + li { border-top: 1px solid #f0f1f3; }
+.cm-act { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 2px; color: var(--wp-ink); text-decoration: none; }
+.cm-act:focus-visible { outline: 3px solid var(--wp-red); outline-offset: 2px; border-radius: 12px; }
+.cm-act .ava { width: 36px; height: 36px; font-size: .85rem; }
+.cm-act-main { display: grid; gap: 2px; min-width: 0; }
+.cm-act-main b { font-size: .9rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-act-main small { font-size: .76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-act-date { display: grid; justify-items: end; font-size: .8rem; font-weight: 800; font-family: var(--num); color: var(--wp-ink); }
+.cm-act-date small { font-size: .68rem; font-weight: 600; color: var(--muted); }
+.cm-act-more, .cm-act-all { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 6px; padding: 10px; border: 0; border-radius: 12px; background: var(--wp-gray); color: var(--wp-ink); font: 700 .84rem var(--font); cursor: pointer; }
+.cm-act-all { background: none; color: var(--muted); margin-top: 2px; }
+.cm-act-all .ico { width: 14px; height: 14px; }
+.cm-sec-title { display: flex; align-items: center; gap: 6px; margin: 20px 2px 8px; font-size: 1rem; font-weight: 800; color: var(--wp-ink); }
+.cm-sec-title .ico { width: 18px; height: 18px; color: var(--wp-red); }
+.cm-sec-empty { margin: 8px 2px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
 /* 지금 운동 중 (크루 화면 위) */
 .cm-live { margin-top: 12px; padding: 12px 14px; border: 1px solid #d6efe0; border-radius: 18px; background: #f3fbf6; }
 .cm-live-head { display: flex; align-items: center; gap: 7px; font-size: .9rem; color: var(--wp-ink); }

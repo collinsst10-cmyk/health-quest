@@ -111,7 +111,7 @@ function loadDetail(id) {
   });
 }
 function refreshTab() {
-  if (ui.tab === 'feed') loadFeed();
+  if (ui.tab === 'feed') { loadFeed(); loadCrew(true); }
   if (ui.tab === 'members') loadCrew(true);
   if (ui.tab === 'goals') loadGoals();
 }
@@ -194,7 +194,7 @@ function postCard(p) {
 /** 피드 맨 위: 최근 운동을 바로 공유 */
 function shareCard() {
   const last = doneSessions(getState().sessions).pop();
-  if (!last) return `<section class="cm-share empty"><div><b>운동을 기록하면 여기서 친구에게 공유할 수 있어요</b></div><a href="#/training" class="cm-share-go">운동 시작 ${icon('chevron')}</a></section>`;
+  if (!last) return '';
   const posted = social.posted.has(last.id);
   const sm = sessionRowStats(last);
   return `<section class="cm-share ${posted ? 'done' : ''}">
@@ -211,11 +211,44 @@ function sessionRowStats(s) {
 function feedTab() {
   const f = ui.feed;
   if (!f.items && !f.loading && !f.err) loadFeed();
-  return `${shareCard()}
+  return `${crewActivity()}
+    ${shareCard()}
+    <h3 class="cm-sec-title">${icon('share')} 공유한 글</h3>
     ${f.err ? `<div class="empty">${esc(f.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
     ${f.items?.length ? `<div class="feed">${f.items.map(postCard).join('')}</div>` : ''}
-    ${f.items && !f.items.length ? `<div class="empty-card">아직 공유한 글이 없어요.<br>운동을 마친 뒤 <b>공유</b>를 누르면 사진·메모와 함께 여기에 올라가요. 멤버들의 운동 기록은 <b>멤버</b> 탭에서 바로 볼 수 있어요.<div class="btn-row center"><button type="button" class="btn ghost sm" data-action="tab" data-v="members">멤버 보기</button></div></div>` : ''}
+    ${f.items && !f.items.length ? '<p class="cm-sec-empty">아직 공유한 글이 없어요. 운동을 마치고 <b>공유</b>를 누르면 사진·메모와 함께 여기에 올라가요.</p>' : ''}
     ${f.loading ? '<div class="loading">불러오는 중…</div>' : f.items?.length && f.more ? `<button type="button" class="btn ghost wide" data-action="more">더 보기</button>` : ''}`;
+}
+
+/** 공유 현황: 멤버들이 최근 7일 동안 한 운동 (「숨김」 멤버 제외, 최신순) — 피드 첫 화면에서 바로 보이게 */
+function crewActivity() {
+  const c = ui.crew;
+  if (!c.members && !c.loading && !c.err) loadCrew();
+  const [ws] = thisWeek();
+  const byId = new Map((c.members || []).map(m => [m.id, m]));
+  const rows = (c.checkins || []).filter(x => x.workout_date >= ws && byId.has(x.user_id) && !isHidden(byId.get(x.user_id)))
+    .sort((a, b) => b.workout_date.localeCompare(a.workout_date));
+  const people = new Set(rows.map(x => x.user_id)).size;
+  const open = ui.open.has('activity');
+  const list = open ? rows : rows.slice(0, 5);
+  const tagged = new Set(); // 「운동 중」은 그 사람의 가장 최근 줄에만
+  const row = x => {
+    const m = byId.get(x.user_id), sm = x.summary || {};
+    const liveNow = S.liveOf(m.id) && !tagged.has(m.id) && tagged.add(m.id);
+    const stats = [sm.duration_sec ? dur(sm.duration_sec) : '', sm.set_count ? `${sm.set_count}세트` : '', +sm.volume_kg ? vol(+sm.volume_kg) : ''].filter(Boolean).join(' · ');
+    return `<li><a class="cm-act" href="#/community?user=${encodeURIComponent(m.id)}">${ava(m)}
+      <span class="cm-act-main"><b>${esc(m.nickname)}${m.id === social.user.id ? ' <i class="cm-me">나</i>' : ''}${liveNow ? ' <i class="cm-live-tag"><i class="cm-live-dot"></i>운동 중</i>' : ''}</b>
+        <small>${esc(sm.title || '운동')}${stats ? ` · ${esc(stats)}` : ''}</small></span>
+      <span class="cm-act-date">${esc(shortDate(x.workout_date))}<small>${DOW[parseKey(x.workout_date).getDay()]}</small></span></a></li>`;
+  };
+  return `<section class="cm-activity" aria-labelledby="cm-act-title">
+    <div class="cm-act-head"><h3 id="cm-act-title">${icon('community')} 크루 운동 현황</h3><span>최근 7일 · ${people}명 ${rows.length}회</span></div>
+    ${c.err ? `<p class="cm-sec-empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></p>`
+      : !c.members ? '<div class="loading">불러오는 중…</div>'
+      : rows.length ? `<ul class="cm-acts">${list.map(row).join('')}</ul>${rows.length > 5 ? `<button type="button" class="cm-act-more" data-action="toggle-activity">${open ? '접기' : `${rows.length - 5}개 더 보기`}</button>` : ''}`
+      : '<p class="cm-sec-empty">최근 7일 동안 운동한 멤버가 없어요.</p>'}
+    <button type="button" class="cm-act-all" data-action="tab" data-v="members">멤버별 기록·랭킹 보기 ${icon('chevron')}</button>
+  </section>`;
 }
 
 // ---------- 멤버 ----------
@@ -480,6 +513,7 @@ const fail = e => { toast(errText(e), 'warn'); notify(); };
 export function onAction(action, el, root, st) {
   const id = el.dataset.id;
   switch (action) {
+    case 'toggle-activity': ui.open.has('activity') ? ui.open.delete('activity') : ui.open.add('activity'); notify(); return false;
     case 'share-last': openShare(doneSessions(st.sessions).pop(), shareSummary); return false;
     case 'import':
       promptSheet('루틴 코드 가져오기', { placeholder: '받은 메시지나 ZTR1. 코드를 붙여 넣으세요', multiline: true, ok: '가져오기', maxlength: 20000 }).then(v => {
