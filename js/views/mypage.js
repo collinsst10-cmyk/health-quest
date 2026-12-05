@@ -7,7 +7,7 @@ import { getState, updateProfile, updateSettings, exportAll, exportCsv, importAl
 import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
 import { todayKey } from '../utils/date.js';
-import { social } from '../social/social.js';
+import { social, linkProvider, providersOf, errText } from '../social/social.js';
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
 import { APP_VERSION } from '../version.js';
@@ -18,13 +18,16 @@ function accountRows() {
   if (social.status !== 'in') return social.status === 'off' ? row('계정', '<em class="muted sm">서버 미연결</em>') : row('계정', '<em class="muted sm">오프라인 · 이 기기에 저장 중</em>');
   const u = social.user;
   // 같은 이메일로 구글·카카오를 쓰면 한 계정에 연결되므로 연결된 방법을 모두 보여 준다 (구글 · 이메일)
-  const list = u.app_metadata?.providers?.length ? u.app_metadata.providers : [u.app_metadata?.provider].filter(Boolean);
+  const list = providersOf(u);
+  // 아직 안 붙인 구글·카카오: 연결하면 어느 쪽으로 로그인해도 같은 계정 (카카오는 이메일이 없어 자동으로 못 합친다)
+  const linkable = ['google', 'kakao'].filter(p => !list.includes(p));
   const via = [...list].sort((a, b) => (a === 'email') - (b === 'email')).map(p => PROVIDERS[p] || p).join(' · ');
   const sync = account.state === 'syncing' ? '맞추는 중…'
     : account.state === 'offline' ? `오프라인${account.pending ? ` · 대기 ${account.pending}건` : ''}`
     : account.state === 'error' ? '동기화 오류 · 눌러서 다시 시도'
     : account.pending ? `올릴 변경 ${account.pending}건` : '모든 기록 저장됨';
   return `${row('로그인 계정', `<em>${esc(u.email || social.me?.nickname || '')}</em>`, via ? `${via} 로그인` : '')}
+      ${linkable.map(p => `<button type="button" class="set-row link-row" data-action="link-provider" data-v="${p}"><span class="sr-label">${PROVIDERS[p]} 연결<small>연결하면 ${PROVIDERS[p]}로 로그인해도 같은 계정이에요</small></span><span class="sr-ctl">${icon('chevron')}</span></button>`).join('')}
       ${linkRow('기록 동기화', 'sync', sync, account.state === 'error' ? 'refresh' : 'check')}
       ${linkRow('커뮤니티 프로필', 'community', esc(social.me?.nickname || ''))}
       ${linkRow('로그아웃', 'logout', '', 'logout')}`;
@@ -246,6 +249,12 @@ export function onAction(action, el, root, st) {
     case 'install': openInstallGuide(); return false;
     case 'community': location.hash = '#/community'; return false;
     case 'sync': syncNow().then(() => toast(account.state === 'ok' ? '기록을 계정과 맞췄습니다' : '지금은 동기화할 수 없습니다. 연결을 확인하세요', account.state === 'ok' ? '' : 'warn')); return false;
+    case 'link-provider': {
+      const name = PROVIDERS[el.dataset.v];
+      confirmSheet(`${name} 연결`, `${name} 로그인 화면으로 이동합니다. 지금 계정과 연결하면 다음부터 ${name}로 로그인해도 같은 기록이 보여요.`, { ok: '연결하기' })
+        .then(ok => ok && linkProvider(el.dataset.v)).catch(e => toast(errText(e), 'warn'));
+      return false;
+    }
     case 'logout': confirmLogout().catch(() => toast('로그아웃하지 못했습니다', 'warn')); return false;
     case 'goal': updateSettings({ weeklyGoal: Math.min(7, Math.max(1, s.weeklyGoal + +el.dataset.v)) }); return false;
     case 'song-remove':

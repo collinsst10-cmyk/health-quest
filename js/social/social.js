@@ -7,6 +7,8 @@ import { getState, subscribe, updateProfile, records, routines as R } from '../w
 import { addDays, todayKey } from '../utils/date.js';
 import { checkinsFrom, diffCheckins, postFromSession, postStats, statsChanged, liveFromActive, mergeLive, LIVE_GRACE_MS } from './payload.js';
 import { startAccountSync, stopAccountSync, flushBeforeLogout, forgetDevice } from '../sync/sync.js';
+import { openSheet, choose } from '../ui/sheet.js';
+import { toast } from '../ui/components.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const TOMB_KEY = 'zt.social.tomb.v1';      // 이 기기에서 삭제한 세션 id (서버 정리 대기)
@@ -42,6 +44,8 @@ export function errText(e) {
   if (/provider is not enabled|Unsupported provider/i.test(m)) return '이 로그인 방법은 아직 준비 중입니다. 다른 방법으로 로그인하세요';
   if (/Token has expired|otp.*(invalid|expired)|invalid.*otp/i.test(m)) return '코드가 맞지 않거나 시간이 지났습니다. 새 코드를 받아 주세요';
   if (/Signups not allowed/i.test(m)) return '지금은 새로 가입할 수 없습니다';
+  if (/manual linking is disabled|manual_linking_disabled/i.test(m)) return '계정 연결이 아직 준비되지 않았습니다. 관리자에게 알려 주세요';
+  if (/already linked to another user|identity_already_exists|already exists/i.test(m)) return '그 계정은 이미 다른 회원으로 가입돼 있어요. 관리자에게 두 계정 합치기를 요청하세요';
   return m || '알 수 없는 오류가 발생했습니다';
 }
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -56,9 +60,11 @@ export async function initSocial() {
     sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: !adminReturn(), autoRefreshToken: true } });
     // 콜백 안에서 다른 Supabase 호출을 기다리면 교착될 수 있어 다음 틱으로 넘긴다
     sb.auth.onAuthStateChange((event, session) => setTimeout(() => onAuth(event, session), 0));
+    const urlErr = new URLSearchParams(location.search).get('error_description');
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
     cleanAuthUrl();
+    afterLinkReturn(data.session?.user, urlErr);
     await onAuth('INITIAL', data.session);
     await refreshCatalog().catch(() => {});
     window.addEventListener('online', () => refreshCatalog().catch(() => {}));
@@ -92,6 +98,9 @@ async function onAuth(event, session) {
   lastUid = user.id;
   notify();
   try {
+    // 구글·카카오로 처음 만든 계정이면 "이미 가입하셨나요?"부터 묻는다 (중복 계정 막기)
+    if (!await confirmNewAccount(user)) return;
+    if (uid() !== user.id) return;
     // 내 운동 기록부터 계정과 맞춘다 (다른 계정에 연결돼 있던 기기면 비우고 새로고침)
     if (!await startAccountSync(sb, user)) return;
     if (uid() !== user.id) return;
@@ -127,6 +136,59 @@ export async function signInWith(provider) {
   const queryParams = provider === 'google' ? { prompt: 'select_account' } : undefined;
   must(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirectUrl(), queryParams } }));
 }
+
+// ---------- 구글·카카오 한 계정으로 연결 ----------
+// 카카오는 이메일을 주지 않아 Supabase가 같은 사람인지 모른다. 그래서 직접 연결하게 한다.
+const PNAME = { google: '구글', kakao: '카카오' };
+const NEW_OK = 'yg.acct.ok.';         // 이 계정은 "처음이에요"라고 답함 (기기 기록을 지워도 남게 zt. 밖에 둔다)
+const LINKING = 'yg.acct.linking';    // 연결하러 떠난 로그인 방법
+const BACK_HINT = 'yg.acct.back';     // 새 계정을 지우고 원래 계정으로 돌아갈 때의 안내
+export const providersOf = u => (u?.app_metadata?.providers?.length ? u.app_metadata.providers : [u?.app_metadata?.provider]).filter(Boolean);
+
+/** 로그인된 계정에 다른 로그인 방법(구글·카카오)을 붙인다. 그 회사 화면으로 갔다가 돌아온다 */
+export async function linkProvider(provider) {
+  const queryParams = provider === 'google' ? { prompt: 'select_account' } : undefined;
+  sessionStorage.setItem(LINKING, provider);
+  try { must(await sb.auth.linkIdentity({ provider, options: { redirectTo: redirectUrl(), queryParams } })); }
+  catch (e) { sessionStorage.removeItem(LINKING); throw e; }
+}
+
+const notice = (title, msg) => openSheet({ title, render: () => `<p class="sheet-msg">${msg}</p><div class="btn-row"><button type="button" class="btn primary" data-action="ok">확인</button></div>`, onAction: () => 'close' });
+
+// 연결하고 돌아왔거나, 새 계정을 지우고 돌아왔을 때 결과를 알려 준다
+function afterLinkReturn(user, urlErr) {
+  const linking = sessionStorage.getItem(LINKING);
+  const back = sessionStorage.getItem(BACK_HINT);
+  sessionStorage.removeItem(LINKING); sessionStorage.removeItem(BACK_HINT);
+  if (back) notice('원래 계정으로 로그인하세요', `${back}로 로그인한 뒤 <b>MY › ${back === '구글' ? '카카오' : '구글'} 연결</b>을 누르면, 다음부터 둘 다 같은 계정으로 들어와요.`);
+  if (!linking) return;
+  if (user && providersOf(user).includes(linking)) setTimeout(() => toast(`${PNAME[linking]} 연결 완료 · 이제 둘 다 같은 계정이에요`), 300);
+  else if (urlErr) setTimeout(() => toast(errText(urlErr), 'warn'), 300);
+}
+
+/** 구글·카카오로 방금 처음 만든 계정이면 이미 가입했는지 묻는다. false면 이 계정을 지우고 나갔다 */
+async function confirmNewAccount(user) {
+  const list = providersOf(user);
+  const made = Date.parse(user.created_at);
+  const seen = Date.parse(user.last_sign_in_at || user.created_at);
+  const fresh = Date.now() - made < 30 * 60e3 && seen - made < 60e3 && list.length === 1 && PNAME[list[0]];
+  if (!fresh) return true;
+  try { if (localStorage.getItem(NEW_OK + user.id)) return true; } catch { /* 무시 */ }
+  const other = list[0] === 'kakao' ? '구글' : '카카오';
+  const pick = await choose('용원헬스에 처음 가입하시나요?', [
+    { value: 'new', label: '네, 처음이에요', hint: `${PNAME[list[0]]} 계정으로 시작합니다` },
+    { value: 'old', label: `이미 ${other}로 가입했어요`, hint: '이 계정은 만들지 않고 원래 계정으로 돌아갑니다' },
+  ]);
+  if (pick !== 'old') { try { localStorage.setItem(NEW_OK + user.id, '1'); } catch { /* 무시 */ } return true; }
+  try { must(await sb.rpc('delete_new_empty_account')); } catch (e) { console.warn('[social] 새 계정 지우기 실패', e); }
+  try { await sb.auth.signOut({ scope: 'local' }); } catch { /* 무시 */ }
+  sessionStorage.setItem(BACK_HINT, other);
+  // 이 기기의 기록은 그대로 둔다 (원래 계정으로 로그인하면 합쳐진다)
+  location.replace(`${location.pathname}#/home`);
+  location.reload();
+  return false;
+}
+
 /** 이메일로 로그인 코드(와 링크) 보내기. 처음이면 자동으로 가입된다 */
 export async function sendEmailCode(email) {
   must(await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectUrl(), shouldCreateUser: true } }));
