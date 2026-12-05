@@ -29,21 +29,28 @@
     #splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #060606; color: #fff; font-family: Poppins, "Pretendard Variable", sans-serif; transition: opacity .45s ease, visibility .45s; }
     #splash.out { opacity: 0; visibility: hidden; pointer-events: none; }
     /* 1) 시작 사진과 똑같은 로고 화면 (기기 크기에 맞는 그림) → 0.5초 뒤 살짝 커지며 사라짐 */
-    #splash .sp-old { position: absolute; inset: 0; z-index: 3; background: #000 url("assets/icons/splash-1206x2622.png") center / cover no-repeat; animation: sp-old-out .7s cubic-bezier(.4, 0, .2, 1) .5s forwards; }
+    #splash .sp-old { position: absolute; inset: 0; z-index: 3; background: #000 url("assets/icons/splash-1206x2622.png") center / cover no-repeat; animation: sp-old-out .35s cubic-bezier(.4, 0, .2, 1) .1s forwards; }
     @media (device-width: 393px) { #splash .sp-old { background-image: url("assets/icons/splash-1179x2556.png"); } }
     @media (device-width: 440px) { #splash .sp-old { background-image: url("assets/icons/splash-1320x2868.png"); } }
     @media (device-width: 430px) { #splash .sp-old { background-image: url("assets/icons/splash-1290x2796.png"); } }
     @keyframes sp-old-out { to { opacity: 0; scale: 1.08; visibility: hidden; } }
     /* 2) 사진 포스터: 사진이 어둠에서 떠오르고, 글자가 왼쪽에서 차례로 들어온다 */
-    #splash .sp-ph { opacity: 0; animation: sp-photo 1.3s cubic-bezier(.2, .7, .2, 1) .7s forwards; }
+    #splash .sp-ph { opacity: 0; animation: sp-photo .9s cubic-bezier(.2, .7, .2, 1) .2s forwards; }
     @keyframes sp-photo { from { opacity: 0; scale: 1.12; } to { opacity: 1; scale: 1; } }
-    #splash .sp-glow { opacity: 0; animation: sp-fade 1.2s ease 1s forwards; }
+    #splash .sp-glow { opacity: 0; animation: sp-fade 1s ease .35s forwards; }
     #splash .sp-pill, #splash .sp-big, #splash .sp-rule { opacity: 0; animation: sp-slide .6s cubic-bezier(.2, .8, .2, 1) forwards; }
-    #splash .sp-pill { animation-delay: 1.05s; }
-    #splash .sp-big { animation-delay: 1.2s; }
-    #splash .sp-rule { animation-delay: 1.4s; }
+    #splash .sp-pill { animation-delay: .45s; }
+    #splash .sp-big { animation-delay: .55s; }
+    #splash .sp-rule { animation-delay: .7s; }
     @keyframes sp-slide { from { opacity: 0; translate: -9vw 0; } to { opacity: 1; translate: 0 0; } }
-    #splash .sp-foot, #splash .sp-ver { opacity: 0; animation: sp-fade .7s ease 1.55s forwards; }
+    #splash .sp-foot, #splash .sp-ver, #splash .sp-load { opacity: 0; animation: sp-fade .5s ease .8s forwards; }
+    /* 3) 로딩 중 표시: 빨간 막대가 차오르고(약 2.5초), 끝날 때 app.js가 .done으로 꽉 채운 뒤 사라진다 */
+    #splash .sp-load { position: absolute; left: 7.46vw; right: 7.46vw; bottom: calc(env(safe-area-inset-bottom, 0px) + 9vw); display: flex; align-items: center; gap: 3vw; }
+    #splash .sp-load span { flex: none; font: 600 2.49vw/1 Poppins, sans-serif; letter-spacing: .24em; color: rgba(255, 255, 255, .55); }
+    #splash .sp-bar { position: relative; flex: 1; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, .12); }
+    #splash .sp-bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: #e92332; box-shadow: 0 0 10px rgba(233, 35, 50, .8); animation: sp-fill 2.4s cubic-bezier(.3, .6, .4, 1) .4s forwards; }
+    @keyframes sp-fill { to { transform: scaleX(.92); } }
+    #splash.done .sp-bar i { animation: none; transform: scaleX(1); transition: transform .25s ease; }
     @keyframes sp-fade { to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { #splash .sp-old { display: none; } #splash * { animation: none !important; opacity: 1 !important; } }
     #splash .sp-glow { position: absolute; left: -19.9vw; top: 59.7vw; width: 104.5vw; height: 104.5vw; background: radial-gradient(circle, rgba(233, 35, 50, .22), transparent 65%); }
@@ -61,7 +68,7 @@
     #splash .sp-ko { margin-left: auto; font: 500 2.99vw/1 "Pretendard Variable", sans-serif; color: rgba(255, 255, 255, .45); }
     #splash .sp-ver { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 3vw); text-align: center; font: 600 2.74vw/1 Poppins, sans-serif; letter-spacing: .12em; color: rgba(255, 255, 255, .38); }
     #splash .sp-ver:empty { display: none; }
-    @media (min-width: 700px) { #splash .sp-old { display: none; } #splash { font-size: 0; } #splash .sp-ph, #splash .sp-txt, #splash .sp-glow { display: none; } #splash .sp-foot { left: 50%; right: auto; bottom: 50%; transform: translate(-50%, 50%); } #splash .sp-ko { display: none; } #splash .sp-logo { width: 48px; height: 48px; border-radius: 14px; } #splash .sp-word { font-size: 18px; } #splash .sp-foot { gap: 14px; } #splash .sp-ver { font-size: 12px; bottom: 32px; } }
+    @media (min-width: 700px) { #splash .sp-old { display: none; } #splash { font-size: 0; } #splash .sp-ph, #splash .sp-txt, #splash .sp-glow, #splash .sp-load { display: none; } #splash .sp-foot { left: 50%; right: auto; bottom: 50%; transform: translate(-50%, 50%); } #splash .sp-ko { display: none; } #splash .sp-logo { width: 48px; height: 48px; border-radius: 14px; } #splash .sp-word { font-size: 18px; } #splash .sp-foot { gap: 14px; } #splash .sp-ver { font-size: 12px; bottom: 32px; } }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,6 +95,7 @@
     <img class="sp-ph" src="assets/home/athlete.png" alt="">
     <div class="sp-txt"><span class="sp-pill">TRAINING</span><div class="sp-big">NO<br>EXCUSES<i>.</i></div><div class="sp-rule"></div></div>
     <div class="sp-foot"><div class="sp-logo"></div><div class="sp-word">YONGWON <b>GYM</b></div><div class="sp-ko">오늘도 강하게.</div></div>
+    <div class="sp-load"><span>LOADING</span><div class="sp-bar"><i></i></div></div>
     <div class="sp-ver" id="splash-ver"></div>
   </div>
   <header class="topbar">

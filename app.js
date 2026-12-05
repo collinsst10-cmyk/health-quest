@@ -449,7 +449,7 @@ if (navigator.serviceWorker) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`./gym-worker.js?v=${APP_VERSION}`).catch(() => {}));
 }
 initSocial();
-// 로딩 화면(index.html #splash): 버전을 적고, 로고→포스터 연출(약 2.2초)이 끝나고 포스터를 잠시 보여 준 뒤(최소 3초) 홈 사진이 준비되면 부드럽게 사라진다 (늦어도 5초)
+// 로딩 화면(index.html #splash): 로고는 곧바로 포스터로 바뀌고(약 0.5초), 포스터·로딩 막대를 약 2.5초 보여 준 뒤 홈 사진이 준비되면 막대를 채우고 사라진다 (늦어도 5초)
 {
   const splash = document.getElementById('splash');
   if (splash) {
@@ -458,12 +458,12 @@ initSocial();
     const since = () => performance.now();
     const photo = document.querySelector('.hm-athlete');
     const ready = photo && !photo.complete ? new Promise(r => { photo.addEventListener('load', r, { once: true }); photo.addEventListener('error', r, { once: true }); }) : Promise.resolve();
-    const minWait = new Promise(r => setTimeout(r, Math.max(0, (inPreview ? 0 : 3000) - since())));
+    const minWait = new Promise(r => setTimeout(r, Math.max(0, (inPreview ? 0 : 2900) - since())));
     const maxWait = new Promise(r => setTimeout(r, Math.max(0, 5000 - since())));
     Promise.race([Promise.all([minWait, ready.then(() => photo?.decode?.().catch(() => {}))]), maxWait]).then(() => {
-      splash.classList.add('out');
-      syncThemeColor();
-      setTimeout(() => splash.remove(), 500);
+      splash.classList.add('done');
+      setTimeout(() => { splash.classList.add('out'); syncThemeColor(); }, 250);
+      setTimeout(() => splash.remove(), 750);
     });
   }
 }
