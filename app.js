@@ -71,6 +71,16 @@ function renderActiveBar() {
   </a>`;
 }
 
+// 안드로이드 위 상태 표시줄(과 지원하는 폰의 아래 버튼 줄) 색을 지금 화면 바탕색에 맞춘다 — 흰 홈에서는 흰색, 어두운 화면에서는 검정.
+// 로딩 화면이 떠 있는 동안은 검정으로 두고, 로딩 화면이 사라질 때 다시 맞춘다.
+function syncThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const splash = document.getElementById('splash');
+  const bg = splash && !splash.classList.contains('out') ? '#000000' : getComputedStyle(document.body).backgroundColor;
+  if (bg && bg !== 'rgba(0, 0, 0, 0)' && meta.content !== bg) meta.content = bg;
+}
+
 function renderView({ animate = false } = {}) {
   const state = getState();
   gate = loginView.gateMode(inPreview || route.id === 'admin');
@@ -82,6 +92,7 @@ function renderView({ animate = false } = {}) {
 
     activeBar.innerHTML = '';
     refreshInstall(true);
+    syncThemeColor();
     return;
   }
   // 다시 그려도 입력 중인 칸의 포커스와 커서를 유지
@@ -105,6 +116,7 @@ function renderView({ animate = false } = {}) {
   document.body.classList.toggle('is-training', route.id === 'training' && !!state.active && !!viewEl.querySelector('.wl'));
   renderNav();
   renderActiveBar();
+  syncThemeColor();
   // 설치 안내는 운동 중·관리자 화면에서는 띄우지 않는다
   refreshInstall(!!state.active || route.id === 'admin' || inPreview);
 }
@@ -450,6 +462,7 @@ initSocial();
     const maxWait = new Promise(r => setTimeout(r, Math.max(0, 5000 - since())));
     Promise.race([Promise.all([minWait, ready.then(() => photo?.decode?.().catch(() => {}))]), maxWait]).then(() => {
       splash.classList.add('out');
+      syncThemeColor();
       setTimeout(() => splash.remove(), 500);
     });
   }
