@@ -6,6 +6,7 @@ import { normalizeCustom } from '../data/exerciseDb.js';
 import { catalogList, catalogById } from '../data/catalog.js';
 import { computeRecords, doneSets, isFilled, lastPerformance, normalizeSessions } from './calc.js';
 import { migrateLegacy } from './migrate.js';
+import { nextInRound, roundStart, link, unlink } from './superset.js';
 import { todayKey, dateKey } from '../utils/date.js';
 import { uid } from '../utils/dom.js';
 
@@ -241,8 +242,11 @@ export const sessionActions = {
         if (!isFilled(set, we.track)) return { ok: false, reason: 'empty' };
         set.done = true;
         set.doneAt = Date.now();
+        // 슈퍼세트: 묶음 안 다음 운동이 남아 있으면 쉬지 않고 넘어가고, 한 바퀴를 다 돌면 휴식한다
+        const chain = nextInRound(s, we);
+        const after = chain || roundStart(s, we);
         if (t === 'active') {
-          const seconds = set.rest ?? exerciseRest(we);
+          const seconds = chain ? 0 : set.rest ?? exerciseRest(we);
           const hasNext = s.exercises.some(ex => ex.sets.some(item => !item.done));
           // MY의 '세트 완료 시 휴식 자동 시작'이 켜져 있으면 바로 휴식 타이머를 시작한다 (종료 시각 기준으로 계산)
           // 꺼져 있으면 '휴식 시작' 버튼을 띄워 사용자가 누르면 시작한다
@@ -253,7 +257,7 @@ export const sessionActions = {
             s.rest = { startedAt, endsAt: startedAt + seconds * 1000, total: seconds, weId, setId, pausedLeft: s.pausedAt ? seconds * 1000 : null };
           } else if (seconds > 0 && hasNext) s.restReady = { seconds, weId, setId, at: Date.now() };
         }
-        return { ok: true, done: true };
+        return { ok: true, done: true, chain: chain?.id || null, next: after?.id || null };
       }
       set.done = false;
       if (s.rest?.setId === set.id) s.rest = null;
@@ -261,6 +265,9 @@ export const sessionActions = {
       return { ok: true, done: false };
     });
   },
+  /** 두 운동을 슈퍼세트로 묶기 / 묶음에서 빼기 */
+  linkSuperset(t, weId, otherId) { return mutate(t, s => (link(s, weId, otherId, uid()) ? undefined : { ok: false })); },
+  unlinkSuperset(t, weId) { return mutate(t, s => { unlink(s, weId); }); },
   setExerciseField(t, weId, patch, silent = true) {
     return mutate(t, s => { const we = findWe(s, weId); if (we) Object.assign(we, patch); }, silent);
   },

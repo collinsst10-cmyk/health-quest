@@ -27,9 +27,12 @@ export function isFilled(s, track) {
 /** 완료 처리되고 값이 유효한 세트만 — 운동량 집계의 기준 */
 export const doneSets = we => (we.sets || []).filter(s => s.done && isFilled(s, we.track));
 
-/** 세션 요약. 서로 다른 유형의 운동량은 합산하지 않고 단위별로 따로 집계한다. */
+/** 완료한 본 세트 — 웜업(W)은 빼고 센다. 볼륨·세트 수·PR·크루 랭킹의 기준 */
+export const workSets = we => doneSets(we).filter(s => s.kind !== 'W');
+
+/** 세션 요약 (웜업 세트 제외). 서로 다른 유형의 운동량은 합산하지 않고 단위별로 따로 집계한다. */
 export function sessionSummary(session) {
-  const exs = (session.exercises || []).map(we => ({ we, sets: doneSets(we) })).filter(x => x.sets.length);
+  const exs = (session.exercises || []).map(we => ({ we, sets: workSets(we) })).filter(x => x.sets.length);
   const partSets = {};
   exs.forEach(({ we, sets }) => { partSets[we.part] = (partSets[we.part] || 0) + sets.length; });
   const wr = exs.filter(x => x.we.track === 'wr');
@@ -103,7 +106,7 @@ export function computeRecords(sessions) {
   const events = [];
   for (const s of doneSessions(sessions)) {
     for (const we of s.exercises) {
-      const sets = doneSets(we).filter(x => x.kind !== 'W');
+      const sets = workSets(we);
       if (!sets.length) continue;
       const cand = {};
       if (we.track === 'wr') {
@@ -153,7 +156,7 @@ export function lastPerformance(sessions, exId, excludeId = null, before = Infin
 export function exerciseSeries(sessions, exId) {
   return doneSessions(sessions).flatMap(s => {
     const wes = s.exercises.filter(x => x.exId === exId);
-    const sets = wes.flatMap(doneSets).filter(x => x.kind !== 'W');
+    const sets = wes.flatMap(workSets);
     if (!sets.length) return [];
     return [{
       date: s.date, sessionId: s.id,

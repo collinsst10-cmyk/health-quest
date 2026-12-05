@@ -7,7 +7,8 @@ import { openLibrary } from './library.js';
 import { getState, sessionActions as A, records, exById, exerciseRest } from '../workout/state.js';
 import { lastPerformance, isFilled, e1rm, exerciseSeries, doneSessions } from '../workout/calc.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
-import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, secText, w } from '../ui/format.js';
+import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, setBadge, setName, setNo, secText, w } from '../ui/format.js';
+import { groupOf, nextInRound, groupLetter } from '../workout/superset.js';
 import { cardioFields, bodyPartOf } from '../data/bodyParts.js';
 import { muscleTile } from '../ui/muscleMap.js';
 import { lineChart } from '../ui/charts.js';
@@ -82,7 +83,7 @@ function setRow(we, s, i, prev, t, best, label) {
   const kind = SET_KINDS[s.kind] || SET_KINDS.N;
   const sub = [s.rpe != null && `RPE ${s.rpe}`, s.rir != null && `RIR ${s.rir}`, s.note && '메모'].filter(Boolean).join(' ');
   return `<div class="srow ${s.done ? 'done' : ''} k-${s.kind}" data-set="${s.id}">
-    <button type="button" class="s-kind" data-action="set-menu" aria-label="${i + 1}번째 세트 옵션 (${kind.label})">${s.kind === 'N' ? label : kind.short}${sub ? `<small>${sub}</small>` : ''}</button>
+    <button type="button" class="s-kind" data-action="set-menu" aria-label="${i + 1}번째 세트 유형 (${kind.label})">${s.kind === 'D' || s.kind === 'F' ? `${kind.short}${label}` : label}${sub ? `<small>${sub}</small>` : ''}</button>
     <button type="button" class="s-prev" data-action="use-prev" ${prevSet ? '' : 'disabled'} aria-label="이전 기록 불러오기">${prevSet ? esc(setText(prevSet, we.track)) : '—'}</button>
     ${fields.map(([f, u]) => `<div class="set-field"><input id="in-${s.id}-${f}" class="s-in" data-f="${f}" type="number" inputmode="${f === 'reps' || f === 'sec' ? 'numeric' : 'decimal'}" step="any" min="0"
         value="${esc(shown(s, f))}" placeholder="${esc(ref ? shown(ref.set, f) : '')}" aria-label="${i + 1}세트 ${u}"></div>`).join('')}
@@ -95,7 +96,6 @@ function exerciseCard(we, idx, session, t) {
   const prev = lastPerformance(st.sessions, we.exId, session.id, session.startedAt);
   const best = records().best.get(we.exId);
   const fields = FIELDS[we.track](we);
-  let n = 0;
   const done = we.sets.filter(s => s.done).length;
   return `<article class="wex ${done && done === we.sets.length ? 'all-done' : ''}" data-we="${we.id}" data-sort-item>
     <header class="wex-head">
@@ -103,7 +103,7 @@ function exerciseCard(we, idx, session, t) {
       <button type="button" class="wex-title" data-action="we-info">
         ${exById(we.exId) ? `<span class="logger-art">${exerciseArt(exById(we.exId))}</span>` : ''}
         <b>${esc(we.name)}</b>
-        <span>${partTag(we.part)}${prev ? `<small>지난 ${esc(prev.session.date.slice(5).replace('-', '/'))}</small>` : '<small>첫 기록</small>'}</span>
+        <span>${groupOf(session, we).length ? `<em class="ss-tag">슈퍼세트 ${groupLetter(session, we)}</em>` : ''}${partTag(we.part)}${prev ? `<small>지난 ${esc(prev.session.date.slice(5).replace('-', '/'))}</small>` : '<small>첫 기록</small>'}</span>
       </button>
       <span class="wex-count">${done}/${we.sets.length}</span>
       <button type="button" class="icon-btn" data-action="we-menu" aria-label="${esc(we.name)} 메뉴">${icon('dots')}</button>
@@ -111,7 +111,7 @@ function exerciseCard(we, idx, session, t) {
     ${we.note ? `<button type="button" class="wex-note" data-action="we-note">${icon('note')} ${esc(we.note)}</button>` : ''}
     <div class="sgrid f${fields.length}">
       <div class="shead"><span>세트</span><span>이전</span>${fields.map(([, u]) => `<span>${esc(u)}</span>`).join('')}<span>${icon('check')}</span></div>
-      ${we.sets.map((s, i) => setRow(we, s, i, prev, t, best, s.kind === 'W' ? 'W' : ++n)).join('')}
+      ${we.sets.map((s, i) => setRow(we, s, i, prev, t, best, s.kind === 'W' ? 'W' : setNo(we.sets, i))).join('')}
     </div>
     <footer class="wex-foot">
       <button type="button" class="btn ghost sm" data-action="add-set">${icon('plus')} 세트 추가</button>
@@ -175,7 +175,12 @@ export function loggerAction(action, el, t, session) {
       if (p) A.updateSet(t, weId, setId, valuesOf(p), false);
       return true;
     }
-    case 'set-menu': setMenu(t, we, set); return true;
+    case 'set-menu': kindPop(el, we, set); return true;
+    case 'set-kind':
+      if (el.dataset.v !== set.kind) A.updateSet(t, weId, setId, { kind: el.dataset.v }, false);
+      else closeKindPop();
+      return true;
+    case 'set-more': closeKindPop(); setMenu(t, we, set); return true;
     case 'we-menu': exerciseMenu(t, we, session); return true;
     case 'we-info': openLibrary({ mode: 'browse', detail: we.exId }); return true;
     case 'we-note': editNote(t, we); return true;
@@ -200,10 +205,44 @@ export function loggerInput(el, t) {
 
 export function loggerSort(t, from, to) { A.moveExercise(t, from, to); }
 
+// ---------- 세트 유형 고르기: 세트 번호를 누르면 그 줄 바로 아래에 일반·웜업·드랍·실패 칸이 펼쳐진다 ----------
+const PICK_KINDS = ['N', 'W', 'D', 'F'];
+let popOff = null;
+function closeKindPop() {
+  document.querySelectorAll('.kind-pop').forEach(x => x.remove());
+  document.querySelectorAll('[data-kind-open]').forEach(x => { x.removeAttribute('data-kind-open'); x.setAttribute('aria-expanded', 'false'); });
+  popOff?.(); popOff = null;
+}
+function kindPop(btn, we, set) {
+  const row = btn.closest('[data-set]');
+  const wasOpen = btn.hasAttribute('data-kind-open');
+  closeKindPop();
+  if (!row || wasOpen) return;
+  const i = we.sets.indexOf(set);
+  // 「일반」으로 바꾸면 붙을 번호
+  const num = we.sets.slice(0, i).filter(x => x.kind !== 'W' && x.kind !== 'D').length + 1;
+  const pop = document.createElement('div');
+  pop.className = 'kind-pop';
+  pop.dataset.set = set.id;
+  pop.setAttribute('role', 'group');
+  pop.setAttribute('aria-label', '세트 유형');
+  pop.innerHTML = `<div class="kp-opts">${PICK_KINDS.map(k => `<button type="button" class="kp k-${k} ${set.kind === k || (k === 'N' && SET_KINDS[set.kind]?.old) ? 'on' : ''}" data-action="set-kind" data-v="${k}" aria-pressed="${set.kind === k}">
+      <b>${k === 'N' ? num : k}</b><span>${SET_KINDS[k].name}</span></button>`).join('')}</div>
+    <button type="button" class="kp-more" data-action="set-more"><span>RPE · 메모 · 휴식 · 복제 · 삭제</span><b>더보기 ${icon('chevron')}</b></button>`;
+  row.after(pop);
+  btn.setAttribute('data-kind-open', '');
+  btn.setAttribute('aria-expanded', 'true');
+  pop.querySelector('.kp.on')?.focus({ preventScroll: true });
+  // 아래 고정 입력 패드에 가리지 않게 화면 가운데로
+  pop.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  // 다른 곳을 누르면 닫는다
+  const off = e => { if (!pop.contains(e.target) && e.target.closest('[data-kind-open]') !== btn) closeKindPop(); };
+  setTimeout(() => document.addEventListener('pointerdown', off, true));
+  popOff = () => document.removeEventListener('pointerdown', off, true);
+}
+
 async function setMenu(t, we, set) {
-  const v = await choose('세트 옵션', [
-    ...Object.entries(SET_KINDS).map(([k, x]) => ({ label: x.label, value: `kind:${k}`, active: set.kind === k, hint: x.short })),
-    { sep: true },
+  const v = await choose(`${setName(set.kind, setNo(we.sets, we.sets.indexOf(set)))} 옵션`, [
     { label: '운동 강도 RPE', value: 'rpe', hint: set.rpe != null ? String(set.rpe) : '선택' },
     { label: '남은 반복 RIR', value: 'rir', hint: set.rir != null ? String(set.rir) : '선택' },
     { label: '세트 메모', value: 'note', icon: 'note', hint: set.note ? '수정' : '선택' },
@@ -245,6 +284,8 @@ async function exerciseMenu(t, we, session) {
     { label: we.note ? '메모 수정' : '메모 추가', value: 'note', icon: 'note' },
     { label: '운동 교체', value: 'swap', icon: 'swap' },
     ...(t === 'active' ? [{ label: '휴식 시간', value: 'rest', icon: 'timer', hint: exerciseRest(we) ? secText(exerciseRest(we)) : '끔' }] : []),
+    ...(session.exercises.length > 1 ? [{ label: groupOf(session, we).length ? '슈퍼세트에 운동 더하기' : '슈퍼세트로 묶기', value: 'ss', icon: 'swap', hint: '쉬지 않고 번갈아' }] : []),
+    ...(groupOf(session, we).length ? [{ label: '슈퍼세트에서 빼기', value: 'ss-off' }] : []),
     ...(i > 0 ? [{ label: '위로 이동', value: 'up' }] : []),
     ...(i < session.exercises.length - 1 ? [{ label: '아래로 이동', value: 'down' }] : []),
     { sep: true },
@@ -256,6 +297,13 @@ async function exerciseMenu(t, we, session) {
     openLibrary({ mode: 'replace', onPick: ([id]) => A.replaceExercise(t, we.id, id) });
   }
   else if (v === 'rest') restMenu(t, we);
+  else if (v === 'ss') {
+    const others = session.exercises.filter(x => x !== we && !(we.ss && x.ss === we.ss));
+    if (!others.length) { toast('묶을 다른 운동이 없습니다'); return; }
+    const id = await choose('같이 번갈아 할 운동', others.map(x => ({ label: x.name, value: x.id, hint: groupOf(session, x).length ? `슈퍼세트 ${groupLetter(session, x)}` : x.part })));
+    if (id) { A.linkSuperset(t, we.id, id); toast('슈퍼세트로 묶었어요 · 한 세트씩 번갈아 하고, 한 바퀴 돌면 쉬어요'); }
+  }
+  else if (v === 'ss-off') A.unlinkSuperset(t, we.id);
   else if (v === 'up') A.moveExercise(t, i, i - 1);
   else if (v === 'down') A.moveExercise(t, i, i + 1);
   else if (v === 'del') {
@@ -389,8 +437,7 @@ function padHtml(session, we, set, cur) {
   const i = we.sets.indexOf(set);
   const ref = reference(we, i, prev);
   const fields = FIELDS[we.track](we);
-  const n = we.sets.slice(0, i + 1).filter(x => x.kind !== 'W').length;
-  const label = set.kind === 'W' ? '웜업' : `${n}세트`;
+  const label = setName(set.kind, setNo(we.sets, i));
   const fromRef = fields.some(([f]) => shown(set, f) === '' && ref && shown(ref.set, f) !== '');
   const hint = set !== cur ? '<em class="edit">완료한 세트 수정 중</em>'
     : fromRef ? `<em>${ref.from === 'prev' ? '지난 운동' : '앞 세트'}와 같게 채움</em>` : '';
@@ -420,14 +467,13 @@ function logTab(session, we, ex, cur, sel) {
   const fields = FIELDS[we.track](we);
   const last = topSet(prev?.sets, we.track);
   const done = we.sets.filter(s => s.done).length;
-  let n = 0;
   const rows = we.sets.map((s, i) => {
-    const label = s.kind === 'W' ? '웜업' : `${++n}세트`;
-    const kind = s.kind === 'N' || s.kind === 'W' ? '' : `<small>${SET_KINDS[s.kind]?.short || ''}</small>`;
+    const no = setNo(we.sets, i);
+    const label = setName(s.kind, no);
     const pr = isPR(s, we, best);
     const ref = s.done ? null : reference(we, i, prev);
     return `<div class="wl-set ${s.done ? 'done' : ''} ${s === cur ? 'cur' : ''}${s === sel && s !== cur ? ' sel' : ''}" data-set="${s.id}">
-      <button type="button" class="wl-no" data-action="set-menu" aria-label="${label} 옵션">${label}${kind}</button>
+      <button type="button" class="wl-no" data-action="set-menu" aria-expanded="false" aria-label="${label} · 세트 유형 바꾸기"><span class="kb k-${s.kind}">${setBadge(s.kind, no)}</span></button>
       <button type="button" class="wl-vals f${fields.length}" data-action="wl-sel" aria-label="${label} 값 고치기">${fields.map(([f, u], k) => `${k && fields.length === 2 ? '<span class="wl-x" aria-hidden="true">×</span>' : ''}${cell(s, f, u, ref)}`).join('')}</button>
       <button type="button" class="wl-chk" data-action="toggle-done" aria-pressed="${s.done}" aria-label="${label} 완료">${pr ? '<b>PR</b>' : icon('check')}</button>
     </div>`;
@@ -519,7 +565,10 @@ export function exercisePage(session, focusId, { tab = 'log', clockText = '', pa
   const back = bp ? `#/training?part=${bp.id}` : '#/training?pick=1';
   const nextIdx = list.findIndex((x, i) => i !== idx && x.sets.some(s => !s.done));
   const lastOfAll = cur && nextIdx < 0 && we.sets.filter(s => !s.done).length === 1;
-  const rest = cur ? (cur.rest ?? exerciseRest(we)) : 0;
+  const group = groupOf(session, we);
+  const chain = cur && group.length ? nextInRound(session, we) : null; // 이 세트를 마치면 쉬지 않고 넘어갈 운동
+  const rest = cur && !chain ? (cur.rest ?? exerciseRest(we)) : 0;
+  const ssBar = group.length ? `<div class="ss-bar" data-we="${we.id}"><b>슈퍼세트 ${groupLetter(session, we)}</b><span>${group.map(x => `<i class="${x === we ? 'on' : ''}">${esc(x.name)}</i>`).join('<span aria-hidden="true">→</span>')}</span><small>${chain ? '이 세트 끝나면 바로 다음 운동' : '이 세트 끝나면 휴식'}</small></div>` : '';
   const tabs = [['log', '기록'], ['info', '정보'], ['trend', '기록 추이']];
   return `
     <header class="wl-top ${paused ? 'paused' : ''}">
@@ -530,14 +579,16 @@ export function exercisePage(session, focusId, { tab = 'log', clockText = '', pa
     </header>
     ${list.length > 1 ? `<nav class="wl-exs" aria-label="오늘 운동">${list.map((x, i) => {
       const d = x.sets.filter(s => s.done).length;
-      return `<button type="button" class="${i === idx ? 'on' : ''} ${d && d === x.sets.length ? 'ok' : ''}" data-action="focus-go" data-v="${i}" aria-current="${i === idx}">${esc(x.name)}<small>${d}/${x.sets.length}</small></button>`;
+      const L = groupLetter(session, x);
+      return `<button type="button" class="${i === idx ? 'on' : ''} ${d && d === x.sets.length ? 'ok' : ''} ${L ? 'ss' : ''}" data-action="focus-go" data-v="${i}" aria-current="${i === idx}">${L ? `<em aria-label="슈퍼세트 ${L}">${L}</em>` : ''}${esc(x.name)}<small>${d}/${x.sets.length}</small></button>`;
     }).join('')}</nav>` : ''}
     <div class="wl-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-action="wl-tab" data-v="${k}">${l}</button>`).join('')}</div>
+    ${ssBar}
     <div class="wl-body">${tab === 'info' ? infoTab(we, ex) : tab === 'trend' ? trendTab(session, we) : logTab(session, we, ex, cur, padSet)}</div>
     <div class="wl-foot ${tab === 'log' && padSet ? 'has-pad' : ''}">
       ${tab === 'log' && padSet ? padHtml(session, we, padSet, cur) : ''}
       <div class="wl-btns" data-we="${we.id}" ${cur ? `data-set="${cur.id}"` : ''}>
-      ${cur ? `<button type="button" class="btn primary big wl-go" data-action="wl-done">${icon(rest > 0 && !lastOfAll ? 'timer' : 'check')} ${lastOfAll ? '마지막 세트 완료' : rest > 0 ? '세트 완료하고 휴식하기' : '세트 완료'}</button>`
+      ${cur ? `<button type="button" class="btn primary big wl-go" data-action="wl-done">${chain ? `세트 완료 · ${esc(chain.name)} ${icon('chevron')}` : `${icon(rest > 0 && !lastOfAll ? 'timer' : 'check')} ${lastOfAll ? '마지막 세트 완료' : rest > 0 ? '세트 완료하고 휴식하기' : '세트 완료'}`}</button>`
         : `<a href="${back}" class="btn ghost big wl-more">${icon('plus')} 운동 추가</a>
           ${nextIdx >= 0 ? `<button type="button" class="btn primary big wl-go" data-action="focus-go" data-v="${nextIdx}">다음 운동 ${icon('chevron')}</button>`
             : `<button type="button" class="btn primary big wl-go" data-action="finish">${icon('check')} 운동 완료</button>`}`}

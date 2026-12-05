@@ -85,12 +85,25 @@ export function deltaAbs(diff, fmtFn = v => nf(v, 1)) {
 }
 
 export const SET_KINDS = {
-  W: { short: 'W', label: '웜업 세트' },
-  N: { short: '', label: '일반 세트' },
-  D: { short: 'D', label: '드롭 세트' },
-  S: { short: 'S', label: '슈퍼세트' },
-  F: { short: 'F', label: '실패지점 세트' },
+  W: { short: 'W', label: '웜업 세트', name: '웜업' },
+  N: { short: '', label: '일반 세트', name: '일반' },
+  D: { short: 'D', label: '드랍 세트', name: '드랍' },
+  F: { short: 'F', label: '실패 세트', name: '실패' },
+  // 예전 기록용 — 슈퍼세트는 이제 세트가 아니라 운동끼리 묶는다 (고르는 목록에는 없음)
+  S: { short: 'S', label: '슈퍼세트', name: '슈퍼', old: true },
 };
+
+/** i번째 세트의 번호: 일반·실패 세트만 번호를 올리고, 웜업은 안 세고, 드랍은 바로 앞 세트 번호를 이어 쓴다 */
+export const setNo = (sets, i) => Math.max(1, sets.slice(0, i + 1).filter(x => x.kind !== 'W' && x.kind !== 'D').length);
+
+/** 세트 번호 표시: 웜업은 W(번호 안 셈), 드랍·실패는 D3·F3처럼 본 세트 번호를 붙인다 */
+export function setBadge(kind, n) {
+  if (kind === 'W') return 'W';
+  if (kind === 'D' || kind === 'F') return `${kind}<small>${n}</small>`;
+  return String(n);
+}
+/** 세트 이름 (읽어 주기·제목용): 웜업 / 3세트 / 3세트 드랍 */
+export const setName = (kind, n) => (kind === 'W' ? '웜업' : `${n}세트${kind === 'D' || kind === 'F' ? ` ${SET_KINDS[kind].name}` : ''}`);
 
 export const PART_COLORS = {
   가슴: '#329F87', 등: '#5B9BD5', 어깨: '#E3A12F', 하체: '#E7AE91', 이두: '#9C89D9', 삼두: '#D9707A', 전완: '#7695AD', 복근: '#6FB7A8', 전신: '#8A9A95',

@@ -4,10 +4,11 @@ import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
 import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js';
+import { groupOf, nextInRound, roundStart } from '../workout/superset.js';
 import { prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
 import { sessionSummary, estimateMinutes, isFilled, doneSessions } from '../workout/calc.js';
-import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg } from '../ui/format.js';
+import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, setName, setNo } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
 
@@ -53,14 +54,14 @@ function liveView(st) {
   const nextExercise = s.exercises.find(we => we.id === ui.focus && hasPending(we)) ?? s.exercises.find(hasPending);
   const nextIndex = nextExercise?.sets.findIndex(set => !set.done);
   const nextSet = nextExercise?.sets[nextIndex];
-  const nextNumber = nextSet?.kind === 'W' ? '웜업' : nextSet && `${nextExercise.sets.slice(0, nextIndex + 1).filter(set => set.kind !== 'W').length}세트`;
+  const nextNumber = nextSet && setName(nextSet.kind, setNo(nextExercise.sets, nextIndex));
   const restTag = ui.restMini ? 'div' : 'dialog';
   const ready = !s.rest && s.restReady;
   const setLabel = (weId, setId) => {
     const we = s.exercises.find(x => x.id === weId);
     const i = we ? we.sets.findIndex(set => set.id === setId) : -1;
     if (i < 0) return '';
-    return we.sets[i].kind === 'W' ? '웜업' : `${we.sets.slice(0, i + 1).filter(set => set.kind !== 'W').length}세트`;
+    return setName(we.sets[i].kind, setNo(we.sets, i));
   };
   const readyWe = ready ? s.exercises.find(we => we.id === ready.weId) : null;
   const readyLabel = readyWe ? `${readyWe.name} ${setLabel(ready.weId, ready.setId)} 완료` : '세트 완료';
@@ -315,7 +316,10 @@ export function onAction(action, el, root, st) {
     const now = getState().active;
     if (action === 'wl-done' && now?.restReady?.setId === setId) workout.startRest();
     const we = now?.exercises.find(x => x.id === weId);
-    if (we && !we.sets.some(x => !x.done)) {
+    // 슈퍼세트: 묶음 안 다음 운동으로 (한 바퀴가 끝났으면 묶음의 첫 운동으로)
+    const ss = we && groupOf(now, we).length ? nextInRound(now, we) || roundStart(now, we) : null;
+    if (ss) ui.focus = ss.id;
+    else if (we && !we.sets.some(x => !x.done)) {
       const next = now.exercises.find(x => x.sets.some(y => !y.done));
       ui.focus = next ? next.id : weId;
     }

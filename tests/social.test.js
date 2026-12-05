@@ -7,16 +7,16 @@ const set = (kg, reps, extra = {}) => ({ id: `s${++n}`, kind: 'N', kg, reps, sec
 const we = (name, track, sets, extra = {}) => ({ id: `w${++n}`, exId: name, name, part: '가슴', type: 'weight', track, rest: 90, sets, ...extra });
 const session = (date, exercises, extra = {}) => ({ id: `ss${++n}`, name: '상체', date, startedAt: Date.parse(`${date}T18:00:00`), durationSec: 3000, exercises, status: 'done', note: '세트 메모', ...extra });
 
-test('피드 게시물: 완료 세트만 요약하고 웜업은 대표 세트에서 제외', () => {
+test('피드 게시물: 완료 세트만 요약하고 웜업은 세트 수·볼륨·대표 세트에서 제외', () => {
   const s = session('2026-12-01', [
     we('벤치프레스', 'wr', [set(40, 10, { kind: 'W' }), set(60, 8), set(65, 5), set(70, 3, { done: false })]),
     we('러닝', 'cardio', [set(null, null, { sec: 1200, km: 3 })], { part: '전신', type: 'cardio' }),
     we('플랭크', 'hold', [set(null, null, { done: false, sec: 60 })]),
   ]);
   const p = postFromSession(s, { prEvents: [{ sessionId: s.id, name: '벤치프레스', kind: 'kg', value: 65 }, { sessionId: 'other', name: 'x', kind: 'kg', value: 1 }], visibility: 'public' });
-  assert.equal(p.set_count, 4);
+  assert.equal(p.set_count, 3, '웜업 세트는 세지 않는다');
   assert.equal(p.exercise_count, 2, '완료 세트가 없는 종목은 빠진다');
-  assert.equal(p.volume_kg, 40 * 10 + 60 * 8 + 65 * 5, '볼륨은 웨이트 종목만');
+  assert.equal(p.volume_kg, 60 * 8 + 65 * 5, '볼륨은 웨이트 종목의 본 세트만');
   assert.equal(p.cardio_km, 3);
   assert.deepEqual(p.exercises[0].best, { kg: 65, reps: 5 });
   assert.deepEqual(p.exercises[1].best, { sec: 1200, km: 3 });

@@ -1,11 +1,11 @@
 // 서버로 보내는 데이터 만들기 (순수 함수). 세트 원본·신체 정보는 보내지 않고 공유용 요약만 만든다.
-import { sessionSummary, doneSessions, doneSets } from '../workout/calc.js';
+import { sessionSummary, doneSessions, workSets } from '../workout/calc.js';
 
 const round = (n, d = 1) => Math.round((n || 0) * 10 ** d) / 10 ** d;
 
 /** 종목별 대표 세트 문구 (단위는 저장 단위 kg/km/초 그대로, 표시는 화면에서) */
 function bestOf(we) {
-  const sets = doneSets(we).filter(s => s.kind !== 'W').map(s => ({ kg: +s.kg || 0, reps: +s.reps || 0, sec: +s.sec || 0, km: +s.km || 0 }));
+  const sets = workSets(we).map(s => ({ kg: +s.kg || 0, reps: +s.reps || 0, sec: +s.sec || 0, km: +s.km || 0 }));
   if (!sets.length) return null;
   if (we.track === 'wr') {
     const top = sets.reduce((a, b) => ((b.kg || 0) > (a.kg || 0) || ((b.kg || 0) === (a.kg || 0) && (b.reps || 0) > (a.reps || 0)) ? b : a));
@@ -20,7 +20,7 @@ function bestOf(we) {
 export function postFromSession(session, { prEvents = [], visibility = 'friends', note = null, routineCode = null, photo = null } = {}) {
   const sm = sessionSummary(session);
   const exercises = session.exercises
-    .map(we => ({ name: we.name, track: we.track, sets: doneSets(we).length, best: bestOf(we) }))
+    .map(we => ({ name: we.name, track: we.track, sets: workSets(we).length, best: bestOf(we) }))
     .filter(x => x.sets > 0);
   return {
     session_id: session.id,
@@ -53,9 +53,9 @@ export function summaryOf(session) {
   // 크루 랭킹(부위별·상체왕·하체왕)용: 종목마다 부위와 총 무게(무게×횟수, 무게 운동만)를 함께 올린다
   const extra = new Map(session.exercises.map(we => [we, {
     part: we.part || undefined,
-    vol: we.track === 'wr' ? round(doneSets(we).reduce((n, s) => n + (+s.kg || 0) * (+s.reps || 0), 0), 1) : undefined,
+    vol: we.track === 'wr' ? round(workSets(we).reduce((n, s) => n + (+s.kg || 0) * (+s.reps || 0), 0), 1) : undefined,
   }]));
-  const done = session.exercises.filter(we => doneSets(we).length);
+  const done = session.exercises.filter(we => workSets(we).length);
   const exercises = p.exercises.slice(0, 20).map((x, i) => {
     const e = extra.get(done[i]) || {};
     const o = { ...x };

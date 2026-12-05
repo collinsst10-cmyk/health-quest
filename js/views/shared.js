@@ -29,7 +29,7 @@ export const pageHead = (kicker, title, extra = '') =>
 // ---------- 운동 기록 공용 조각 ----------
 import { sessionSummary } from '../workout/calc.js';
 import { records } from '../workout/state.js';
-import { dur, vol, setText, partTag, dist, SET_KINDS } from '../ui/format.js';
+import { dur, vol, setText, partTag, dist, setBadge, setNo } from '../ui/format.js';
 import { shortDate, dowOf } from '../utils/date.js';
 
 const PR_KIND = { e1rm: '추정 1RM', kg: '최고 중량', reps: '최대 반복', sec: '최장 시간', km: '최장 거리' };
@@ -54,9 +54,8 @@ export function sessionDetail(s) {
   const prs = records().events.filter(e => e.sessionId === s.id);
   return `<ul class="sd-list">${s.exercises.map(we => {
     const p = prs.filter(e => e.exId === we.exId);
-    let n = 0;
     return `<li><div class="sd-head"><b>${esc(we.name)}</b>${partTag(we.part)}${p.length ? `<span class="pr-badge sm" title="${p.map(e => prLabel(e.kind)).join(', ')}">PR</span>` : ''}</div>
-      <div class="sd-sets">${we.sets.map(x => `<span class="sd-set k-${x.kind}"><i>${x.kind === 'N' ? ++n : SET_KINDS[x.kind].short}</i>${esc(setText(x, we.track))}${x.rpe != null ? `<small>@${x.rpe}</small>` : ''}</span>`).join('')}</div>
+      <div class="sd-sets">${we.sets.map((x, i) => `<span class="sd-set k-${x.kind}"><i>${setBadge(x.kind, setNo(we.sets, i))}</i>${esc(setText(x, we.track))}${x.rpe != null ? `<small>@${x.rpe}</small>` : ''}</span>`).join('')}</div>
       ${we.note ? `<div class="sd-note">${esc(we.note)}</div>` : ''}</li>`;
   }).join('')}</ul>${s.note ? `<div class="sd-note main">${esc(s.note)}</div>` : ''}`;
 }
