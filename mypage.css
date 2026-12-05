@@ -1,0 +1,80 @@
+/* MY — 홈과 같은 흰 바탕·빨강 포인트 (.wp 팔레트 + body.pick-white 상단·하단 메뉴). 마이페이지·기록 설정 화면 */
+.my {
+  --my-red: #e51e2a; --my-ink: #17191d; --my-gray: #f1f2f4; --my-line: #eceef1;
+  --my-shadow: 0 1px 2px rgba(20, 24, 30, .04), 0 8px 22px -14px rgba(20, 24, 30, .22);
+  gap: 12px; padding-bottom: 36px;
+}
+
+/* ---------- 프로필 카드 ---------- */
+.my .my-hero {
+  position: relative; overflow: hidden; display: grid; gap: 16px; padding: 18px 16px 16px;
+  border: 1px solid var(--my-line); border-radius: 22px; background: #fff; box-shadow: var(--my-shadow);
+}
+.my .my-hero::before { /* 오른쪽 위 옅은 빨강 빛 */
+  content: ""; position: absolute; top: -70px; right: -60px; width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(229, 30, 42, .10), rgba(229, 30, 42, 0) 70%); pointer-events: none;
+}
+.my .my-profile { position: relative; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; padding: 0; }
+.my .pf-avatar.sm {
+  width: 64px; height: 64px; background: var(--my-ink); color: #fff; font-size: 1.5rem;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--my-red), 0 8px 18px -8px rgba(229, 30, 42, .6);
+}
+.my .my-id { gap: 3px; }
+.my .my-tag {
+  justify-self: start; padding: 3px 8px 2px; border-radius: 4px; background: var(--my-red); color: #fff;
+  font: italic 800 .6rem/1.2 var(--num); letter-spacing: .08em; transform: skewX(-8deg);
+}
+.my .my-id .pf-name { color: var(--my-ink); font-size: 1.42rem; font-weight: 900; letter-spacing: -.02em; }
+.my .my-id .pf-name .ico { color: #a3a8ae; }
+.my .my-id small { color: #6b7078; font-size: .78rem; }
+.my .my-edit { min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--my-gray); border-color: transparent; color: var(--my-ink); font-weight: 700; }
+
+/* 이번 주 목표 막대 */
+.my .my-week { position: relative; display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--my-gray); }
+.my .mw-top { display: flex; justify-content: space-between; align-items: baseline; color: #6b7078; font-size: .8rem; font-weight: 700; }
+.my .mw-top b { color: var(--my-ink); font: italic 800 1.25rem/1 var(--num); }
+.my .mw-top b i { color: #8b9199; font-size: .78rem; font-style: normal; font-weight: 700; margin-left: 1px; }
+.my .mw-bar { height: 8px; border-radius: 8px; background: #fff; overflow: hidden; }
+.my .mw-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff4a55, var(--my-red)); box-shadow: 0 0 10px rgba(229, 30, 42, .5); }
+.my .my-week.is-done .mw-top b { color: var(--my-red); }
+
+/* ---------- 누적 수치: 카드 세 개 ---------- */
+.my .my-stats { gap: 8px; background: none; border-radius: 0; }
+.my .my-stats div {
+  gap: 4px; padding: 14px 4px 12px; border: 1px solid var(--my-line); border-radius: 16px; background: #fff; box-shadow: var(--my-shadow);
+}
+.my .my-stats div + div { border-left: 1px solid var(--my-line); }
+.my .my-stats b { color: var(--my-ink); font: italic 800 1.5rem/1.05 var(--num); letter-spacing: -.02em; white-space: nowrap; }
+.my .my-stats b i { margin-left: 1px; color: var(--my-red); font-size: .72rem; font-style: normal; font-weight: 800; letter-spacing: 0; }
+.my .my-stats small { color: #6b7078; font-size: .74rem; font-weight: 600; }
+.my .my-hint { margin: -2px 2px 0; color: #8b9199; font-size: .76rem; text-align: center; }
+.my .my-goal { color: #4a4f57; font-weight: 600; }
+.my .my-goal .ico { color: var(--my-red); }
+
+/* ---------- 설정 목록 ---------- */
+.my .set-title {
+  display: flex; align-items: center; gap: 8px; margin: 14px 4px 0;
+  color: var(--my-ink); font-size: .95rem; font-weight: 900; letter-spacing: -.01em;
+}
+.my .set-title::before { content: ""; width: 4px; height: 14px; border-radius: 2px; background: var(--my-red); transform: skewX(-12deg); }
+.my .set-list { border: 1px solid var(--my-line); border-radius: 18px; background: #fff; box-shadow: var(--my-shadow); }
+.my .set-row { min-height: 56px; padding: 8px 14px 8px 16px; color: var(--my-ink); font-size: .95rem; font-weight: 600; }
+.my .set-row + .set-row { border-top-color: #f0f1f3; }
+.my .sr-label small { color: #9097a0; font-weight: 500; }
+.my .sr-ctl { color: #8b9199; }
+.my .sr-ctl em { color: #6b7078; font-weight: 600; }
+.my .link-row:active { background: #f7f8f9; }
+.my .set-row .input.sm { background: var(--my-gray); color: var(--my-ink); font-weight: 700; }
+.my .set-row .seg { background: var(--my-gray); border-color: transparent; }
+.my .set-row .seg button { color: #6b7078; font-weight: 700; }
+.my .set-row .seg button.active { background: var(--my-red); color: #fff; box-shadow: 0 4px 10px -4px rgba(229, 30, 42, .7); }
+.my .set-row .stepper .icon-btn { background: var(--my-gray); color: var(--my-ink); border-color: transparent; }
+.my .set-row .stepper b { color: var(--my-ink); font-style: italic; font-weight: 800; }
+.my .set-row .btn.ghost { background: var(--my-gray); border-color: transparent; color: var(--my-ink); font-weight: 700; }
+.my .switch { background: #dfe2e6; }
+.my .switch:checked { background: var(--my-red); }
+.my .danger-row, .my .danger-row .sr-ctl { color: var(--my-red); }
+.my .my-foot { color: #9097a0; }
+.my .my-version { color: #b3b8be; }
+.my .song-note { color: #8b9199; }
+.my .set-row .stepper b small { font-style: normal; }

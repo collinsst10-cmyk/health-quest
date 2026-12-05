@@ -5,7 +5,7 @@ const version = prefix + (new URL(self.location.href).searchParams.get('v') || '
 const mediaCache = 'yongwon-gym-media-v1';
 const isLibraryImage = url => /\/assets\/exercises\/[a-z0-9-]+\/[a-z0-9-]+\/v\d+\/[a-z]+\.(?:png|jpe?g|webp)$/.test(url.pathname);
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/version.js',
   './js/data/exerciseDb.js',

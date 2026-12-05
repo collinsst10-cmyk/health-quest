@@ -6,7 +6,7 @@ import { installEnv, openInstallGuide } from '../ui/install.js';
 import { getState, updateProfile, updateSettings, exportAll, exportCsv, importAll, resetAll } from '../workout/state.js';
 import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
-import { todayKey } from '../utils/date.js';
+import { todayKey, weekStart } from '../utils/date.js';
 import { social, linkProvider, providersOf, errText } from '../social/social.js';
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
@@ -98,7 +98,7 @@ let section = '';
 export function onEnter(params) { section = params.get('section') || ''; }
 
 function renderRecord(root, s) {
-  root.innerHTML = `<div class="mypage my-compact my-record" data-top-title="기록 설정">
+  root.innerHTML = `<div class="mypage my-compact my-record wp my" data-top-title="기록 설정">
     <div class="page-head"><h1>기록 설정</h1></div>
     <p class="my-foot">운동을 기록할 때 쓰는 기본값이에요. 바꾸면 바로 저장됩니다.</p>
     ${recordSettings(s)}
@@ -113,22 +113,37 @@ export function render(root, st) {
   const totalSec = done.reduce((n, x) => n + sessionSummary(x).durationSec, 0);
   const sets = done.reduce((n, x) => n + sessionSummary(x).sets, 0);
   const env = installEnv();
+  // 이번 주(월~일) 운동한 날 수 — 주간 목표 대비
+  const today = todayKey();
+  const weekDays = new Set(done.filter(x => x.date >= weekStart(today) && x.date <= today).map(x => x.date)).size;
+  const goal = Math.max(1, s.weeklyGoal || 1);
+  const pct = Math.min(100, Math.round(weekDays / goal * 100));
+  const mins = Math.round(totalSec / 60);
+  const timeBig = mins < 60 ? `${mins}<i>분</i>` : `${Math.floor(mins / 60)}<i>시간</i>${mins % 60 ? ` ${mins % 60}<i>분</i>` : ''}`;
   root.innerHTML = `
-  <div class="mypage my-compact">
-    <section class="my-profile">
-      <label class="pf-avatar sm" aria-label="프로필 이미지 변경">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc((p.nickname || '나').slice(0, 1))}</span>`}
-        <input type="file" accept="image/*" data-change="photo" hidden></label>
-      <div class="my-id">
-        <button type="button" class="pf-name" data-action="nickname">${esc(p.nickname)} ${icon('edit')}</button>
-        <small>${p.createdAt ? `${esc(p.createdAt)}부터 기록` : '오늘부터 기록'}${p.career ? ` · 경력 ${esc(p.career)}` : ''}</small>
+  <div class="mypage my-compact wp my">
+    <section class="my-hero">
+      <div class="my-profile">
+        <label class="pf-avatar sm" aria-label="프로필 이미지 변경">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc((p.nickname || '나').slice(0, 1))}</span>`}
+          <input type="file" accept="image/*" data-change="photo" hidden></label>
+        <div class="my-id">
+          <span class="my-tag">MY PAGE</span>
+          <button type="button" class="pf-name" data-action="nickname">${esc(p.nickname)} ${icon('edit')}</button>
+          <small>${p.createdAt ? `${esc(p.createdAt)}부터 기록` : '오늘부터 기록'}${p.career ? ` · 경력 ${esc(p.career)}` : ''}</small>
+        </div>
+        <button type="button" class="btn ghost sm my-edit" data-action="edit-profile">편집</button>
       </div>
-      <button type="button" class="btn ghost sm" data-action="edit-profile">편집</button>
+      <div class="my-week${weekDays >= goal ? ' is-done' : ''}">
+        <div class="mw-top"><span>이번 주 목표</span><b>${weekDays}<i>/${goal}일</i></b></div>
+        <div class="mw-bar"><span style="width:${pct}%"></span></div>
+      </div>
     </section>
     <div class="my-stats">
-      <div><b>${done.length}</b><small>운동 횟수</small></div>
-      <div><b>${dur(totalSec)}</b><small>총 운동 시간</small></div>
-      <div><b>${sets}</b><small>완료 세트</small></div>
+      <div><b>${done.length}<i>회</i></b><small>운동 횟수</small></div>
+      <div><b>${timeBig}</b><small>총 운동 시간</small></div>
+      <div><b>${sets}<i>세트</i></b><small>완료 세트</small></div>
     </div>
+    ${done.length ? '' : '<p class="my-hint">운동을 마치고 「운동 완료」를 누르면 여기에 쌓여요</p>'}
     ${p.goal ? `<p class="my-goal">${icon('trophy')} ${esc(p.goal)}</p>` : ''}
 
 ${recordSettings(s)}
