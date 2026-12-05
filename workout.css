@@ -1182,3 +1182,8 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .ss-bar > span i.on { color: var(--wp-ink); font-weight: 800; }
 .ss-bar small { color: var(--wp-red); font-size: .72rem; font-weight: 700; }
 .ss-tag { margin-right: 4px; padding: 1px 6px; border-radius: 6px; background: var(--wp-red); color: #fff; font-style: normal; font-size: .66rem; font-weight: 800; }
+
+/* 웜업 자동 추가 */
+.wl-add-row { display: flex; }
+.wl-add-row .wl-add { flex: 1; }
+.wl-add.wl-warm { color: #a86a00; border-left: 1px solid #f0f1f3; }

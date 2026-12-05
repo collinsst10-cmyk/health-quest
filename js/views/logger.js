@@ -9,6 +9,7 @@ import { lastPerformance, isFilled, e1rm, exerciseSeries, doneSessions } from '.
 import { exerciseArt } from '../ui/exerciseArt.js';
 import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, setBadge, setName, setNo, secText, w } from '../ui/format.js';
 import { groupOf, nextInRound, groupLetter } from '../workout/superset.js';
+import { warmupPlan } from '../workout/warmup.js';
 import { cardioFields, bodyPartOf } from '../data/bodyParts.js';
 import { muscleTile } from '../ui/muscleMap.js';
 import { lineChart } from '../ui/charts.js';
@@ -62,7 +63,9 @@ const valuesOf = s => (s ? { kg: s.kg, reps: s.reps, sec: s.sec, km: s.km, kmh: 
 function reference(we, i, prev) {
   const p = prev?.sets[i] || null;
   if (p) return { from: 'prev', set: p };
-  for (let k = i - 1; k >= 0; k--) if (isFilled(we.sets[k], we.track)) return { from: 'above', set: we.sets[k] };
+  // 본 세트는 웜업 무게를 따라 하지 않는다
+  const warm = we.sets[i]?.kind === 'W';
+  for (let k = i - 1; k >= 0; k--) if ((warm || we.sets[k].kind !== 'W') && isFilled(we.sets[k], we.track)) return { from: 'above', set: we.sets[k] };
   return null;
 }
 
@@ -160,6 +163,7 @@ export function loggerAction(action, el, t, session) {
       if (getState().settings.vibrate) navigator.vibrate?.(8);
       return true;
     case 'add-set': A.addSet(t, weId); return true;
+    case 'add-warmup': addWarmups(t, we, session); return true;
     case 'toggle-done': {
       const i = we.sets.indexOf(set);
       const prev = lastPerformance(getState().sessions, we.exId, session.id, session.startedAt);
@@ -278,12 +282,37 @@ async function setMenu(t, we, set) {
   }
 }
 
+// ---------- 웜업 세트 자동 추가 ----------
+/** 무게 운동이고, 아직 본 세트를 하나도 안 했을 때만 */
+const canWarmup = we => we.track === 'wr' && !we.sets.some(x => x.done && x.kind !== 'W');
+
+async function addWarmups(t, we, session) {
+  if (!canWarmup(we)) { toast('본 세트를 시작하기 전에만 넣을 수 있어요'); return; }
+  // 기준 무게: 첫 본 세트에 넣은 무게 → 지난 운동의 같은 세트 → 직접 입력
+  const i = we.sets.findIndex(x => x.kind !== 'W');
+  const first = we.sets[i];
+  const prev = lastPerformance(getState().sessions, we.exId, session.id, session.startedAt);
+  let target = first?.kg > 0 ? toW(first.kg) : (() => { const r = i >= 0 ? reference(we, i, prev) : null; return r?.set?.kg > 0 ? toW(r.set.kg) : null; })();
+  if (!target) {
+    const v = await promptSheet(`오늘 본 세트 무게 (${unit()})`, { value: '', placeholder: '예: 60', ok: '웜업 넣기', maxlength: 6 });
+    if (v == null) return;
+    target = +String(v).replace(',', '.');
+    if (!(target > 0)) { toast('무게를 숫자로 넣어 주세요', 'warn'); return; }
+  }
+  const barbell = exById(we.exId)?.equip === '바벨';
+  const plan = warmupPlan(target, { step: stepOf('kg', we), bar: barbell ? (unit() === 'kg' ? 20 : 45) : 0 });
+  if (!plan.length) { toast(`${target}${unit()}는 가벼워서 웜업 없이 바로 해도 돼요`); return; }
+  const r = A.addWarmups(t, we.id, plan.map(x => ({ kg: fromW(x.kg), reps: x.reps })), fromW(target));
+  if (r?.ok) toast(`웜업 ${r.n}세트를 넣었어요 · ${plan.map(x => `${x.kg}×${x.reps}`).join(', ')} (본 세트 ${target}${unit()})`);
+}
+
 async function exerciseMenu(t, we, session) {
   const i = session.exercises.indexOf(we);
   const v = await choose(we.name, [
     { label: we.note ? '메모 수정' : '메모 추가', value: 'note', icon: 'note' },
     { label: '운동 교체', value: 'swap', icon: 'swap' },
     ...(t === 'active' ? [{ label: '휴식 시간', value: 'rest', icon: 'timer', hint: exerciseRest(we) ? secText(exerciseRest(we)) : '끔' }] : []),
+    ...(canWarmup(we) ? [{ label: '웜업 세트 자동 추가', value: 'warmup', icon: 'plus', hint: '40·60·80%' }] : []),
     ...(session.exercises.length > 1 ? [{ label: groupOf(session, we).length ? '슈퍼세트에 운동 더하기' : '슈퍼세트로 묶기', value: 'ss', icon: 'swap', hint: '쉬지 않고 번갈아' }] : []),
     ...(groupOf(session, we).length ? [{ label: '슈퍼세트에서 빼기', value: 'ss-off' }] : []),
     ...(i > 0 ? [{ label: '위로 이동', value: 'up' }] : []),
@@ -297,6 +326,7 @@ async function exerciseMenu(t, we, session) {
     openLibrary({ mode: 'replace', onPick: ([id]) => A.replaceExercise(t, we.id, id) });
   }
   else if (v === 'rest') restMenu(t, we);
+  else if (v === 'warmup') addWarmups(t, we, session);
   else if (v === 'ss') {
     const others = session.exercises.filter(x => x !== we && !(we.ss && x.ss === we.ss));
     if (!others.length) { toast('묶을 다른 운동이 없습니다'); return; }
@@ -492,7 +522,10 @@ function logTab(session, we, ex, cur, sel) {
     </div>
     <div class="wl-sets" data-we="${we.id}">
       ${rows}
-      <button type="button" class="wl-add" data-action="add-set">${icon('plus')} 세트 추가</button>
+      <div class="wl-add-row">
+        <button type="button" class="wl-add" data-action="add-set">${icon('plus')} 세트 추가</button>
+        ${canWarmup(we) ? `<button type="button" class="wl-add wl-warm" data-action="add-warmup">${icon('plus')} 웜업 자동 추가</button>` : ''}
+      </div>
     </div>
     ${we.note ? `<button type="button" class="wl-note" data-we="${we.id}" data-action="we-note">${icon('note')} ${esc(we.note)}</button>` : ''}`;
 }

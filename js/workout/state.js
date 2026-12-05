@@ -265,6 +265,19 @@ export const sessionActions = {
       return { ok: true, done: false };
     });
   },
+  /** 웜업 세트 넣기: 아직 안 한 웜업은 지우고, 첫 본 세트 앞에 plan([{kg, reps}])대로 넣는다. targetKg: 비어 있는 본 세트 무게 */
+  addWarmups(t, weId, plan, targetKg = null) {
+    return mutate(t, s => {
+      const we = findWe(s, weId); if (!we || !plan.length) return { ok: false };
+      // 무게를 비워 둔 본 세트는 기준 무게로 채운다
+      if (targetKg > 0) we.sets.forEach(x => { if (x.kind !== 'W' && !x.done && x.kg == null) x.kg = targetKg; });
+      we.sets = we.sets.filter(x => !(x.kind === 'W' && !x.done));
+      const at = we.sets.findIndex(x => x.kind !== 'W');
+      const add = plan.slice(0, Math.max(0, 30 - we.sets.length)).map(x => newSet({ kind: 'W', kg: x.kg, reps: x.reps, done: t === 'draft' }));
+      we.sets.splice(at < 0 ? we.sets.length : at, 0, ...add);
+      return { ok: true, n: add.length };
+    });
+  },
   /** 두 운동을 슈퍼세트로 묶기 / 묶음에서 빼기 */
   linkSuperset(t, weId, otherId) { return mutate(t, s => (link(s, weId, otherId, uid()) ? undefined : { ok: false })); },
   unlinkSuperset(t, weId) { return mutate(t, s => { unlink(s, weId); }); },

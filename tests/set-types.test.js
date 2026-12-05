@@ -48,3 +48,14 @@ test('슈퍼세트: 묶으면 붙여 놓고, 묶음 안에서는 쉬지 않고 �
   unlink(s, 'b');
   assert.ok(s.exercises.every(y => !y.ss), '하나만 남으면 묶음도 풀린다');
 });
+
+import { warmupPlan } from '../js/workout/warmup.js';
+
+test('웜업 자동 계산: 본 세트의 40·60·80%, 기구 단위로 맞추고 빈 봉보다 가볍지 않게', () => {
+  assert.deepEqual(warmupPlan(100, { step: 2.5, bar: 20 }), [{ kg: 40, reps: 10 }, { kg: 60, reps: 5 }, { kg: 80, reps: 3 }]);
+  assert.deepEqual(warmupPlan(60, { step: 2.5, bar: 20 }), [{ kg: 25, reps: 10 }, { kg: 35, reps: 5 }, { kg: 47.5, reps: 3 }]);
+  assert.deepEqual(warmupPlan(30, { step: 2.5, bar: 20 }), [{ kg: 20, reps: 10 }, { kg: 25, reps: 3 }], '같은 무게는 한 번만');
+  assert.deepEqual(warmupPlan(20, { step: 2.5, bar: 20 }), [], '빈 봉이면 웜업 없음');
+  assert.deepEqual(warmupPlan(14, { step: 2 }), [{ kg: 6, reps: 10 }, { kg: 8, reps: 5 }, { kg: 12, reps: 3 }], '덤벨 2kg 단위');
+  assert.deepEqual(warmupPlan(0), []);
+});
