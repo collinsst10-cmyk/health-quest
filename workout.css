@@ -766,7 +766,7 @@ img.wp-sub-ico { object-fit: cover; }
 .cm .friend .cm-dots small { display: none; }
 .cm .fr-stat { display: grid; justify-items: end; gap: 4px; }
 .cm .fr-stat small { color: #8b9199; font-size: .7rem; }
-.cm-tabs { grid-template-columns: repeat(3, 1fr); margin: 0; position: sticky; top: calc(var(--top-h) + 6px); z-index: 5; background: rgba(241, 242, 244, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.cm-tabs { grid-template-columns: repeat(4, 1fr); margin: 0; position: sticky; top: calc(var(--top-h) + 6px); z-index: 5; background: rgba(241, 242, 244, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .cm-tabs button.on { background: #fff; color: var(--wp-ink); box-shadow: 0 2px 8px -4px rgba(20, 24, 30, .3); }
 .cm-tabs .badge { vertical-align: 1px; }
 .cm-share { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1.5px var(--wp-red), var(--wp-shadow); }
@@ -1060,3 +1060,35 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
   dialog.rest-dock.full.expired::after, dialog.rest-dock.full.expired .rest-ring, dialog.rest-dock.full.expired .rest-ring::after,
   dialog.rest-dock.full.expired .rest-ring small, dialog.rest-dock.full.expired .rest-go, .rest-dock.mini.expired .rest-inner { animation: none; }
 }
+
+/* ---------- 크루: 공용 운동 달력 (날짜마다 운동한 멤버 이름) ---------- */
+.cc { padding: 14px 10px; }
+.cc-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; }
+.cc-head b { text-align: center; font-size: 1.12rem; font-weight: 900; letter-spacing: -.03em; color: var(--wp-ink); }
+.cc-nav { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #e6e8eb; color: var(--wp-ink); }
+.cc-nav .ico { width: 18px; height: 18px; }
+.cc-nav.flip .ico { transform: scaleX(-1); }
+.cc-sum { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 10px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+.cc-sum em { font-style: normal; color: var(--wp-red); font-weight: 800; }
+.cc-today { border: 0; border-radius: 8px; padding: 2px 8px; background: var(--wp-ink); color: #fff; font-size: .7rem; font-weight: 800; }
+.cc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cc-grid.is-loading .cc-cell { opacity: .55; }
+.cc-dow { padding-bottom: 4px; text-align: center; color: #9aa0a8; font-size: .7rem; font-weight: 700; }
+.cc-dow.sun { color: var(--wp-red); } .cc-dow.sat { color: #3b6fe0; }
+.cc-cell { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 64px; padding: 3px 2px 4px; border: 0; border-radius: 10px; background: #f7f8f9; color: var(--wp-ink); font: inherit; text-align: center; }
+.cc-cell.out { background: none; }
+.cc-cell.out .cc-n, .cc-cell.future .cc-n { color: #c3c7cc; }
+.cc-cell.sel { background: #fff4f4; box-shadow: inset 0 0 0 2px var(--wp-red); }
+.cc-n { align-self: center; min-width: 22px; line-height: 18px; border-radius: 9px; font-size: .72rem; font-weight: 800; }
+.cc-cell.today .cc-n { background: var(--wp-ink); color: #fff; }
+.cc-name { display: block; overflow: hidden; padding: 0 2px; border-radius: 5px; font-size: .62rem; font-weight: 800; line-height: 15px; white-space: nowrap; text-overflow: clip; letter-spacing: -.04em; }
+.cc-more { color: #858b93; font-size: .6rem; font-weight: 800; line-height: 12px; }
+.cc-name.mine, .cc .ava.mine { background: var(--wp-red); color: #fff; }
+.cc .c0 { background: #ffe3e3; color: #c81e23; } .cc .c1 { background: #e2ecff; color: #2a56c6; } .cc .c2 { background: #e1f6e8; color: #1d7a3e; }
+.cc .c3 { background: #fff0d9; color: #a85a00; } .cc .c4 { background: #efe5ff; color: #6a3ec2; } .cc .c5 { background: #e0f5f6; color: #127a80; }
+.cc-day { margin-top: 14px; padding: 0 4px; }
+.cc-day-head { display: flex; justify-content: space-between; align-items: baseline; }
+.cc-day-head b { font-size: 1rem; font-weight: 900; color: var(--wp-ink); }
+.cc-day-head span { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.cc .cm-act { grid-template-columns: auto 1fr auto; }
+.cc-go { width: 16px; height: 16px; color: #c3c7cc; }

@@ -455,6 +455,17 @@ export async function loadMemberRecords(userId, since) {
     .eq('user_id', userId).gte('workout_date', since).order('workout_date', { ascending: false }));
 }
 
+/** 크루 달력: 여러 사람의 from~to 기간 운동 (「숨김」 회원의 기록은 서버가 돌려주지 않는다) */
+export async function loadCrewRange(userIds, from, to) {
+  const crew = await hasCrewSummary();
+  const rows = [];
+  for (let i = 0; i < userIds.length; i += 100) {
+    rows.push(...must(await sb.from('workout_checkins').select(crew ? 'user_id,session_id,workout_date,summary' : 'user_id,session_id,workout_date')
+      .in('user_id', userIds.slice(i, i + 100)).gte('workout_date', from).lte('workout_date', to).order('workout_date').limit(5000)));
+  }
+  return rows;
+}
+
 // ---------- 공동 목표 ----------
 export async function loadGoals() {
   const goals = must(await sb.from('group_goals').select('id,owner,title,weekly_target,created_at,goal_members(user_id)').order('created_at', { ascending: false }));

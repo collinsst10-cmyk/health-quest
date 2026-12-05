@@ -20,6 +20,7 @@ import { addDays, todayKey, parseKey, shortDate, DOW, last7 } from '../utils/dat
 import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
+import { calendarTab, calendarAction, resetCalendar } from './crewCalendar.js';
 
 const { social, notify, errText } = S;
 // 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
@@ -113,6 +114,7 @@ function loadDetail(id) {
 function refreshTab() {
   if (ui.tab === 'feed') { loadFeed(); loadCrew(true); }
   if (ui.tab === 'members') loadCrew(true);
+  if (ui.tab === 'cal') { resetCalendar(); loadCrew(true); }
   if (ui.tab === 'goals') loadGoals();
 }
 
@@ -249,6 +251,15 @@ function crewActivity() {
       : '<p class="cm-sec-empty">최근 7일 동안 운동한 멤버가 없어요.</p>'}
     <button type="button" class="cm-act-all" data-action="tab" data-v="members">멤버별 기록·랭킹 보기 ${icon('chevron')}</button>
   </section>`;
+}
+
+/** 크루 공용 달력 (멤버 목록을 먼저 불러온 뒤 그 달 기록을 불러온다) */
+function crewCalendar() {
+  const c = ui.crew;
+  if (!c.members && !c.loading && !c.err) loadCrew();
+  if (c.err) return `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>`;
+  if (!c.members) return '<div class="loading">불러오는 중…</div>';
+  return calendarTab({ members: c.members, ava, hidden: isHidden });
 }
 
 // ---------- 멤버 ----------
@@ -482,8 +493,8 @@ export function render(root, st, params) {
     ${social.recovery ? recoveryForm() : ''}
     ${meBar()}
     ${liveStrip()}
-    <div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>
-    ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : feedTab()}
+    <div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['cal', '달력'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>
+    ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : ui.tab === 'cal' ? crewCalendar() : feedTab()}
     <details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>
   </div>`;
 }
@@ -500,7 +511,7 @@ export function onEnter(params) {
   const t = params.get('tab');
   if (t) ui.tab = t === 'friends' ? 'members' : t;
   // 다른 화면에서 공유·수정했을 수 있으므로 들어올 때마다 새로 불러온다
-  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; }
+  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); }
   if (params.get('user')) ui.detail.id = null;
 }
 
@@ -512,6 +523,7 @@ const fail = e => { toast(errText(e), 'warn'); notify(); };
 
 export function onAction(action, el, root, st) {
   const id = el.dataset.id;
+  if (action.startsWith('cal-')) return calendarAction(action, el);
   switch (action) {
     case 'toggle-activity': ui.open.has('activity') ? ui.open.delete('activity') : ui.open.add('activity'); notify(); return false;
     case 'share-last': openShare(doneSessions(st.sessions).pop(), shareSummary); return false;
