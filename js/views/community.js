@@ -21,6 +21,7 @@ import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
 import { calendarTab, calendarAction, resetCalendar } from './crewCalendar.js';
+import { rankSection, rankAction, resetRank } from './crewRank.js';
 
 const { social, notify, errText } = S;
 // 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
@@ -38,7 +39,6 @@ const blank = () => ({
   auth: { mode: 'in', busy: false, err: '', msg: '' },
   invite: { code: null, busy: false },
   open: new Set(),
-  rank: { by: 'days', period: 'week' },
 });
 let ui = blank();
 
@@ -113,7 +113,7 @@ function loadDetail(id) {
 }
 function refreshTab() {
   if (ui.tab === 'feed') { loadFeed(); loadCrew(true); }
-  if (ui.tab === 'members') loadCrew(true);
+  if (ui.tab === 'members') { resetRank(); loadCrew(true); }
   if (ui.tab === 'cal') { resetCalendar(); loadCrew(true); }
   if (ui.tab === 'goals') loadGoals();
 }
@@ -263,59 +263,16 @@ function crewCalendar() {
 }
 
 // ---------- 멤버 ----------
-const recsOf = (rows, id) => rows.filter(c => c.user_id === id);
 const volOf = rows => rows.reduce((n, c) => n + (+c.summary?.volume_kg || 0), 0);
 const isHidden = p => p.share_workouts === 'private' && p.id !== social.user.id;
-
-// 랭킹: 기준(운동한 날 / 총 무게) × 기간(최근 7일 / 최근 4주). 「숨김」 멤버는 순위에서 빠진다.
-const RANK_BY = [['days', '운동 빈도'], ['vol', '총 무게']];
-const RANK_PERIOD = [['week', '최근 7일'], ['4w', '최근 4주']];
-function memberStats(m) {
-  const [ws, we] = thisWeek();
-  const from = ui.rank.period === 'week' ? ws : CREW_SINCE();
-  const rows = recsOf(ui.crew.checkins, m.id);
-  const inP = rows.filter(c => c.workout_date >= from && c.workout_date <= we);
-  return { rows, days: new Set(inP.map(c => c.workout_date)).size, vol: volOf(inP), week: new Set(rows.filter(c => c.workout_date >= ws).map(c => c.workout_date)), last: rows[0] };
-}
-
-function memberCard({ m, st, rank }) {
-  const [ws, we] = thisWeek();
-  const me = m.id === social.user.id;
-  const href = `#/community?user=${encodeURIComponent(m.id)}`;
-  if (isHidden(m)) {
-    return `<li><a class="cm-mem is-hidden" href="${href}"><span class="cm-rank">–</span>${ava(m)}<span class="cm-mem-main"><b>${esc(m.nickname)}</b><small>${icon('lock')} 기록 숨김</small></span></a></li>`;
-  }
-  const byVol = ui.rank.by === 'vol';
-  const main = byVol ? (st.vol ? esc(vol(st.vol)) : '0') : `${st.days}<i>일</i>`;
-  const sub = byVol ? `${st.days}일` : (ui.crew.summary && st.vol ? esc(vol(st.vol)) : '');
-  return `<li><a class="cm-mem ${rank <= 3 && (byVol ? st.vol : st.days) ? `top top${rank}` : ''} ${me ? 'me' : ''}" href="${href}" aria-label="${rank}위 ${esc(m.nickname)} 기록 보기">
-    <span class="cm-rank">${rank}</span>${ava(m)}
-    <span class="cm-mem-main"><b>${esc(m.nickname)}${me ? ' <i class="cm-me">나</i>' : ''}${S.liveOf(m.id) ? ' <i class="cm-live-tag"><i class="cm-live-dot"></i>운동 중</i>' : ''}</b>
-      <small>${st.last ? `최근 ${esc(shortDate(st.last.workout_date))}${st.last.summary?.title ? ` · ${esc(st.last.summary.title)}` : ''}` : '최근 4주 기록 없음'}</small>
-      ${weekDots(ws, we, st.week)}</span>
-    <span class="cm-mem-nums"><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</span></a></li>`;
-}
 
 function membersTab() {
   const c = ui.crew;
   if (!c.members && !c.loading && !c.err) loadCrew();
-  if (ui.rank.by === 'vol' && !c.summary) ui.rank.by = 'days';
-  const key = x => (ui.rank.by === 'vol' ? x.st.vol : x.st.days);
-  const all = (c.members || []).map(m => ({ m, st: memberStats(m) }));
-  const shown = all.filter(x => !isHidden(x.m)).sort((a, b) => key(b) - key(a) || (ui.rank.by === 'vol' ? b.st.days - a.st.days : b.st.vol - a.st.vol) || (b.st.last?.workout_date || '').localeCompare(a.st.last?.workout_date || ''));
-  // 같은 기록이면 같은 순위
-  let prev = null, rank = 0;
-  shown.forEach((x, i) => { const k = `${key(x)}`; if (k !== prev) { rank = i + 1; prev = k; } x.rank = rank; });
-  const hidden = all.filter(x => isHidden(x.m));
-  const seg = (list, cur, act) => list.map(([v, l]) => `<button type="button" class="${cur === v ? 'on' : ''}" data-action="${act}" data-v="${v}" aria-pressed="${cur === v}" ${act === 'rank-by' && v === 'vol' && !c.summary ? 'disabled' : ''}>${l}</button>`).join('');
-  return `<section class="cm-rank-head">
-      <div class="cm-rank-title"><b>${icon('trophy')} 크루 랭킹</b><span>멤버 ${c.members ? c.members.length : '–'}명</span></div>
-      <div class="wp-seg cm-rank-by" role="group" aria-label="랭킹 기준">${seg(RANK_BY, ui.rank.by, 'rank-by')}</div>
-      <div class="cm-rank-period" role="group" aria-label="기간">${RANK_PERIOD.map(([v, l]) => `<button type="button" class="wp-chip ${ui.rank.period === v ? 'on' : ''}" data-action="rank-period" data-v="${v}" aria-pressed="${ui.rank.period === v}">${l}</button>`).join('')}</div>
-    </section>
-    ${c.err ? `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
-    ${!c.members ? '<div class="loading">불러오는 중…</div>' : `<ul class="cm-mems">${[...shown, ...hidden].map(memberCard).join('')}</ul>`}
-    ${c.members && !c.summary ? '<p class="muted sm">총 무게·운동 이름은 서버 설정을 마치면 보여요. 지금은 운동한 날만 보여요.</p>' : ''}
+  // 크루 랭킹(이달의 왕·출석왕·증량왕·상체왕·하체왕·부위별) — 멤버 피드백(2026-12-05)으로 예전 「운동 빈도·총 무게」 순위를 바꿨다
+  return `${c.err ? `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
+    ${!c.members ? '<div class="loading">불러오는 중…</div>' : rankSection({ members: c.members, ava })}
+    ${c.members && !c.summary ? '<p class="muted sm">총 무게·운동 이름은 서버 설정을 마치면 보여요.</p>' : ''}
     <button type="button" class="cm-link-btn cm-applink" data-action="invite">${icon('link')} 앱 링크 보내기</button>`;
 }
 
@@ -511,7 +468,7 @@ export function onEnter(params) {
   const t = params.get('tab');
   if (t) ui.tab = t === 'friends' ? 'members' : t;
   // 다른 화면에서 공유·수정했을 수 있으므로 들어올 때마다 새로 불러온다
-  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); }
+  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); resetRank(); }
   if (params.get('user')) ui.detail.id = null;
 }
 
@@ -524,6 +481,7 @@ const fail = e => { toast(errText(e), 'warn'); notify(); };
 export function onAction(action, el, root, st) {
   const id = el.dataset.id;
   if (action.startsWith('cal-')) return calendarAction(action, el);
+  if (/^rank-(cat|part|month|retry)$/.test(action)) return rankAction(action, el);
   switch (action) {
     case 'toggle-activity': ui.open.has('activity') ? ui.open.delete('activity') : ui.open.add('activity'); notify(); return false;
     case 'share-last': openShare(doneSessions(st.sessions).pop(), shareSummary); return false;
@@ -537,8 +495,6 @@ export function onAction(action, el, root, st) {
     case 'reload': location.reload(); return false;
     case 'tab': ui.tab = el.dataset.v; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'more': loadFeed(false); return true;
-    case 'rank-by': ui.rank.by = el.dataset.v; return true;
-    case 'rank-period': ui.rank.period = el.dataset.v; return true;
     case 'refresh': S.syncAll().catch(() => {}); refreshTab(); return true;
     case 'account':
       choose('계정', [

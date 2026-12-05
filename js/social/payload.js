@@ -50,7 +50,20 @@ export function postStats(session, prEvents) {
 /** 크루 멤버에게 보이는 운동 요약 (세트 원본·메모·신체 정보 없이: 이름·시간·세트·총 무게·부위·종목별 최고 세트) */
 export function summaryOf(session) {
   const p = postFromSession(session);
-  return { title: p.title, duration_sec: p.duration_sec, set_count: p.set_count, volume_kg: p.volume_kg, cardio_km: p.cardio_km, parts: p.parts, exercises: p.exercises.slice(0, 20) };
+  // 크루 랭킹(부위별·상체왕·하체왕)용: 종목마다 부위와 총 무게(무게×횟수, 무게 운동만)를 함께 올린다
+  const extra = new Map(session.exercises.map(we => [we, {
+    part: we.part || undefined,
+    vol: we.track === 'wr' ? round(doneSets(we).reduce((n, s) => n + (+s.kg || 0) * (+s.reps || 0), 0), 1) : undefined,
+  }]));
+  const done = session.exercises.filter(we => doneSets(we).length);
+  const exercises = p.exercises.slice(0, 20).map((x, i) => {
+    const e = extra.get(done[i]) || {};
+    const o = { ...x };
+    if (e.part) o.part = e.part;
+    if (e.vol !== undefined) o.vol = e.vol;
+    return o;
+  });
+  return { title: p.title, duration_sec: p.duration_sec, set_count: p.set_count, volume_kg: p.volume_kg, cardio_km: p.cardio_km, parts: p.parts, exercises };
 }
 
 /** 체크인(운동한 날짜) 목록: 완료한 세션의 id와 날짜 (+ withSummary면 운동 요약) */

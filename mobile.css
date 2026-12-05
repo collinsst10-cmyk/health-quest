@@ -408,3 +408,60 @@ dialog.rest-dock.full.expired .rest-ring { animation: rest-shake .5s ease-in-out
   .rest-dock.mini .rest-next em { display: none; }
   .rest-dock.mini .rest-go, .rest-dock.mini .rest-size { padding-inline: 8px; }
 }
+
+/* ---------- 크루 랭킹 (js/views/crewRank.js) — 이달의 왕 · 출석왕 · 증량왕 · 상체왕 · 하체왕 · 부위별 ---------- */
+.cr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cr-head > b { display: inline-flex; align-items: center; gap: 6px; font-size: 1.05rem; font-weight: 900; letter-spacing: -.03em; }
+.cr-head > b .ico { width: 20px; height: 20px; color: var(--wp-red, #e51e2a); }
+.cr-mon { display: inline-flex; align-items: center; gap: 2px; }
+.cr-mon em { font: 700 .9rem/1 Poppins, "Pretendard Variable", sans-serif; font-style: normal; min-width: 3.2em; text-align: center; }
+.cr-mon button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #6b7078; }
+.cr-mon button .ico { width: 16px; height: 16px; }
+.cr-mon button.flip .ico { transform: scaleX(-1); }
+.cr-mon button:disabled { opacity: .25; }
+.cr-kings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.cr-king { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: #f1f2f4; }
+.cr-king .ava { flex: none; width: 34px; height: 34px; font-size: .8rem; }
+.cr-king > div { min-width: 0; }
+.cr-king small { display: block; font-size: .7rem; font-weight: 700; color: #6b7078; }
+.cr-king b { display: block; font-size: .88rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-king em { display: block; font: 600 .74rem/1.3 Poppins, "Pretendard Variable", sans-serif; font-style: normal; color: var(--wp-red, #e51e2a); }
+.cr-king.gold { background: #17191d; color: #fff; }
+.cr-king.gold small { color: #a3a8ae; }
+.cr-note { margin: 8px 0 0; font-size: .72rem; color: #a3a8ae; text-align: center; }
+.cr-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+.cr-chips::-webkit-scrollbar { display: none; }
+.cr-chip { flex: none; padding: 8px 12px; border: 0; border-radius: 999px; background: #f1f2f4; color: #6b7078; font-size: .82rem; font-weight: 800; }
+.cr-chip.on { background: #17191d; color: #fff; }
+.cr-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cr-parts button { padding: 5px 11px; border: 1px solid rgba(23, 25, 29, .1); border-radius: 999px; background: #fff; color: #6b7078; font-size: .78rem; font-weight: 700; }
+.cr-parts button.on { border-color: var(--wp-red, #e51e2a); color: var(--wp-red, #e51e2a); background: #fff1f2; }
+.cr-rule { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #f1f2f4; color: #6b7078; font-size: .75rem; line-height: 1.5; }
+.cr-rule b { color: #17191d; }
+.cr-pod { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 18px; }
+.cr-pd { flex: 0 1 100px; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; color: #17191d; text-decoration: none; }
+.cr-pd.empty { visibility: hidden; }
+.cr-pd-ava { position: relative; }
+.cr-pd .ava { width: 48px; height: 48px; font-size: 1.05rem; }
+.cr-pd.p1 .ava { width: 60px; height: 60px; font-size: 1.3rem; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd6d9; }
+.cr-crown { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 18px; font-style: normal; line-height: 1; z-index: 1; }
+.cr-pd-nm { max-width: 100%; margin-top: 6px; font-size: .8rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-pd-vl { font: 700 .9rem/1.3 Poppins, "Pretendard Variable", sans-serif; }
+.cr-pd.p1 .cr-pd-vl { color: var(--wp-red, #e51e2a); }
+.cr-pd-bar { align-self: stretch; display: grid; place-items: center; margin-top: 6px; border-radius: 12px 12px 0 0; background: #f1f2f4; color: #a3a8ae; font: italic 700 1.05rem/1 Poppins, sans-serif; }
+.cr-pd.p1 .cr-pd-bar { height: 60px; background: #17191d; color: #fff; }
+.cr-pd.p2 .cr-pd-bar { height: 44px; }
+.cr-pd.p3 .cr-pd-bar { height: 32px; }
+.cr-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(23, 25, 29, .08); }
+.cr-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid rgba(23, 25, 29, .06); color: #17191d; text-decoration: none; }
+.cr-row.me { background: #fff6f6; border-radius: 12px; }
+.cr-row.out { opacity: .55; }
+.cr-rk { flex: none; width: 20px; text-align: center; font: 700 .9rem/1 Poppins, sans-serif; color: #6b7078; }
+.cr-row .ava { flex: none; width: 36px; height: 36px; font-size: .85rem; }
+.cr-mn { flex: 1; min-width: 0; }
+.cr-mn b { display: block; font-size: .88rem; font-weight: 800; }
+.cr-mn small { display: flex; align-items: center; gap: 3px; font-size: .74rem; color: #6b7078; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-mn small .ico { width: 12px; height: 12px; flex: none; }
+.cr-nb { flex: none; font: 700 .9rem/1.2 Poppins, "Pretendard Variable", sans-serif; text-align: right; }
+.cr-nb.up { color: #0f9d58; }
+.cr-nb.flat { color: #a3a8ae; }
