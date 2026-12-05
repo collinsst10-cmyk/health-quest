@@ -174,18 +174,97 @@ body.has-install .view { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 80p
 body[data-route="home"].has-install .start-home { min-height: calc(100svh - var(--top-h) - var(--nav-h) - var(--safe-b) - 96px); }
 @media (min-width: 960px) { .install-bar { display: none; } }
 
-/* 설치 방법 시트 */
-.ig-head { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 14px; }
-.ig-head img { border-radius: 14px; }
-.ig-head b { display: block; font-size: 1.05rem; }
-.ig-head small { color: var(--muted); font-size: .8rem; line-height: 1.4; }
-.ig-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-.ig-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--surface-2); font-size: .9rem; }
-.ig-steps li > b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 .8rem/1 var(--num); }
-.ig-steps .ico { width: 18px; height: 18px; vertical-align: -3px; color: #4a9dff; }
-.ig-note { margin: 10px 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
-.ig-ok { display: flex; gap: 6px; align-items: center; color: var(--text); font-weight: 700; }
-.ig-never { display: block; margin: 6px auto 4px; color: var(--muted); font-size: .82rem; }
+/* 설치 안내 화면 (#ig-root) — 어느 화면 위에서도 같은 흰 카드. 큰 글씨, 브라우저를 닮은 그림, 「여기」 화살표 */
+#ig-root { display: none; }
+#ig-root.open {
+  position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 74px);
+  background: rgba(8, 9, 11, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; animation: ig-fade .25s ease-out;
+}
+#ig-root.open:has(.ig-point.tr) { padding-top: calc(env(safe-area-inset-top, 0px) + 66px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+body.ig-open { overflow: hidden; }
+@keyframes ig-fade { from { opacity: 0; } }
+@keyframes ig-up { from { transform: translateY(24px); opacity: 0; } }
+.ig-card {
+  position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  padding: 20px 18px 10px; border-radius: 24px; background: #fff; color: #16191d; box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .6);
+  animation: ig-up .35s cubic-bezier(.16, 1, .3, 1);
+}
+.ig-x { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f1f2f4; color: #5b616a; cursor: pointer; }
+.ig-x .ico { width: 18px; height: 18px; }
+.ig-head { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; margin: 0 40px 14px 0; }
+.ig-head img { border-radius: 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+.ig-head h2 { margin: 0 0 3px; font-size: 1.32rem; font-weight: 800; letter-spacing: -.02em; color: #16191d; }
+.ig-head p { margin: 0; font-size: .95rem; line-height: 1.45; color: #4b525b; }
+.ig-head p b { color: #e5262e; }
+.ig-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff4e5; color: #7a4a00; font-size: .95rem; font-weight: 600; line-height: 1.45; }
+.ig-cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; margin: 0 0 14px;
+  border: 0; border-radius: 16px; background: #e5262e; color: #fff; font-family: inherit; font-weight: 800; font-size: 1.15rem; line-height: 1; cursor: pointer; box-shadow: 0 8px 20px -6px rgba(229, 38, 46, .6);
+}
+.ig-cta .ico { width: 22px; height: 22px; }
+.ig-sub { display: block; width: 100%; min-height: 48px; margin: 2px 0 8px; border: 1.5px solid #d8dbe0; border-radius: 14px; background: #fff; color: #16191d; font-family: inherit; font-weight: 700; font-size: .98rem; line-height: 1; cursor: pointer; }
+.ig-steps { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.ig-steps > li { padding: 10px 12px; border-radius: 16px; background: #f5f6f8; }
+.ig-st { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 1.04rem; line-height: 1.4; color: #16191d; }
+.ig-st > b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #16191d; color: #fff; font: 800 .95rem/1 Poppins, sans-serif; }
+.ig-st b { font-weight: 800; }
+.ig-st span b { color: #e5262e; }
+.ig-st small { display: block; color: #6b717a; font-size: .84rem; }
+
+/* 문장 속 ⋯ 버튼 모양 */
+.ig-k { display: inline-grid; place-items: center; width: 30px; height: 22px; margin: 0 2px; border-radius: 99px; background: #e5262e; color: #fff; vertical-align: -4px; }
+.ig-k .ico { width: 18px; height: 18px; }
+#ig-root button:focus { outline: none; }
+#ig-root button:focus-visible { outline: 3px solid #4a9dff; outline-offset: 2px; }
+
+/* 브라우저를 닮은 작은 그림 */
+.ig-mock { margin: 8px 0 0 40px; border-radius: 14px; background: #fff; border: 1px solid #e3e5e9; color: #3a3f46; font-size: .9rem; }
+.ig-mock .ico { width: 20px; height: 20px; flex: 0 0 auto; }
+.ig-mock.bar { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 99px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
+.ig-mock.bar.tool { justify-content: space-around; border-radius: 14px; }
+.ig-url { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: #f0f1f3; font-size: .8rem; color: #6b717a; }
+.ig-url > span:not(.ig-hot) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ig-url .ico { width: 13px; height: 13px; }
+.ig-hot {
+  position: relative; display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 99px;
+  background: #e5262e; color: #fff; font-weight: 800; box-shadow: 0 0 0 0 rgba(229, 38, 46, .55); animation: ig-ping 1.6s ease-out infinite;
+}
+.ig-url .ig-hot { min-width: 30px; height: 30px; margin-right: -6px; }
+.ig-url .ig-hot .ico { width: 17px; height: 17px; }
+@keyframes ig-ping { 70% { box-shadow: 0 0 0 9px rgba(229, 38, 46, 0); } 100% { box-shadow: 0 0 0 0 rgba(229, 38, 46, 0); } }
+.ig-mock.list { overflow: hidden; }
+.ig-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; color: #9aa0a8; }
+.ig-row + .ig-row { border-top: 1px solid #eceef1; }
+.ig-row.on { color: #16191d; font-weight: 800; background: #ffeef0; box-shadow: inset 4px 0 0 #e5262e; }
+.ig-row.on .ico { color: #e5262e; }
+.ig-mock.add { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 9px 10px; }
+.ig-mock.add > b { text-align: center; font-size: .86rem; }
+.ig-mock.add .ig-hot { height: 32px; padding: 0 14px; font-size: .9rem; }
+.ig-dim { color: #9aa0a8; font-size: .86rem; }
+.ig-app { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid #eceef1; font-weight: 700; font-size: .86rem; }
+.ig-app img { border-radius: 7px; }
+.ig-tog { margin-left: auto; width: 36px; height: 22px; border-radius: 99px; background: #34c759; position: relative; }
+.ig-tog::after { content: ''; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+
+.ig-foot { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 4px; }
+.ig-later { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #eef0f3; color: #2c3138; font-family: inherit; font-weight: 700; font-size: 1rem; line-height: 1; cursor: pointer; }
+.ig-never { min-height: 40px; padding: 0 12px; border: 0; background: none; color: #8a9099; font-family: inherit; font-weight: 600; font-size: .86rem; line-height: 1; text-decoration: underline; cursor: pointer; }
+
+/* 「여기」 화살표: 실제 브라우저 버튼이 있는 쪽(화면 밖)을 가리킨다 */
+.ig-point { position: fixed; z-index: 91; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; font-weight: 800; font-size: 1rem; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.ig-point span { padding: 6px 12px; border-radius: 99px; background: #e5262e; box-shadow: 0 6px 16px rgba(229, 38, 46, .5); }
+.ig-point i { width: 0; height: 0; border: 13px solid transparent; border-top: 18px solid #e5262e; border-bottom: 0; }
+.ig-point.bc, .ig-point.br { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); animation: ig-bob 1s ease-in-out infinite alternate; }
+.ig-point.bc { left: 50%; translate: -50% 0; }
+.ig-point.br { right: 14px; }
+.ig-point.tr { top: calc(env(safe-area-inset-top, 0px) + 6px); right: 10px; flex-direction: column-reverse; animation: ig-bob-up 1s ease-in-out infinite alternate; }
+.ig-point.tr i { border-top: 0; border-bottom: 18px solid #e5262e; }
+@keyframes ig-bob { to { transform: translateY(8px); } }
+@keyframes ig-bob-up { to { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ig-point, .ig-hot, .ig-card, #ig-root.open { animation: none; } }
+@media (max-height: 640px) { .ig-mock { margin-top: 7px; } .ig-steps > li { padding: 9px 10px; } .ig-head { margin-bottom: 10px; } }
 
 /* ---------- MY: 작은 프로필 + 설정 목록 ---------- */
 .my-compact { display: grid; gap: 10px; max-width: 640px; margin: 0 auto; }
