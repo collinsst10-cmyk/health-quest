@@ -595,6 +595,8 @@ dialog.rest-dock.full.expired .rest-go { background: linear-gradient(180deg, #f2
     margin: 0 -14px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none;
   }
   .h-pages::-webkit-scrollbar { display: none; }
+  /* 진행 중 운동 바·설치 안내가 아래에 떠 있으면 그만큼 줄여 마지막 줄이 가려지지 않게 */
+  body.has-active .h-pages, body.has-install .h-pages { height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b) - 64px); }
   .h-page { display: flex; flex-direction: column; gap: 10px; min-height: 100%; padding: 10px 14px; scroll-snap-align: start; scroll-snap-stop: always; }
   .h-page > .panel { margin: 0; }
   .h-left > .cal-panel { flex: 1 0 auto; display: flex; flex-direction: column; }

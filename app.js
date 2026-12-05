@@ -169,7 +169,7 @@ navEl.addEventListener('click', e => {
 });
 
 // 하단 메뉴가 본문을 가리지 않게: 아래로 읽어 내려가면 숨기고, 위로 올리거나 맨 위·맨 아래에 닿으면 다시 보인다.
-// 홈·운동일지처럼 화면 안의 상자가 스크롤되는 경우도 함께 본다(capture).
+// 화면 안 상자(홈·운동일지 두 쪽, 시트)의 스크롤은 메뉴를 숨기지 않는다(capture로 받아 판단).
 {
   // 부드러운 스크롤은 한 번에 몇 px씩만 움직이므로, 같은 방향으로 움직인 거리를 모아서 판단한다
   // 아이폰의 튕김(맨 위·맨 아래에서 넘쳤다 돌아오는 움직임)과 손가락 떨림에 깜빡이지 않도록
@@ -177,10 +177,10 @@ navEl.addEventListener('click', e => {
   const track = new WeakMap();
   let hidden = false, frame = 0, last = null;
   const setHide = v => { if (v === hidden) return; hidden = v; document.body.classList.toggle('nav-hide', v); };
-  // 숨기지 않는 경우: 홈(두 쪽 스냅 화면 — 2쪽에서도 메뉴가 보여야 한다), 스냅으로 넘기는 상자, 화면 밖 상자(시트·창)
-  const pageScroller = el => el === document.scrollingElement || viewEl.contains(el);
-  const snaps = el => { const t = getComputedStyle(el).scrollSnapType; return t.startsWith('y') || t.startsWith('block') || t.startsWith('both'); };
-  const neverHide = el => document.body.dataset.route === 'home' || !pageScroller(el) || snaps(el);
+  // 숨기는 것은 화면 전체가 길게 스크롤될 때뿐이다. 홈 두 쪽·운동일지 두 쪽(스냅 상자)처럼 화면 안의 상자가 스크롤되는 곳은
+  // 그 상자가 이미 메뉴 위에서 끝나도록 높이가 맞춰져 있어, 메뉴를 숨기면 빈칸만 생기고 메뉴를 못 쓰게 된다 → 늘 보인다.
+  // 시트·창 안의 스크롤도 메뉴와 상관없다.
+  const neverHide = el => document.body.dataset.route === 'home' || el !== document.scrollingElement;
   const judge = () => {
     frame = 0;
     const el = last;
