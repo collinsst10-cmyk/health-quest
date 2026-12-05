@@ -353,9 +353,7 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 }
 .hm-cta.done::before { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)); }
 .cta-check { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--h-red); box-shadow: 0 4px 12px -4px rgba(233, 35, 50, .8); }
-/* 완료 카드 효과: 체크 원에서 붉은 고리가 퍼지고, 은빛이 카드 위를 천천히 스친다 */
-.cta-check::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255, 80, 92, .9); animation: hm-ring 2.2s ease-out infinite; }
-@keyframes hm-ring { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.75); opacity: 0; } }
+/* 완료 카드 효과: 은빛이 카드 위를 천천히 스친다 (체크 원은 효과 없이 고정) */
 .hm-cta.done::after { background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .22) 50%, rgba(255, 255, 255, .06) 70%, transparent 100%); animation-duration: 4s; }
 .hm-cta.done .cta-more .ico { animation: hm-nudge 1.6s ease-in-out infinite; }
 @keyframes hm-nudge { 50% { transform: translateX(3px); } }
@@ -372,7 +370,7 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 }
 .hm-again .ico { width: 11px; height: 11px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
 .hm-again:active { background: rgba(20, 24, 30, .06); }
-@media (prefers-reduced-motion: reduce) { .hm-cta::after, .hm-cta, .cta-check::after, .cta-more .ico { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hm-cta::after, .hm-cta, .cta-more .ico { animation: none !important; } }
 
 /* ---------- 왼쪽 위 로고: 지금 쓰는 앱 아이콘(검은 바탕 흰 팔 근육) ---------- */
 .topbar .brand-mark, body.home-white .topbar .brand-mark, body.pick-white .topbar .brand-mark, .lg-brand .brand-mark {
