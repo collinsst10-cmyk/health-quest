@@ -422,3 +422,30 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
   .hm-p2 .hw-bars { height: 8px; }
   .hm-map svg { height: clamp(130px, 25dvh, 200px); }
 }
+
+/* ---------- 체형교정 화면 (#/posture) ---------- */
+.pz { padding: 6px calc(16px + var(--safe-r)) 32px calc(16px + var(--safe-l)); }
+.pz-head { margin: 4px 0 14px; }
+.pz-kicker, .pz-en { margin: 0; color: var(--wp-red); font: italic 900 .76rem/1 var(--num); letter-spacing: .02em; }
+.pz-head h1 { margin: 4px 0 0; font-size: 1.7rem; font-weight: 900; letter-spacing: -.045em; }
+.pz-lead { margin: 6px 0 0; color: var(--muted); font-size: .88rem; }
+.pz-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px 4px; scrollbar-width: none; }
+.pz-chips::-webkit-scrollbar { display: none; }
+.pz-chip { flex: none; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line-2); background: #fff; color: var(--text); font: 700 .92rem/1 var(--font); cursor: pointer; }
+.pz-chip[aria-selected="true"] { background: var(--wp-ink); border-color: var(--wp-ink); color: #fff; }
+.pz-card { padding: 16px; border-radius: 20px; background: linear-gradient(160deg, #f7f7f8, #eceef0); box-shadow: 0 0 0 1px var(--line), var(--wp-shadow); }
+.pz-card h2 { margin: 4px 0 10px; font-size: 1.4rem; font-weight: 900; letter-spacing: -.04em; }
+.pz-check { display: grid; gap: 4px; margin: 0; color: #3d4248; font-size: .88rem; line-height: 1.5; }
+.pz-check b { color: var(--wp-red); font-size: .76rem; font-weight: 800; }
+.pz-sub { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 10px; font-size: 1.1rem; font-weight: 900; letter-spacing: -.03em; }
+.pz-sub small { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.pz-moves { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pz-moves li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--wp-shadow); }
+.pz-no { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fdecee; color: var(--wp-red); font: 800 .9rem/1 var(--num); }
+.pz-txt { display: grid; gap: 4px; min-width: 0; }
+.pz-txt b { font-size: .98rem; font-weight: 800; letter-spacing: -.02em; }
+.pz-txt small { color: var(--muted); font-size: .78rem; line-height: 1.45; }
+.pz-moves em { align-self: start; margin-top: 2px; padding: 5px 9px; border-radius: 99px; background: var(--wp-gray); color: var(--text); font: 700 .74rem/1 var(--font); font-style: normal; white-space: nowrap; }
+.pz-tip { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff6f6; color: #3d4248; font-size: .86rem; line-height: 1.5; }
+.pz-tip b { flex: none; color: var(--wp-red); font: italic 900 .8rem/1.7 var(--num); }
+.pz-note { margin: 14px 2px 0; color: var(--dim); font-size: .76rem; line-height: 1.5; }

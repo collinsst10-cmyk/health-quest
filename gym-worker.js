@@ -13,6 +13,7 @@ const assets = [
   './js/data/exerciseMore.js',
   './js/data/exerciseTiers.js',
   './js/views/status.js',
+  './js/views/posture.js',
   './js/data/subParts.js',
   './assets/workout/sub/chest-upper.webp', './assets/workout/sub/chest-mid.webp', './assets/workout/sub/chest-lower.webp',
   './assets/workout/sub/shoulder-front.webp', './assets/workout/sub/shoulder-side.webp', './assets/workout/sub/shoulder-rear.webp', './assets/workout/rest-bg.webp',

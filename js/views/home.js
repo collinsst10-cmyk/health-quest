@@ -17,6 +17,7 @@ const SLIDERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curren
 const LAYERS = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>';
 const ARROW = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 const CHECK = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>';
+const POSTURE = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v13M8.5 10.5h7M9.5 14h5M10 17.5h4"/></svg>';
 const DOWN2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 6 6 6-6M6 12l6 6 6-6"/></svg>';
 const ICONS = {
   count: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -130,6 +131,8 @@ function setup(st, routine) {
       <div class="hs-grid">
         <a href="#/routine" class="hs-btn" aria-label="운동 루틴: ${n ? `${n}개${routine ? `, 오늘 ${esc(routine.name)}` : ''}` : '루틴 만들기'}"><span class="hs-ico">${LAYERS}</span><span class="hs-txt"><b>운동 루틴</b></span>${icon('chevron')}</a>
         <a href="#/mypage?section=record" class="hs-btn" aria-label="기록 설정: 휴식 ${restTxt}, ${esc(s.unit)}, 주 ${s.weeklyGoal}일"><span class="hs-ico">${SLIDERS}</span><span class="hs-txt"><b>기록 설정</b></span>${icon('chevron')}</a>
+        <a href="#/community" class="hs-btn" aria-label="친구공유: 크루 화면으로"><span class="hs-ico">${icon('community')}</span><span class="hs-txt"><b>친구공유</b></span>${icon('chevron')}</a>
+        <a href="#/posture" class="hs-btn" aria-label="체형교정"><span class="hs-ico">${POSTURE}</span><span class="hs-txt"><b>체형교정</b></span>${icon('chevron')}</a>
       </div>
     </nav>`;
 }
