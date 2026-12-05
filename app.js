@@ -337,27 +337,8 @@ document.addEventListener('click', async event => {
 // 휴식 끝 진동: 짧으면 주머니 속에서 못 느껴서 길게 여러 번 (약 4초). 세기는 웹에서 정할 수 없어 길이로 보완
 const VIB_DONE = [700, 200, 700, 200, 700, 200, 1000];
 const VIB_NAG = [500, 150, 500, 150, 500];
-// 아이폰 사파리는 진동 기능이 없다. 대신 「스위치」 칸을 눌렀을 때 나는 짧은 햅틱을 빌려 쓴다(iOS 17.4~, 최신 iOS에서는 막혔다는 보고가 있어 되면 좋고 안 되면 그만)
-function iosTap() {
-  try {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox'; input.setAttribute('switch', '');
-    label.append(input);
-    label.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
-    document.body.append(label);
-    label.click();
-    setTimeout(() => label.remove(), 50);
-  } catch { /* 무시 */ }
-}
-const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function vibrate(pattern) {
-  if (!getState().settings.vibrate) return false;
-  if (!navigator.vibrate) {
-    // 진동 패턴의 울리는 구간마다 짧은 햅틱을 여러 번
-    if (isIOS) { let t = 0; pattern.forEach((ms, i) => { if (i % 2 === 0) for (let k = 0; k < ms; k += 140) setTimeout(iosTap, t + k); t += ms; }); }
-    return false;
-  }
+  if (!getState().settings.vibrate || !navigator.vibrate) return false; // 아이폰 사파리는 진동을 지원하지 않음
   try { navigator.vibrate(0); return navigator.vibrate(pattern); } catch { return false; } // 이전 진동을 멈추고 새로 시작
 }
 // 화면이 꺼졌거나 다른 앱을 보는 중에는 브라우저가 진동을 막는다 → 알림(진동 포함)으로 대신하고, 돌아오면 한 번 더 울린다
