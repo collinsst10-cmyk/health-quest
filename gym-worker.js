@@ -45,6 +45,7 @@ const assets = [
   './js/workout/state.js',
   './js/workout/store.js',
   './js/workout/restSound.js',
+  './js/workout/restPush.js',
   './js/data/catalog.js',
   './js/ui/exerciseArt.js',
   './js/ui/exerciseImage.js',
@@ -132,6 +133,19 @@ self.addEventListener('fetch', event => {
       return (await cache.match(request)) || (navigation ? await cache.match('./index.html') : null) || Response.error();
     }
   })());
+});
+
+// 서버가 보낸 휴식 끝 알림 (화면이 꺼져 있거나 앱이 뒤에 있어도 온다)
+// 아이폰은 푸시를 받고 알림을 안 띄우면 구독을 끊어 버리므로 항상 띄운다
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { /* 내용 없음 */ }
+  event.waitUntil(self.registration.showNotification(d.title || '휴식 끝 · 다음 세트!', {
+    body: d.body || '다음 세트를 시작하세요',
+    tag: 'zt-rest', renotify: true,
+    vibrate: [700, 200, 700, 200, 700, 200, 1000],
+    icon: './assets/icons/icon-192.png', badge: './assets/icons/icon-192.png',
+  }));
 });
 
 // 휴식 끝 알림을 누르면 열려 있는 앱으로 돌아간다

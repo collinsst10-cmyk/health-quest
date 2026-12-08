@@ -19,6 +19,7 @@ import * as loginView from './js/views/login.js';
 import { APP_VERSION } from './js/version.js';
 import { playSong, stopSong, songPlaying } from './js/workout/restSound.js';
 import { initAccountSync, onAccount } from './js/sync/sync.js';
+import { syncRestPush, restPushArmed, resetPush } from './js/workout/restPush.js';
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
@@ -380,7 +381,8 @@ function restDone() {
   if (document.hidden && settings.vibrate) missedAlert = true;
   if (settings.sound) restSound();
   if (!document.querySelector('dialog.rest-dock[open]')) toast('휴식 끝 · 다음 세트!', 'lime');
-  if (document.hidden) restNotify();
+  // 서버 푸시가 예약돼 있으면 그쪽이 알리므로 겹치지 않게 기기 알림은 생략
+  if (document.hidden && !restPushArmed(getState().active)) restNotify();
 }
 
 let keepSongUntil = 0;
@@ -474,7 +476,9 @@ subscribe(ev => {
   if (!inPreview && !gate) checkLevelUp(getState(), !!ev.remote);
 });
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
-onSocial(() => { if (route) renderView(); });
+onSocial(() => { if (route) renderView(); if (social.status !== 'in') resetPush(); void syncRestPush(getState().active, { notify: getState().settings.notify }); });
+// 휴식이 시작·조절·종료될 때마다 서버의 「휴식 끝 알림」 예약을 맞춘다 (화면이 꺼져도 알림이 오게)
+subscribe(() => { void syncRestPush(getState().active, { notify: getState().settings.notify }); });
 // 「지금 운동 중」 변화는 크루·홈 화면에만 반영 (운동 기록 중인 화면은 다시 그리지 않는다)
 onLive(() => { if ((route?.id === 'community' || route?.id === 'home') && !sheetOpen()) renderView(); });
 onAccount(() => { if (route?.id === 'mypage' && !gate) renderView(); });

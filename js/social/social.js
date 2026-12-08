@@ -341,6 +341,15 @@ export async function sharePost(session, opts) {
   return data.id;
 }
 /** 내가 올린 게시물 전체의 공개 범위를 한 번에 바꾼다 (예: 모두 숨기기) */
+// 휴식 끝 푸시 알림: 이 기기 등록·예약 (supabase/rest_push.sql)
+export async function savePushSub(endpoint, p256dh, auth) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('save_push_sub', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth }));
+}
+export async function setRestPush(endpoint, fireAt) {
+  if (!sb || !uid()) throw Error('login');
+  return !!must(await sb.rpc('set_rest_push', { p_endpoint: endpoint, p_fire_at: fireAt }));
+}
 export async function setAllMyPostsVisibility(visibility) { must(await sb.from('workout_posts').update({ visibility }).eq('user_id', uid())); }
 export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }
 export async function deletePost(id, sessionId) {

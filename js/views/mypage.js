@@ -12,6 +12,7 @@ import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
 import { APP_VERSION } from '../version.js';
 import { loadSong, saveSong, setRange, removeSong, MAX_FILE_MB } from '../workout/restSound.js';
+import { ensurePush, pushSupported } from '../workout/restPush.js';
 
 const PROVIDERS = { google: 'Google', kakao: '카카오', email: '이메일' };
 function accountRows() {
@@ -38,6 +39,12 @@ const PREFS = ['웨이트', '맨몸', '유산소', '스트레칭'];
 const SCOPES = [['public', '전체 공개'], ['friends', '친구 공개'], ['private', '비공개']];
 
 const seg = (key, value, options) => `<div class="seg sm-seg">${options.map(([v, l]) => `<button type="button" class="${String(value) === String(v) ? 'active' : ''}" data-action="set" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+// 휴식 종료 알림 설명: 잠금 화면에서도 오는지 알려 준다
+function notifyHint() {
+  if (!pushSupported()) return installEnv().ios && !installEnv().standalone ? '잠금 화면에서도 받으려면 홈 화면에 추가한 앱으로 열어 주세요' : '화면이 꺼져 있으면 늦거나 오지 않을 수 있음';
+  if (social.status !== 'in') return '로그인하면 화면이 꺼져 있어도 와요';
+  return '화면이 꺼져 있어도 휴식이 끝나면 알림';
+}
 const toggle = (key, on, label, sub = '') => `<label class="set-row switch-row"><span class="sr-label">${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="switch" data-change="toggle" data-k="${key}" ${on ? 'checked' : ''}></label>`;
 
 // 설정 목록 한 줄: 왼쪽 이름, 오른쪽 값·조작
@@ -152,7 +159,7 @@ ${recordSettings(s)}
     <div class="set-list">
       ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : row('운동 중 화면 켜두기', '<em class="muted sm">이 브라우저 미지원</em>')}
       ${navigator.vibrate ? toggle('vibrate', s.vibrate, '진동 피드백', '세트 완료·휴식 종료') : ''}
-      ${window.Notification ? toggle('notify', s.notify, '휴식 종료 알림', '기기 잠금 중에는 늦거나 오지 않을 수 있음') : ''}
+      ${window.Notification ? toggle('notify', s.notify, '휴식 종료 알림', notifyHint()) : ''}
       ${row('화면 모드', seg('theme', s.theme, [['dark', '다크'], ['light', '라이트'], ['system', '시스템']]))}
     </div>
 
@@ -300,6 +307,8 @@ export async function onChange(kind, el) {
     if (k === 'notify' && el.checked && window.Notification) {
       const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
       if (perm !== 'granted') { toast('브라우저에서 알림 권한이 허용되지 않았습니다', 'warn'); el.checked = false; return false; }
+      // 화면이 꺼져도 오도록 이 기기를 서버 알림에 등록 (로그인한 경우)
+      ensurePush({ force: true }).then(ep => { if (ep) toast('화면이 꺼져 있어도 휴식 끝 알림이 와요'); }).catch(() => toast('잠금 화면 알림 등록에 실패했어요. 잠시 뒤 다시 켜 주세요', 'warn'));
     } else if (k === 'notify' && el.checked && !window.Notification) {
       toast('이 브라우저는 알림을 지원하지 않습니다', 'warn'); el.checked = false; return false;
     }

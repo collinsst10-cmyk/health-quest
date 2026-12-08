@@ -5,3 +5,5 @@
 // 비워 두면 커뮤니티 기능만 꺼지고, 운동 기록은 지금처럼 이 기기에만 저장된다.
 export const SUPABASE_URL = 'https://ebjaryjojwwysceltpih.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_qTTp9FElVhhpesLhQ37v3Q_5q0Xlzvg'; // publishable 키(공개용). secret 키는 넣지 않는다.
+// 휴식 끝 푸시 알림용 공개 키(VAPID public, 공개해도 되는 값). 짝이 되는 비공개 키는 Supabase Edge Function Secrets에만 둔다.
+export const VAPID_PUBLIC_KEY = 'BNU7csaH7ldn__hVZLHRt6EDYINhFSkbY2cqgMHHCJjFl7cAAEQyw3muroQit0czPqMGet6cjfHi3rYBzYZ-J6A';
