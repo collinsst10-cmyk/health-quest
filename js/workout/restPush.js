@@ -21,6 +21,7 @@ let endpoint = null;
 let armed = null;     // 서버에 예약해 둔 시각 (예약 성공했을 때만)
 let wanted;           // 마지막으로 원한 시각 (undefined = 아직 모름)
 let queue = Promise.resolve();
+let failedAt = 0;     // 서버 설정 전·오프라인이면 1분 동안 다시 묻지 않는다
 
 /** 이 기기의 푸시 구독을 만들고 서버에 등록. 안 되면 null (로그인 안 함·권한 없음·미지원) */
 export async function ensurePush({ force = false } = {}) {
@@ -51,6 +52,7 @@ export function syncRestPush(active, { notify = true } = {}) {
     if (wanted !== target) return; // 더 새 요청이 뒤에 있다
     try {
       if (target == null && armed == null) return;
+      if (Date.now() - failedAt < 60000) { wanted = undefined; return; }
       const ep = endpoint || await ensurePush();
       if (!ep) { armed = null; return; }
       let ok = await setRestPush(ep, target == null ? null : new Date(target).toISOString());
@@ -58,6 +60,7 @@ export function syncRestPush(active, { notify = true } = {}) {
       armed = ok && target != null ? target : null;
     } catch {
       armed = null;
+      failedAt = Date.now();
       if (wanted === target) wanted = undefined; // 다음 변화 때 다시 시도
     }
   });
@@ -68,4 +71,4 @@ export function syncRestPush(active, { notify = true } = {}) {
 export const restPushArmed = active => armed != null && armed === active?.rest?.endsAt;
 
 /** 다른 계정으로 바뀌거나 로그아웃하면 다시 등록하게 */
-export function resetPush() { endpoint = null; armed = null; wanted = undefined; }
+export function resetPush() { endpoint = null; armed = null; wanted = undefined; failedAt = 0; }
