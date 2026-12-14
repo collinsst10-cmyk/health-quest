@@ -11,7 +11,9 @@ const root = () => document.getElementById('sheet');
  * head: 머리줄 오른쪽 버튼 { label, action } — 누르면 onAction(action)으로 전달
  */
 export function openSheet({ title, render, onAction = () => false, onInput = null, onClose = null, wide = false, full = false, head = null }) {
-  if (cur) closeSheet(true);
+  // 다른 시트가 열려 있으면 닫는다. 그 시트를 기다리던 choose·confirmSheet·promptSheet도 「취소」로 끝나게 onClose를 부른다
+  // (예전에는 조용히 닫아 기다리던 쪽이 영영 끝나지 않았다)
+  if (cur) closeSheet();
   cur = { title, render, onAction, onInput, onClose, wide, full };
   const el = root();
   el.innerHTML = `<div class="sheet-backdrop" data-sheet-close></div>

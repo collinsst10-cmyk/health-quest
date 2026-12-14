@@ -194,7 +194,7 @@ export async function sendEmailCode(email) {
   must(await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectUrl(), shouldCreateUser: true } }));
 }
 export async function verifyEmailCode(email, token) {
-  must(await sb.auth.verifyOtp({ email: email.trim(), token: token.replace(/s/g, ''), type: 'email' }));
+  must(await sb.auth.verifyOtp({ email: email.trim(), token: token.replace(/\s/g, ''), type: 'email' }));
 }
 /** 로그아웃 전에 남은 기록을 올려 보고, 못 올린 항목 수를 돌려준다 */
 export const pendingBeforeLogout = () => flushBeforeLogout();
@@ -226,7 +226,7 @@ export async function pushProfile(first = false) {
   const isDefault = !profile.nickname || profile.nickname === '나';
   if (first && isDefault && social.me.nickname) { updateProfile({ nickname: social.me.nickname }); }
   const patch = {
-    nickname: (isDefault ? social.me.nickname : profile.nickname).slice(0, 20) || '운동러',
+    nickname: ((isDefault ? social.me.nickname : profile.nickname) || '').slice(0, 20) || '운동러',
     avatar: profile.photo && profile.photo.length <= 60000 ? profile.photo : null,
     share_workouts: settings.shareWorkouts,
     share_body: settings.shareBody,
@@ -439,6 +439,9 @@ let crewSummary = null;
 export async function hasCrewSummary() {
   if (crewSummary !== null) return crewSummary;
   const { error } = await sb.from('workout_checkins').select('summary').limit(1);
+  // 칸이 없다는 답(42703)일 때만 「없음」으로 기억한다. 오프라인 등 잠깐의 실패는 오류로 넘겨(화면에 「다시 시도」) 다음에 다시 묻는다
+  // (예전에는 한 번 실패하면 앱을 다시 켤 때까지 크루 요약·랭킹이 비어 보이고, 요약 없는 기록을 올렸다)
+  if (error && !(error.code === '42703' || /summary/i.test(error.message || ''))) throw error;
   crewSummary = !error;
   social.crewOpen = crewSummary;
   return crewSummary;
