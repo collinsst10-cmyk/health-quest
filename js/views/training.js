@@ -6,7 +6,7 @@ import { openLibrary } from './library.js';
 import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js';
 import { groupOf, nextInRound, roundStart } from '../workout/superset.js';
 import { prLabel } from './shared.js';
-import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById } from '../workout/state.js';
+import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById, updateSettings } from '../workout/state.js';
 import { sessionSummary, estimateMinutes, isFilled, doneSessions } from '../workout/calc.js';
 import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, setName, setNo } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
@@ -56,6 +56,7 @@ function liveView(st) {
   const nextSet = nextExercise?.sets[nextIndex];
   const nextNumber = nextSet && setName(nextSet.kind, setNo(nextExercise.sets, nextIndex));
   const restTag = ui.restMini ? 'div' : 'dialog';
+  const autoNext = st.settings.restAutoNext !== false; // 휴식 화면의 체크 = MY 설정과 같은 값 (기기에 저장, 계정 동기화)
   const ready = !s.rest && s.restReady;
   const setLabel = (weId, setId) => {
     const we = s.exercises.find(x => x.id === weId);
@@ -95,6 +96,7 @@ function liveView(st) {
       <div class="rest-adj" role="group" aria-label="휴식 시간 조절">
         ${[-30, -10, 10, 30].map(d => `<button type="button" class="rest-chip" ${d === -30 ? 'id="rest-less"' : d === 30 ? 'id="rest-add"' : ''} data-action="rest-adj" data-v="${d}" ${d < 0 && ended ? 'disabled' : ''} aria-label="${d < 0 ? `${-d}초 줄이기` : `${d}초 늘리기`}">${d < 0 ? '−' : '+'}${Math.abs(d)}<i>초</i></button>`).join('')}
       </div>
+      ${ui.restMini ? '' : `<button type="button" class="rest-auto ${autoNext ? 'on' : ''}" role="switch" aria-checked="${autoNext}" data-action="rest-auto"><i class="ra-box" aria-hidden="true">${icon('check')}</i>휴식 끝나면 자동으로 다음 세트</button>`}
       <button type="button" id="rest-go" class="btn primary rest-go" data-action="rest-skip" autofocus>${nextExercise ? '다음 세트 시작' : '운동 화면으로'} <span aria-hidden="true">${icon('chevron')}</span></button>
     </div>
   </${restTag}>` : ''}`;
@@ -346,6 +348,8 @@ export function onAction(action, el, root, st) {
     case 'rest-adj': workout.adjustRest(+el.dataset.v); return false;
     // 휴식 화면은 전체 화면 대화상자라 아래에서 올라오는 시트를 못 쓴다 → 화면 안에서 시간 목록을 펼친다
     case 'rest-set': ui.restPick = !ui.restPick; return true;
+    // 휴식 끝나면 자동으로 다음 세트: 체크하면 바로 넘어가고, 끄면 「다음 세트 시작」을 눌러야 넘어간다
+    case 'rest-auto': updateSettings({ restAutoNext: st.settings.restAutoNext === false }); return true;
     case 'rest-preset': ui.restPick = false; workout.setRest(+el.dataset.v); return false;
     case 'rest-skip':
       alignFocus = Date.now();

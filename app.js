@@ -407,8 +407,8 @@ function tick() {
     const less = dock?.querySelector('#rest-less');
     if (less) less.disabled = ended;
     if (ended && !paused && !s.rest.alerted) { workout.markRestAlerted(); restDone(); }
-    // 휴식이 끝나면 다음 세트를 한다고 보고 3초(알림을 보고 들을 시간) 뒤 기록 화면으로 자동으로 넘어간다 — 버튼을 안 눌러도 초과 시간이 쌓이지 않게
-    else if (ended && !paused && getState().settings.restAutoNext !== false && overtime >= 3) { const full = dock?.classList.contains('full'); keepSongUntil = Date.now() + 25000; workout.skipRest(); if (full) toast('휴식 끝 · 다음 세트 시작!', 'lime'); }
+    // 휴식 화면의 「휴식 끝나면 자동으로 다음 세트」가 켜져 있으면 끝나자마자(알림 다음 틱) 기록 화면으로 넘어간다 — 끄면 버튼을 누를 때까지 초과 시간을 센다
+    else if (ended && !paused && getState().settings.restAutoNext !== false) { const full = dock?.classList.contains('full'); keepSongUntil = Date.now() + 25000; workout.skipRest(); if (full) toast('휴식 끝 · 다음 세트 시작!', 'lime'); }
     else if (ended && !paused && overtime >= 15) restNag(s, overtime);
   }
 }

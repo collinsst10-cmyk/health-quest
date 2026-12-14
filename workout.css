@@ -461,6 +461,20 @@ dialog.rest-dock.full .rest-go {
   font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em;
 }
 dialog.rest-dock.full .rest-go .ico { width: 20px; height: 20px; }
+/* 휴식 끝나면 자동으로 다음 세트 — 체크박스 (MY 설정과 같은 값) */
+.rest-auto {
+  justify-self: center; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 10px;
+  border: 0; border-radius: 999px; background: rgba(255, 255, 255, .06); color: #c9ccd1; font: 700 .9rem var(--font); letter-spacing: -.01em; cursor: pointer;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-tap-highlight-color: transparent;
+}
+.rest-auto .ra-box {
+  width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; border: 2px solid rgba(255, 255, 255, .45); transition: background .15s, border-color .15s;
+}
+.rest-auto .ra-box .ico { width: 16px; height: 16px; stroke-width: 3; opacity: 0; transition: opacity .15s; }
+.rest-auto.on { color: #fff; }
+.rest-auto.on .ra-box { background: var(--wp-red, #e51e2a); border-color: var(--wp-red, #e51e2a); }
+.rest-auto.on .ra-box .ico { opacity: 1; color: #fff; }
+.rest-auto:active { transform: scale(.97); }
 .rest-dock.full .rest-ring small { text-transform: none; }
 
 /* 휴식 끝: 깜빡임·흔들림 없이, 원이 빨갛게 꽉 차고 은은하게 숨 쉬듯 빛난다. 초과 시간은 작게 */
