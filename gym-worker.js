@@ -66,6 +66,13 @@ const assets = [
   './js/sync/items.js',
   './js/sync/sync.js',
   './js/views/login.js',
+  // 운동 기록 화면·크루 탭이 불러오는 모듈 — 빠지면 인터넷이 안 되는 헬스장에서 앱이 열리지 않는다
+  './js/workout/superset.js',
+  './js/workout/warmup.js',
+  './js/views/crewRank.js',
+  './js/utils/crewRank.js',
+  './js/views/crewCalendar.js',
+  './js/utils/crewCal.js',
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
   './assets/icons/apple-touch-icon.png?v=2',
   // 앱 안 로딩 화면 첫 장면(아이폰 시작 사진과 같은 그림)
