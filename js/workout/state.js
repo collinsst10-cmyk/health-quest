@@ -441,7 +441,8 @@ function itemsFromSession(session) {
     const work = we.sets.filter(x => x.kind !== 'W');
     const top = work[work.length - 1] || we.sets[we.sets.length - 1] || {};
     const reps = we.track === 'cardio' ? (top.sec ? Math.round(top.sec / 60) : null) : we.track === 'hold' || we.track === 'stretch' ? (top.sec ?? null) : (top.reps ?? null);
-    return { id: uid(), exId: we.exId, sets: we.sets.length, kg: ['wr', 'bw', 'assist'].includes(we.track) ? (top.kg ?? null) : null, reps, rest: we.rest };
+    // 루틴 세트 수는 본 세트만 센다 (웜업은 루틴으로 시작한 뒤 「웜업 자동 추가」로 넣는다)
+    return { id: uid(), exId: we.exId, sets: work.length || we.sets.length, kg: ['wr', 'bw', 'assist'].includes(we.track) ? (top.kg ?? null) : null, reps, rest: we.rest };
   });
 }
 function encodeRoutine(r) {
