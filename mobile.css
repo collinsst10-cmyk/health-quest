@@ -465,3 +465,13 @@ dialog.rest-dock.full.expired .rest-ring { animation: rest-shake .5s ease-in-out
 .cr-nb { flex: none; font: 700 .9rem/1.2 Poppins, "Pretendard Variable", sans-serif; text-align: right; }
 .cr-nb.up { color: #0f9d58; }
 .cr-nb.flat { color: #a3a8ae; }
+
+/* 접근성: 겉모습은 그대로 두고, 손가락으로 누르는 영역만 44px 가까이 넓힌다 (투명한 ::after, 터치 화면에서만).
+   옆 버튼과 겹치지 않게 넓힐 방향만 넓힌다 — 빠른 선택 칸(−5·+5·5회…)은 위아래로만 */
+@media (pointer: coarse) {
+  .top-bell::after, .cal-head .icon-btn::after, .stepper .icon-btn::after, .wl-chips button::after {
+    content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2));
+  }
+  .wl-chips button::after { left: 0; right: 0; }
+  .cal-head .icon-btn, .stepper .icon-btn, .wl-chips button { position: relative; }
+}
