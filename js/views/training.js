@@ -7,7 +7,7 @@ import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js
 import { groupOf, nextInRound, roundStart } from '../workout/superset.js';
 import { prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById, updateSettings } from '../workout/state.js';
-import { sessionSummary, estimateMinutes, isFilled, doneSessions } from '../workout/calc.js';
+import { sessionSummary, estimateMinutes, isFilled, doneSessions, workSets } from '../workout/calc.js';
 import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, setName, setNo } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
@@ -395,7 +395,8 @@ function shareLines(s) {
   return [
     `[용원헬스] ${s.name} · ${s.date}`,
     `${dur(sm.durationSec)} · ${sm.exercises}종목 · ${sm.sets}세트${sm.volume ? ` · ${vol(sm.volume)}` : ''}${sm.cardioKm ? ` · ${dist(sm.cardioKm)}` : ''}`,
-    s.exercises.map(we => `- ${we.name} ${we.sets.length}세트`).join('\n'),
+    // 위 줄의 세트 수처럼 웜업은 빼고 센다 (웜업만 한 운동은 「웜업」으로)
+    s.exercises.map(we => { const n = workSets(we).length; return `- ${we.name} ${n ? `${n}세트` : '웜업'}`; }).join('\n'),
     prs.length ? `🏆 PR: ${prs.map(e => `${e.name} ${prLabel(e.kind)} ${fmtPr(e.kind, e.value)}`).join(', ')}` : '',
   ].filter(Boolean).join('\n');
 }
