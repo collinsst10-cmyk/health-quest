@@ -20,6 +20,7 @@ import { APP_VERSION } from './js/version.js';
 import { playSong, stopSong, songPlaying } from './js/workout/restSound.js';
 import { initAccountSync, onAccount } from './js/sync/sync.js';
 import { syncRestPush, restPushArmed, resetPush } from './js/workout/restPush.js';
+import { initUpdates, hasUnseen } from './js/ui/updates.js';
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
@@ -53,7 +54,7 @@ function renderNav() {
     <span class="top-date">${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span>
     ${admin.status === 'in' && !inPreview ? `<a href="#/${route?.id === 'admin' ? 'home' : 'admin'}" class="btn ghost sm">${route?.id === 'admin' ? 'GYM MODE' : 'ADMIN MODE'}</a>` : ''}
     ${route?.id === 'home' ? `<a href="#/community" class="top-bell" aria-label="알림${social.incoming ? ` · 받은 친구 요청 ${social.incoming}건` : ''}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>${social.incoming ? '<i class="bell-dot"></i>' : ''}</a>` : ''}
-    <a href="#/mypage" class="top-avatar ${route?.id === 'mypage' ? 'on' : ''}" aria-label="마이페이지">${profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc((profile.nickname || '나').slice(0, 1))}</a>`;
+    <a href="#/mypage" class="top-avatar ${route?.id === 'mypage' ? 'on' : ''}${hasUnseen() ? ' has-upd' : ''}" aria-label="마이페이지${hasUnseen() ? ' · 새 업데이트 소식' : ''}">${profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc((profile.nickname || '나').slice(0, 1))}</a>`;
 }
 
 function renderActiveBar() {
@@ -507,6 +508,11 @@ initSocial();
       splash.classList.add('done');
       setTimeout(() => { splash.classList.add('out'); syncThemeColor(); }, 250);
       setTimeout(() => splash.remove(), 750);
+      // 새 버전 알림: 로딩 화면이 사라진 뒤 잠깐 (로그인 화면·운동 기록 중·설치 안내가 떠 있으면 비켜 있다가)
+      if (!inPreview) setTimeout(() => initUpdates({
+        isNewUser: !getState().sessions?.length,
+        blocked: () => !!gate || document.body.classList.contains('is-training') || !!document.querySelector('#ig-root.open') || document.hidden,
+      }), 1200);
     });
   }
 }

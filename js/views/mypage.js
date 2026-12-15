@@ -13,6 +13,7 @@ import { social, linkProvider, providersOf, errText } from '../social/social.js'
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
 import { APP_VERSION } from '../version.js';
+import { hasUnseen } from '../ui/updates.js';
 import { loadSong, saveSong, setRange, removeSong, MAX_FILE_MB } from '../workout/restSound.js';
 import { ensurePush, pushSupported } from '../workout/restPush.js';
 
@@ -169,6 +170,7 @@ ${recordSettings(s)}
 
     <h2 class="set-title">앱</h2>
     <div class="set-list">
+      ${linkRow('업데이트 소식', 'updates', hasUnseen() ? '<b class="upd-new">NEW</b>' : `v${APP_VERSION}`)}
       ${linkRow(env.standalone ? '앱으로 실행 중' : '앱으로 설치하기', 'install', env.standalone ? '설치됨' : '홈 화면에 추가', env.standalone ? 'check' : 'chevron')}
     </div>
 
@@ -187,7 +189,7 @@ ${recordSettings(s)}
       ${linkRow('운동 데이터 전체 삭제', 'reset', '', 'trash', 'danger-row')}
     </div>
     <p class="my-foot">${social.status === 'in' ? '운동 기록은 이 기기에 먼저 저장되고 내 계정에 자동으로 보관됩니다.' : '운동 기록은 이 기기에 저장됩니다.'}${st.meta.migratedSessions ? ` 이전 버전 기록 ${st.meta.migratedSessions}일치를 옮겼습니다.` : ''}</p>
-    <p class="my-version">용원헬스 v${APP_VERSION}</p>
+    <p class="my-version"><a href="#/updates">용원헬스 v${APP_VERSION} · 업데이트 소식</a></p>
   </div>`;
 }
 
@@ -275,6 +277,7 @@ export function onAction(action, el, root, st) {
     case 'more-settings': openMoreSettings(); return false;
     case 'plate-settings': openPlateSettings(); return false;
     case 'body': location.hash = '#/body'; return false;
+    case 'updates': location.hash = '#/updates'; return false;
     case 'install': openInstallGuide(); return false;
     case 'community': location.hash = '#/community'; return false;
     case 'sync': syncNow().then(() => toast(account.state === 'ok' ? '기록을 계정과 맞췄습니다' : '지금은 동기화할 수 없습니다. 연결을 확인하세요', account.state === 'ok' ? '' : 'warn')); return false;

@@ -71,6 +71,10 @@ const assets = [
   './js/workout/warmup.js',
   './js/workout/plates.js',
   './js/views/body.js',
+  // 업데이트 소식(새 버전 알림·패치 노트)
+  './js/data/patchNotes.js',
+  './js/ui/updates.js',
+  './js/views/updates.js',
   './js/utils/photoStore.js',
   './js/utils/bodyLog.js',
   './js/views/crewRank.js',
