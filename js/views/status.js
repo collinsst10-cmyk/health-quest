@@ -112,7 +112,7 @@ function bodyCard(a) {
   if (!a.bLast) {
     return `<section class="st-card" aria-labelledby="st-body"><h2 id="st-body">인바디 · 신체 변화</h2>
       <p class="st-empty">인바디 결과(체중·골격근량·체지방률)를 기록하면 운동 기록과 함께 분석해 드려요.</p>
-      <a href="#/analytics" class="st-link">인바디 기록하기 ${icon('chevron')}</a></section>`;
+      <a href="#/body" class="st-link">인바디 기록하기 ${icon('chevron')}</a></section>`;
   }
   return `<section class="st-card" aria-labelledby="st-body"><h2 id="st-body">인바디 · 신체 변화</h2>
     <p class="st-sub">${a.bLast.date} 측정${a.bBase ? ` · ${a.bBase.date}와 비교` : ''}</p>
@@ -123,7 +123,7 @@ function bodyCard(a) {
       return `<div><small>${l}</small><b>${a.bLast[k] > 0 ? `${a.bLast[k]}<i>${u}</i>` : '–'}</b>${d != null ? `<em class="st-d ${good}">${signed(d, k === 'fatPct' ? '%p' : u)}</em>` : ''}</div>`;
     }).join('')}</div>
     ${a.body.length < 2 ? '<p class="st-empty sm">한 번 더 측정하면 변화를 비교해 드려요.</p>' : ''}
-    <a href="#/analytics" class="st-link">측정값 추가 · 그래프 ${icon('chevron')}</a></section>`;
+    <a href="#/body" class="st-link">몸 기록 · 진행 사진 ${icon('chevron')}</a></section>`;
 }
 
 export function render(root, st) {
@@ -133,7 +133,7 @@ export function render(root, st) {
     root.innerHTML = `<div class="wp st">${head}
       <section class="st-card st-zero"><p>아직 분석할 기록이 없어요.<br>운동을 기록하거나 인바디 결과를 넣으면 여기서 내 상태를 정리해 드려요.</p>
         <a href="#/training" class="st-go">운동 시작하기 ${icon('chevron')}</a>
-        <a href="#/analytics" class="st-link">인바디 기록하기 ${icon('chevron')}</a></section></div>`;
+        <a href="#/body" class="st-link">인바디 기록하기 ${icon('chevron')}</a></section></div>`;
     return;
   }
   const maxSets = Math.max(1, ...a.parts.map(p => p.sets));

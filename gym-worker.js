@@ -69,6 +69,10 @@ const assets = [
   // 운동 기록 화면·크루 탭이 불러오는 모듈 — 빠지면 인터넷이 안 되는 헬스장에서 앱이 열리지 않는다
   './js/workout/superset.js',
   './js/workout/warmup.js',
+  './js/workout/plates.js',
+  './js/views/body.js',
+  './js/utils/photoStore.js',
+  './js/utils/bodyLog.js',
   './js/views/crewRank.js',
   './js/utils/crewRank.js',
   './js/views/crewCalendar.js',

@@ -13,6 +13,7 @@ import * as growth from './views/growth.js';
 import * as status from './views/status.js';
 import * as posture from './views/posture.js';
 import * as report from './views/report.js';
+import * as bodyLog from './views/body.js';
 
 export const ROUTES = [
   { id: 'home', en: 'HOME', ko: '홈', tab: '홈', icon: 'home', view: home, mobile: true },
@@ -25,6 +26,7 @@ export const ROUTES = [
   { id: 'community', en: 'CREW', ko: '커뮤니티', tab: '크루', icon: 'community', view: community, mobile: true },
   { id: 'mypage', en: 'MY', ko: '마이페이지', tab: 'MY', icon: 'mypage', view: mypage },
   { id: 'report', en: 'REPORT', ko: '분석 리포트', icon: 'analytics', view: report, hidden: true },
+  { id: 'body', en: 'BODY', ko: '몸 기록', icon: 'body', view: bodyLog, hidden: true },
   { id: 'posture', en: 'POSTURE', ko: '체형교정', icon: 'body', view: posture, hidden: true },
   { id: 'admin', en: 'ADMIN', ko: '관리자', icon: 'settings', view: admin, hidden: true },
 ];

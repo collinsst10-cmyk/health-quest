@@ -2,14 +2,15 @@
 // 입력은 즉시 저장되고(화면은 다시 그리지 않음), 구조 변경(세트 추가·완료 등)만 다시 그린다.
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
-import { choose, promptSheet, confirmSheet } from '../ui/sheet.js';
+import { choose, promptSheet, confirmSheet, openSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
-import { getState, sessionActions as A, records, exById, exerciseRest } from '../workout/state.js';
-import { lastPerformance, isFilled, e1rm, exerciseSeries, doneSessions } from '../workout/calc.js';
+import { getState, sessionActions as A, records, exById, exerciseRest, updateSettings } from '../workout/state.js';
+import { lastPerformance, isFilled, e1rm, exerciseSeries, doneSessions, repMaxTable, prHistory, weightForReps } from '../workout/calc.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
 import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, setBadge, setName, setNo, secText, w } from '../ui/format.js';
 import { groupOf, nextInRound, groupLetter } from '../workout/superset.js';
 import { warmupPlan } from '../workout/warmup.js';
+import { platesFor, platesOf, barOf, sideText, totalOf, groupPlates, plateColor, BARS } from '../workout/plates.js';
 import { cardioFields, bodyPartOf } from '../data/bodyParts.js';
 import { muscleTile } from '../ui/muscleMap.js';
 import { lineChart } from '../ui/charts.js';
@@ -154,7 +155,7 @@ export function loggerAction(action, el, t, session) {
       const by = el.dataset.by != null ? +el.dataset.by : +el.dataset.sign * stepOf(f, we);
       // 바벨 첫 무게는 빈 봉(20kg)부터
       const bar = f === 'kg' && !start && by > 0 && exById(we.exId)?.equip === '바벨' && unit() === 'kg';
-      A.updateSet(t, weId, setId, parse(f, bar ? 20 : Math.max(0, round2(start + by))), false);
+      A.updateSet(t, weId, setId, parse(f, bar ? barOf(getState().settings, 'kg') : Math.max(0, round2(start + by))), false);
       if (getState().settings.vibrate) navigator.vibrate?.(8);
       return true;
     }
@@ -189,6 +190,8 @@ export function loggerAction(action, el, t, session) {
     case 'we-info': openLibrary({ mode: 'browse', detail: we.exId }); return true;
     case 'we-note': editNote(t, we); return true;
     case 'we-rest': restMenu(t, we); return true;
+    case 'plates': openPlates(t, we, set, session); return true;
+    case 'best-fill': fillFromBest(t, we, +el.dataset.kg, +el.dataset.reps); return true;
     default: return false;
   }
 }
@@ -204,6 +207,8 @@ export function loggerInput(el, t) {
   const cellEl = el.closest('.wl')?.querySelector(`.wl-set[data-set="${setId}"] [data-show="${f}"]`);
   if (cellEl) { cellEl.textContent = el.value || cellEl.dataset.ref || '–'; cellEl.classList.toggle('ghost', !el.value); }
   el.classList.remove('ref');
+  // 원판 줄도 무게를 따라 바로 다시 계산
+  if (f === 'kg') { const pl = el.closest('.wl-pad')?.querySelector('[data-plates]'); if (pl) pl.innerHTML = plateLine(el.value); }
   return true;
 }
 
@@ -300,7 +305,7 @@ async function addWarmups(t, we, session) {
     if (!(target > 0)) { toast('무게를 숫자로 넣어 주세요', 'warn'); return; }
   }
   const barbell = exById(we.exId)?.equip === '바벨';
-  const plan = warmupPlan(target, { step: stepOf('kg', we), bar: barbell ? (unit() === 'kg' ? 20 : 45) : 0 });
+  const plan = warmupPlan(target, { step: stepOf('kg', we), bar: barbell ? barOf(getState().settings, unit()) : 0 });
   if (!plan.length) { toast(`${target}${unit()}는 가벼워서 웜업 없이 바로 해도 돼요`); return; }
   const r = A.addWarmups(t, we.id, plan.map(x => ({ kg: fromW(x.kg), reps: x.reps })), fromW(target));
   if (r?.ok) toast(`웜업 ${r.n}세트를 넣었어요 · ${plan.map(x => `${x.kg}×${x.reps}`).join(', ')} (본 세트 ${target}${unit()})`);
@@ -487,6 +492,7 @@ function padHtml(session, we, set, cur) {
         ${chips && fields.length <= 2 ? `<div class="wl-chips" role="group" aria-label="${FIELD_LABEL[f]} 빠른 선택">${chips}</div>` : ''}
       </div>`;
     }).join('')}</div>
+    ${fields.some(([f]) => f === 'kg') && usesPlates(we) ? `<button type="button" class="wl-plates" data-action="plates" data-plates>${plateLine(shown(set, 'kg') !== '' ? shown(set, 'kg') : ref ? shown(ref.set, 'kg') : '')}</button>` : ''}
   </div>`;
 }
 
@@ -578,7 +584,7 @@ function sessionBar(clockText, paused) {
  * 진행 중 운동의 기록 화면. 머리줄·운동 바꾸기·탭·아래 고정 버튼까지 그린다.
  * @param {{tab: 'log'|'info'|'trend', clockText: string, paused: boolean, backHref: string}} o
  */
-export function exercisePage(session, focusId, { tab = 'log', clockText = '', paused = false, sel = null } = {}) {
+export function exercisePage(session, focusId, { tab = 'log', clockText = '', paused = false, sel = null, bestReps = 8 } = {}) {
   const list = session.exercises;
   if (!list.length) {
     return `<header class="wl-top ${paused ? 'paused' : ''}"><a href="#/training?pick=1" class="wl-back" aria-label="운동 고르기">${icon('back')}<span>운동 고르기</span></a>
@@ -602,7 +608,7 @@ export function exercisePage(session, focusId, { tab = 'log', clockText = '', pa
   const chain = cur && group.length ? nextInRound(session, we) : null; // 이 세트를 마치면 쉬지 않고 넘어갈 운동
   const rest = cur && !chain ? (cur.rest ?? exerciseRest(we)) : 0;
   const ssBar = group.length ? `<div class="ss-bar" data-we="${we.id}"><b>슈퍼세트 ${groupLetter(session, we)}</b><span>${group.map(x => `<i class="${x === we ? 'on' : ''}">${esc(x.name)}</i>`).join('<span aria-hidden="true">→</span>')}</span><small>${chain ? '이 세트 끝나면 바로 다음 운동' : '이 세트 끝나면 휴식'}</small></div>` : '';
-  const tabs = [['log', '기록'], ['info', '정보'], ['trend', '기록 추이']];
+  const tabs = [['log', '기록'], ['info', '정보'], ['trend', '기록 추이'], ...(we.track === 'wr' ? [['best', '최고 기록']] : [])];
   return `
     <header class="wl-top ${paused ? 'paused' : ''}">
       <a href="${back}" class="wl-back" aria-label="${esc(bp?.ko || '')} 운동 목록으로 (운동은 계속 이어져요)">${icon('back')}<span>${esc(bp?.ko || '운동')} 목록</span></a>
@@ -617,7 +623,7 @@ export function exercisePage(session, focusId, { tab = 'log', clockText = '', pa
     }).join('')}</nav>` : ''}
     <div class="wl-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-action="wl-tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${ssBar}
-    <div class="wl-body">${tab === 'info' ? infoTab(we, ex) : tab === 'trend' ? trendTab(session, we) : logTab(session, we, ex, cur, padSet)}</div>
+    <div class="wl-body">${tab === 'info' ? infoTab(we, ex) : tab === 'trend' ? trendTab(session, we) : tab === 'best' && we.track === 'wr' ? bestTab(session, we, bestReps) : logTab(session, we, ex, cur, padSet)}</div>
     <div class="wl-foot ${tab === 'log' && padSet ? 'has-pad' : ''}">
       ${tab === 'log' && padSet ? padHtml(session, we, padSet, cur) : ''}
       <div class="wl-btns" data-we="${we.id}" ${cur ? `data-set="${cur.id}"` : ''}>
@@ -627,4 +633,189 @@ export function exercisePage(session, focusId, { tab = 'log', clockText = '', pa
             : `<button type="button" class="btn primary big wl-go" data-action="finish">${icon('check')} 운동 완료</button>`}`}
       </div>
     </div>`;
+}
+
+// ---------- 원판 계산기 (바벨 운동) ----------
+const usesPlates = we => we.track === 'wr' && exById(we.exId)?.equip === '바벨' && getState().settings.plateLine !== false;
+const plateCfg = () => { const st = getState().settings; const u = unit(); return { u, bar: barOf(st, u), plates: platesOf(st, u) }; };
+const fmtN = v => `${Math.round(v * 100) / 100}`;
+
+/** 원판 하나의 크기 (가장 큰 원판 = 1) */
+function plateSize(p, u) {
+  const max = u === 'lb' ? 45 : 25;
+  return { h: Math.max(0.36, Math.min(1, 0.3 + 0.7 * Math.sqrt(p / max))), w: Math.max(0.45, Math.min(1, 0.4 + 0.6 * (p / max))) };
+}
+function plateEl(p, u, big) {
+  const { h, w: wd } = plateSize(p, u);
+  const light = (u === 'kg' && p === 5) || (u === 'lb' && p === 10);
+  return `<i class="pl-p${light ? ' light' : ''}" style="--c:${plateColor(p, u)};height:${Math.round(h * (big ? 100 : 26))}${big ? '%' : 'px'};width:${Math.round(wd * (big ? 20 : 7))}px" aria-hidden="true"></i>`;
+}
+
+/** 무게 칸 아래 한 줄: 「한쪽에 20 + 5 + 1.25」 */
+function plateLine(value) {
+  const { u, bar, plates } = plateCfg();
+  const r = platesFor(+value, { bar, plates });
+  const mini = r.ok && r.side.length ? `<span class="wl-pl-mini">${r.side.slice(0, 6).map(p => plateEl(p, u, false)).join('')}</span>` : `<span class="wl-pl-mini">${icon('plus')}</span>`;
+  const text = r.empty ? '원판 계산기'
+    : r.light ? `빈 봉(${fmtN(bar)}${u})보다 가벼워요`
+    : r.ok ? (r.side.length ? `한쪽에 ${sideText(r.side)}` : '빈 봉만')
+    : `원판으로 못 맞춰요${r.below != null || r.above != null ? ` · ${[r.below, r.above].filter(x => x != null).map(fmtN).join(' 또는 ')}${u}` : ''}`;
+  return `${mini}<span class="wl-pl-t"><b>${text}</b><small>빈 봉 ${fmtN(bar)}${u} 기준</small></span><em>원판 보기 ${icon('chevron')}</em>`;
+}
+
+/** 양쪽 바벨 그림 (side = 한쪽 원판, 안쪽부터) */
+function barbellHtml(side, u) {
+  const half = [...side].map(p => plateEl(p, u, true)).join('');
+  const left = [...side].reverse().map(p => plateEl(p, u, true)).join('');
+  return `<div class="pl-bb" role="img" aria-label="${side.length ? `한쪽에 ${sideText(side)}` : '빈 봉'}"><span class="pl-side l">${left}</span><span class="pl-sleeve"></span><span class="pl-shaft"></span><span class="pl-sleeve"></span><span class="pl-side">${half}</span></div>`;
+}
+
+function openPlates(t, we, set, session) {
+  const ui = { mode: 'calc', side: [] };
+  const target = () => {
+    const cur = we.sets.find(x => x.id === set?.id) || set;
+    const own = shown(cur, 'kg');
+    if (own !== '') return +own;
+    const prev = lastPerformance(getState().sessions, we.exId, session.id, session.startedAt);
+    const ref = reference(we, we.sets.indexOf(cur), prev);
+    return +(shown(ref?.set, 'kg') || 0);
+  };
+  const label = set ? setName(set.kind, setNo(we.sets, we.sets.indexOf(set))) : '';
+  const put = kg => { if (set) A.updateSet(t, we.id, set.id, parse('kg', kg), false); };
+  openSheet({
+    title: `원판 · ${we.name}`,
+    render: () => {
+      const { u, bar, plates } = plateCfg();
+      const seg = `<div class="pl-seg" role="tablist">${[['calc', '무게 → 원판'], ['build', '원판 → 무게']].map(([k, l]) => `<button type="button" role="tab" class="${ui.mode === k ? 'on' : ''}" aria-selected="${ui.mode === k}" data-action="pl-mode" data-v="${k}">${l}</button>`).join('')}</div>`;
+      const bars = `<div class="pl-bars">${BARS[u].map(([v, l]) => `<button type="button" class="chip sm ${Math.abs(v - bar) < 1e-9 ? 'active' : ''}" data-action="pl-bar" data-v="${v}">${l} ${v}${u}</button>`).join('')}<button type="button" class="chip sm ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : 'active'}" data-action="pl-bar-own">직접 ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : `${fmtN(bar)}${u}`}</button></div>`;
+      if (ui.mode === 'calc') {
+        const kg = target();
+        const r = platesFor(kg, { bar, plates });
+        const legend = r.ok && r.side.length ? `<p class="pl-cap">한쪽에 이렇게 끼우세요 (안쪽부터)</p><div class="pl-legend">${groupPlates(r.side).map(([p, n]) => `<span>${plateEl(p, u, false)}${fmtN(p)} × ${n}</span>`).join('')}</div>` : '';
+        const warn = r.empty ? '<p class="pl-msg">무게를 먼저 넣어 주세요</p>'
+          : r.light ? `<p class="pl-msg">빈 봉(${fmtN(bar)}${u})보다 가벼운 무게예요</p>`
+          : !r.ok ? `<div class="pl-warn"><b>${fmtN(kg)}${u}은 지금 원판으로 못 맞춰요.</b> 가까운 무게를 골라 주세요.<div class="pl-alt">${[r.below, r.above].filter(x => x != null).map(v => `<button type="button" data-action="pl-use" data-v="${v}">${fmtN(v)}${u}</button>`).join('')}</div></div>`
+          : !r.side.length ? '<p class="pl-msg">원판 없이 빈 봉만 들면 돼요</p>' : '';
+        return `${seg}<div class="pl-top"><div><small>목표 무게${label ? ` · ${esc(label)}` : ''}</small><b>${fmtN(kg)}<i>${u}</i></b></div></div>${bars}
+          ${barbellHtml(r.ok ? r.side : [], u)}${legend}${warn}
+          <div class="sheet-foot pl-foot"><button type="button" class="btn ghost" data-action="pl-settings">원판 · 봉 설정</button><button type="button" class="btn primary" data-action="pl-close">닫기</button></div>`;
+      }
+      const total = totalOf(bar, ui.side);
+      const counts = new Map(groupPlates(ui.side));
+      return `${seg}<div class="pl-top"><div><small>합계 (빈 봉 ${fmtN(bar)}${u} + 양쪽)</small><b>${fmtN(total)}<i>${u}</i></b></div><span>한쪽 ${fmtN((total - bar) / 2)}${u}</span></div>${bars}
+        ${barbellHtml([...ui.side].sort((a, b) => b - a), u)}
+        <p class="pl-cap">누를 때마다 한쪽에 하나씩 끼워요</p>
+        <div class="pl-grid">${plates.map(p => `<button type="button" class="pl-tile" data-action="pl-add" data-v="${p}">${plateEl(p, u, false)}<b>${fmtN(p)}</b>${counts.get(p) ? `<em>${counts.get(p)}</em>` : ''}</button>`).join('')}
+          <button type="button" class="pl-tile txt" data-action="pl-undo" ${ui.side.length ? '' : 'disabled'}>하나<br>빼기</button><button type="button" class="pl-tile txt" data-action="pl-clear" ${ui.side.length ? '' : 'disabled'}>모두<br>빼기</button></div>
+        <div class="sheet-foot pl-foot">${set ? `<button type="button" class="btn primary big" data-action="pl-put">${esc(label)}에 ${fmtN(total)}${u} 넣기</button>` : ''}</div>`;
+    },
+    onAction: (a, el) => {
+      const { u } = plateCfg();
+      const st = getState().settings;
+      switch (a) {
+        case 'pl-mode': ui.mode = el.dataset.v; if (ui.mode === 'build' && !ui.side.length) { const { bar, plates } = plateCfg(); const r = platesFor(target(), { bar, plates }); if (r.ok) ui.side = [...r.side]; } return true;
+        case 'pl-bar': updateSettings({ plateBar: { ...(st.plateBar || {}), [u]: +el.dataset.v } }); return true;
+        case 'pl-bar-own':
+          promptSheet(`빈 봉 무게 (${u})`, { value: String(barOf(st, u)), placeholder: '예: 스미스 머신 15', ok: '저장', maxlength: 5 }).then(v => {
+            const n = +String(v ?? '').replace(',', '.');
+            if (v != null && n >= 0 && n < 100) updateSettings({ plateBar: { ...(getState().settings.plateBar || {}), [u]: n } });
+            openPlates(t, we, set, session);
+          });
+          return false;
+        case 'pl-use': put(+el.dataset.v); return true;
+        case 'pl-add': ui.side.push(+el.dataset.v); return true;
+        case 'pl-undo': { const i = ui.side.lastIndexOf(Math.min(...ui.side)); ui.side.splice(i, 1); return true; }
+        case 'pl-clear': ui.side = []; return true;
+        case 'pl-put': put(totalOf(plateCfg().bar, ui.side)); toast(`${label}에 ${fmtN(totalOf(plateCfg().bar, ui.side))}${u}를 넣었어요`); return 'close';
+        case 'pl-settings': openPlateSettings(); return false;
+        case 'pl-close': return 'close';
+        default: return false;
+      }
+    },
+  });
+}
+
+/** 원판·봉 설정 (MY에서도 연다) */
+export function openPlateSettings() {
+  openSheet({
+    title: '원판 · 봉 설정',
+    render: () => {
+      const st = getState().settings;
+      const u = unit();
+      const bar = barOf(st, u);
+      const off = new Set((st.plateOff?.[u] || []).map(Number));
+      return `<div class="field">기본 빈 봉<div class="chips wrap">${BARS[u].map(([v, l]) => `<button type="button" class="chip sm ${Math.abs(v - bar) < 1e-9 ? 'active' : ''}" data-action="bar" data-v="${v}">${l} ${v}${u}</button>`).join('')}</div></div>
+        <div class="field">우리 헬스장에 있는 원판 <small class="muted">없는 원판은 눌러서 끄기</small>
+          <div class="pl-grid set">${(u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25, 0.5]).map(p => `<button type="button" class="pl-tile ${off.has(p) ? 'off' : ''}" data-action="plate" data-v="${p}" aria-pressed="${!off.has(p)}">${plateEl(p, u, false)}<b>${fmtN(p)}</b><small>${off.has(p) ? '없음' : '있음'}</small></button>`).join('')}</div></div>
+        <label class="set-row pl-line"><span class="sr-label">원판 줄 보이기<small>바벨 운동 무게 칸 아래 「한쪽에 …」</small></span><input type="checkbox" class="switch" data-action="line" ${st.plateLine !== false ? 'checked' : ''}></label>`;
+    },
+    onAction: (a, el) => {
+      const st = getState().settings;
+      const u = unit();
+      if (a === 'bar') { updateSettings({ plateBar: { ...(st.plateBar || {}), [u]: +el.dataset.v } }); return true; }
+      if (a === 'plate') {
+        const cur = new Set((st.plateOff?.[u] || []).map(Number));
+        const p = +el.dataset.v;
+        if (cur.has(p)) cur.delete(p); else cur.add(p);
+        if (cur.size >= (u === 'lb' ? 6 : 8)) { toast('원판이 하나는 있어야 해요', 'warn'); return false; }
+        updateSettings({ plateOff: { ...(st.plateOff || {}), [u]: [...cur] } });
+        return true;
+      }
+      if (a === 'line') { updateSettings({ plateLine: el.checked }); return false; }
+      return false;
+    },
+  });
+}
+
+// ---------- 최고 기록 탭: RM 표 · 신기록 모음 · 무게 정하기 ----------
+const PR_NAME = { e1rm: '추정 1RM', kg: '최고 중량', volume: '볼륨 최고' };
+const prTag = t => (t.kind === 'rm' ? `${t.reps}RM 신기록` : `${PR_NAME[t.kind]} ${t.kind === 'volume' ? w(t.value, 0) : w(t.value)}`);
+
+/** 무게를 기구 단위로 내림 (화면 단위) */
+const floorStep = (v, step) => Math.floor(v / step + 1e-9) * step;
+
+export function bestTab(session, we, pick = 8) {
+  const st = getState();
+  if (we.track !== 'wr') return '<div class="wp-empty">무게 운동에서만 볼 수 있어요</div>';
+  const { oneRm, rows } = repMaxTable(st.sessions, we.exId);
+  if (!(oneRm > 0)) return '<div class="wp-empty">이 운동을 한 번 끝내면 횟수별 최고 기록이 쌓여요</div>';
+  const hist = prHistory(st.sessions, we.exId);
+  const u = unit();
+  const step = stepOf('kg', we);
+  const fit = kg => fmtN(floorStep(toW(kg), step));
+  const top = hist.find(h => h.tags.some(x => x.kind === 'e1rm')) || hist[hist.length - 1];
+  const month = todayMonth();
+  const monthN = hist.filter(h => h.date.startsWith(month) && h.tags.length).length;
+  const first = hist[hist.length - 1];
+  const bestKg = Math.max(...rows.map(r => r.kg));
+  const showRows = rows.filter(r => [1, 3, 5, 6, 8, 10, 12].includes(r.reps));
+  const recKg = floorStep(toW(weightForReps(oneRm, pick)), step);
+  const prevSame = lastPerformance(st.sessions, we.exId, session.id, session.startedAt)?.sets.filter(x => +x.reps >= pick && x.kind !== 'W').map(x => toW(x.kg)) || [];
+  const did = prevSame.length ? Math.max(...prevSame) : 0;
+  const open = we.sets.filter(x => !x.done && x.kind !== 'W').length;
+  return `<div class="wl-best" data-we="${we.id}">
+    <div class="wb-hero"><div><small>추정 1RM</small><b>${fmtN(Math.round(toW(oneRm) * 10) / 10)}<i>${u}</i></b></div>
+      ${top ? `<span>${fmtN(toW(top.top.kg))}${u} × ${top.top.reps}회에서 계산<br>${esc(shortKo(top.date))}</span>` : ''}</div>
+    <h3>횟수별 최고 <small>회색은 추정 1RM으로 본 값</small></h3>
+    <div class="wb-rm" role="table">
+      <div class="wb-r h" role="row"><span>횟수</span><span>실제 최고</span><span>추정</span></div>
+      ${showRows.map(r => `<div class="wb-r${hist[0]?.tags.some(x => x.kind === 'rm' && x.reps === r.reps) ? ' pr' : ''}" role="row"><span><b>${r.reps}회</b></span><span>${r.kg > 0 ? `<b>${fmtN(toW(r.kg))}</b><small>${esc(shortKo(r.date, true))}</small>` : '<b class="none">—</b>'}</span><span class="est">${fit(r.est)}</span></div>`).join('')}
+    </div>
+    <h3>무게 정하기 <small>하고 싶은 횟수를 고르세요</small></h3>
+    <div class="wb-pick" role="group" aria-label="횟수">${[3, 5, 8, 10, 12].map(r => `<button type="button" class="${r === pick ? 'on' : ''}" data-action="best-reps" data-v="${r}" aria-pressed="${r === pick}"><b>${r}회</b><small>${fit(weightForReps(oneRm, r))}${u}</small></button>`).join('')}</div>
+    <div class="wb-ans"><small>${pick}회 추천 무게 · 1RM의 ${Math.round((fromW(recKg) / oneRm) * 100)}%</small><b>${fmtN(recKg)}<i>${u}</i></b>
+      <p>${did >= recKg - 1e-9 && did > 0 ? `지난번 ${fmtN(did)}${u}로 ${pick}회 이상 했으니 <b>${fmtN(did + step)}${u}</b>에 도전해 봐도 좋아요.` : '지난 기록의 추정 1RM으로 계산했어요. 컨디션에 맞게 조절하세요.'}</p></div>
+    ${session.status !== 'done' && open ? `<button type="button" class="btn primary big wb-fill" data-action="best-fill" data-kg="${recKg}" data-reps="${pick}">남은 세트를 ${fmtN(recKg)}${u} × ${pick}회로 채우기</button>` : ''}
+    <h3>신기록 모음 <small>이번 달 ${monthN}번 · 처음보다 ${first ? `+${fmtN(Math.round((toW(bestKg) - toW(first.top.kg)) * 10) / 10)}${u}` : '—'}</small></h3>
+    <ol class="wb-tl">${hist.slice(0, 12).map(h => `<li class="${h.first ? 'first' : ''}"><small>${esc(shortKo(h.date))}${h.first ? ' · 첫 기록' : ''}</small><b>${fmtN(toW(h.top.kg))}${u} × ${h.top.reps}회</b>${h.tags.length ? `<span>${h.tags.map(x => `<em class="${x.kind === 'volume' ? 'g' : ''}">${esc(prTag(x))}</em>`).join('')}</span>` : ''}</li>`).join('')}</ol>
+  </div>`;
+}
+const todayMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const shortKo = (k, short = false) => { if (!k) return ''; const [, m, d] = k.split('-').map(Number); return short ? `${m}/${d}` : `${m}월 ${d}일`; };
+
+/** 「남은 세트를 75kg × 8회로 채우기」 — 아직 안 한 본 세트만 */
+function fillFromBest(t, we, kgDisplay, reps) {
+  const open = we.sets.filter(x => !x.done && x.kind !== 'W');
+  open.forEach((x, i) => A.updateSet(t, we.id, x.id, { kg: fromW(kgDisplay), reps }, i < open.length - 1));
+  toast(`남은 ${open.length}세트를 ${fmtN(kgDisplay)}${unit()} × ${reps}회로 채웠어요`);
 }

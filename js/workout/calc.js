@@ -171,6 +171,74 @@ export function exerciseSeries(sessions, exId) {
   });
 }
 
+// ---------- 최고 기록 탭: 횟수별 최고 무게(RM 표) · 신기록 이력 · 무게 추천 ----------
+export const RM_REPS = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+/** 추정 1RM에서 r회에 들 수 있는 무게 (e1rm 공식의 역, 12회 초과는 12회로) */
+export const weightForReps = (oneRm, r) => (oneRm > 0 && r > 0 ? oneRm / (1 + Math.min(r, 12) / 30) : 0);
+/** 무게로 할 수 있는 대략의 횟수 */
+export const repsForWeight = (oneRm, kg) => (oneRm > 0 && kg > 0 ? Math.max(1, Math.round(30 * (oneRm / kg - 1))) : 0);
+
+/**
+ * 횟수별 실제 최고: r회 이상 한 세트 중 가장 무거운 무게와 그 날짜 (무게 운동만, 웜업 제외)
+ * @returns {{ reps: number, kg: number, date: string, est: number }[]} est = 지금 추정 1RM으로 본 r회 무게
+ */
+export function repMaxTable(sessions, exId, reps = RM_REPS) {
+  const rows = reps.map(r => ({ reps: r, kg: 0, date: '', est: 0 }));
+  let best = 0;
+  for (const s of doneSessions(sessions)) {
+    for (const we of s.exercises) {
+      if (we.exId !== exId || we.track !== 'wr') continue;
+      for (const x of workSets(we)) {
+        const kg = +x.kg, n = +x.reps;
+        if (!(kg > 0 && n > 0)) continue;
+        best = Math.max(best, e1rm(kg, n));
+        for (const row of rows) if (n >= row.reps && kg > row.kg + 1e-9) { row.kg = kg; row.date = s.date; }
+      }
+    }
+  }
+  for (const row of rows) row.est = weightForReps(best, row.reps);
+  return { oneRm: best, rows };
+}
+
+// 1회 최고는 「최고 중량」과 같아 따로 세지 않는다
+const PR_REPS = [3, 5, 8, 10];
+/**
+ * 신기록 이력 (최근 것부터). 세션마다 깬 기록 이름표: e1rm · kg(최고 중량) · rm(r회 최고) · volume
+ * 첫 기록은 기준일 뿐 신기록으로 세지 않고 first: true 로 남긴다.
+ */
+export function prHistory(sessions, exId) {
+  const out = [];
+  const best = { e1rm: 0, kg: 0, volume: 0, rm: {} };
+  let seen = false;
+  for (const s of doneSessions(sessions)) {
+    const sets = s.exercises.filter(we => we.exId === exId && we.track === 'wr').flatMap(workSets).filter(x => +x.kg > 0 && +x.reps > 0);
+    if (!sets.length) continue;
+    const top = [...sets].sort((a, b) => e1rm(+b.kg, +b.reps) - e1rm(+a.kg, +a.reps))[0];
+    const cand = {
+      e1rm: e1rm(+top.kg, +top.reps),
+      kg: Math.max(...sets.map(x => +x.kg)),
+      volume: sum(sets, x => +x.kg * +x.reps),
+    };
+    const tags = [];
+    if (seen) {
+      if (cand.e1rm > best.e1rm + 1e-9) tags.push({ kind: 'e1rm', value: cand.e1rm });
+      if (cand.kg > best.kg + 1e-9) tags.push({ kind: 'kg', value: cand.kg });
+      if (cand.volume > best.volume + 1e-9) tags.push({ kind: 'volume', value: cand.volume });
+    }
+    for (const r of PR_REPS) {
+      const kg = Math.max(0, ...sets.filter(x => +x.reps >= r).map(x => +x.kg));
+      if (kg > 0 && seen && kg > (best.rm[r] || 0) + 1e-9) tags.push({ kind: 'rm', reps: r, value: kg });
+      if (kg > (best.rm[r] || 0)) best.rm[r] = kg;
+    }
+    best.e1rm = Math.max(best.e1rm, cand.e1rm);
+    best.kg = Math.max(best.kg, cand.kg);
+    best.volume = Math.max(best.volume, cand.volume);
+    if (!seen || tags.length) out.push({ date: s.date, sessionId: s.id, name: s.name || '', top: { kg: +top.kg, reps: +top.reps }, tags, first: !seen });
+    seen = true;
+  }
+  return out.reverse();
+}
+
 /** 기간 [from, to] (날짜 키, 포함) 통계 */
 export function periodStats(sessions, from, to, weeklyGoal = 3) {
   const list = doneSessions(sessions).filter(s => { const d = sessionDay(s); return d && (!from || d >= from) && (!to || d <= to); });

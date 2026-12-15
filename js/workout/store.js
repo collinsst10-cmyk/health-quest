@@ -34,6 +34,8 @@ export const DEFAULT_SETTINGS = {
   wakeLock: true, // 운동 중에만 화면 켜두기 (지원 브라우저)
   weightStep: 2.5,
   repStep: 1,
+  plateLine: true, // 바벨 운동 무게 칸 아래 「한쪽에 …」 원판 줄
+  // plateBar: { kg: 20 } 빈 봉 무게, plateOff: { kg: [15] } 헬스장에 없는 원판 — 없으면 기본값
 };
 
 export const DEFAULT_PROFILE = { nickname: '나', photo: '', career: '', prefer: [], goal: '', createdAt: null };

@@ -254,7 +254,8 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
 .wl-exs button.on { background: var(--wp-ink); border-color: var(--wp-ink); color: #fff; }
 .wl-exs button.on small { color: rgba(255, 255, 255, .7); }
 
-.wl-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+.wl-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 10px 0 12px; }
+.wl-tabs:has(> :nth-child(4)) button { font-size: .84rem; padding: 0 4px; }
 .wl-tabs button { min-height: 40px; border: 0; border-radius: 999px; background: var(--wp-gray); color: #5d636b; font: 700 .9rem var(--font); cursor: pointer; }
 .wl-tabs button.on { background: var(--wp-red); color: #fff; box-shadow: 0 6px 14px -8px rgba(229, 30, 42, .8); }
 
@@ -1304,3 +1305,106 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .an .hm.l0 { fill: #eceef1; }
 .an .map-tabs button, .an .map-parts button { border-color: transparent; background: var(--wp-gray); color: var(--wp-ink); font-weight: 700; }
 .an .map-tabs button[aria-pressed="true"], .an .map-parts button[aria-pressed="true"] { background: var(--wp-red); color: #fff; }
+
+/* ======================================================================
+   원판 계산기 — 기록 패드의 「한쪽에 …」 줄과 원판 시트 (테마 색을 따른다)
+   ====================================================================== */
+.wl-plates {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1.5px solid var(--wp-ink);
+  border-radius: 12px; background: #fff; color: var(--wp-ink); font: inherit; text-align: left; cursor: pointer;
+}
+.wl-plates:active { background: #fff6f6; }
+.wl-pl-mini { display: flex; align-items: center; gap: 1px; height: 26px; flex: none; }
+.wl-pl-mini .ico { width: 16px; height: 16px; color: var(--muted); }
+.wl-pl-t { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.wl-pl-t b { font-size: .84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-pl-t small { color: var(--muted); font-size: .68rem; font-weight: 700; }
+.wl-plates em { flex: none; display: inline-flex; align-items: center; color: var(--wp-red); font: normal 800 .74rem var(--font); }
+.wl-plates em .ico { width: 13px; height: 13px; }
+
+.pl-p { display: block; flex: none; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.pl-p.light { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35); }
+.pl-seg { display: flex; padding: 3px; margin-bottom: 12px; border-radius: 12px; background: var(--surface-2, #f1f2f4); }
+.pl-seg button { flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: 800 .86rem var(--font); cursor: pointer; }
+.pl-seg button.on { background: var(--surface-solid, #fff); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.pl-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin: 0 2px 8px; }
+.pl-top small { display: block; color: var(--muted); font-size: .74rem; font-weight: 800; }
+.pl-top b { font: italic 900 2.2rem/1 var(--num); }
+.pl-top b i { font-size: 1rem; margin-left: 2px; }
+.pl-top > span { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.pl-bars { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.pl-bb { display: flex; align-items: center; justify-content: center; height: 140px; margin: 6px 0; }
+.pl-side { display: flex; align-items: center; height: 100%; gap: 2px; min-width: 24px; }
+.pl-side.l { justify-content: flex-end; }
+.pl-side .pl-p { border-radius: 5px; }
+.pl-sleeve { width: 14px; height: 22px; border-radius: 3px; background: linear-gradient(#d9dce0, #9aa0a7); flex: none; }
+.pl-shaft { width: 72px; height: 12px; border-radius: 3px; background: linear-gradient(#c9cdd2, #8f959c); flex: none; }
+.pl-cap { margin: 2px 0 8px; color: var(--muted); font-size: .78rem; font-weight: 800; text-align: center; }
+.pl-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.pl-legend span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2, #f1f2f4); font: 800 .92rem var(--num); }
+.pl-msg { margin: 4px 0 10px; color: var(--muted); font-size: .86rem; font-weight: 700; text-align: center; }
+.pl-warn { margin: 6px 0 10px; padding: 10px 12px; border-radius: 14px; background: rgba(229, 30, 42, .08); border: 1px solid rgba(229, 30, 42, .3); font-size: .84rem; line-height: 1.5; }
+.pl-warn b { color: #e51e2a; }
+.pl-alt { display: flex; gap: 6px; margin-top: 8px; }
+.pl-alt button { flex: 1; min-height: 40px; border: 1px solid rgba(229, 30, 42, .35); border-radius: 10px; background: var(--surface-solid, #fff); color: var(--text); font: 800 .9rem var(--num); cursor: pointer; }
+.pl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.pl-tile {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 68px; padding: 8px 0; border: 0; border-radius: 14px;
+  background: var(--surface-2, #f1f2f4); color: var(--text); font: 900 .95rem var(--num); cursor: pointer; touch-action: manipulation;
+}
+.pl-tile .pl-p { height: 22px !important; width: 22px !important; border-radius: 50%; }
+.pl-tile:active { transform: scale(.96); }
+.pl-tile em { position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #e51e2a; color: #fff; font: normal 800 .74rem/22px var(--num); }
+.pl-tile small { color: var(--muted); font: 700 .66rem var(--font); }
+.pl-tile.txt { font: 800 .8rem/1.25 var(--font); }
+.pl-tile.off { opacity: .4; }
+.pl-tile:disabled { opacity: .45; cursor: default; }
+.pl-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pl-foot > .btn { width: 100%; min-height: 50px; }
+.pl-foot > .btn:only-child { grid-column: 1 / -1; }
+.pl-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); font-weight: 800; }
+.pl-line small { display: block; color: var(--muted); font-size: .74rem; font-weight: 700; }
+
+/* ======================================================================
+   최고 기록 탭 — RM 표 · 무게 정하기 · 신기록 모음
+   ====================================================================== */
+.wl-best h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 16px 0 8px; font-size: .95rem; font-weight: 800; }
+.wl-best h3 small { color: var(--muted); font-size: .72rem; font-weight: 700; }
+.wb-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 14px 16px; border-radius: 20px; background: var(--wp-ink); color: #fff; }
+.wb-hero small { color: #9aa0a7; font-size: .74rem; font-weight: 800; }
+.wb-hero b { display: block; font: italic 900 2.5rem/1 var(--num); }
+.wb-hero b i { font-size: 1rem; margin-left: 2px; }
+.wb-hero span { color: #c9ced4; font-size: .76rem; font-weight: 700; line-height: 1.55; text-align: right; }
+.wb-rm { border: 1px solid #e7e9ec; border-radius: 16px; overflow: hidden; }
+.wb-r { display: grid; grid-template-columns: 56px 1fr 72px; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-bottom: 1px solid #f0f1f3; font-size: .86rem; }
+.wb-r:last-child { border-bottom: 0; }
+.wb-r.h { min-height: 32px; background: #f6f7f8; color: var(--muted); font-size: .72rem; font-weight: 800; }
+.wb-r b { font: italic 900 1rem var(--num); }
+.wb-r b.none { color: #c4c8cd; }
+.wb-r small { margin-left: 6px; color: #a3a8ae; font: 700 .7rem var(--num); }
+.wb-r .est { color: #a3a8ae; font: italic 800 .95rem var(--num); text-align: right; }
+.wb-r.h .est { font: 800 .72rem var(--font); }
+.wb-r.pr { background: #fff6f6; }
+.wb-r.pr span:nth-child(2) b::after { content: "PR"; margin-left: 5px; padding: 1px 4px; border-radius: 5px; background: var(--wp-red); color: #fff; font: normal 800 .6rem var(--font); vertical-align: 2px; }
+.wb-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.wb-pick button { display: grid; gap: 2px; padding: 8px 0; border: 0; border-radius: 12px; background: var(--wp-gray); color: var(--wp-ink); cursor: pointer; }
+.wb-pick button b { font: 900 .9rem var(--font); }
+.wb-pick button small { color: var(--muted); font: 800 .7rem var(--num); }
+.wb-pick button.on { background: var(--wp-ink); color: #fff; }
+.wb-pick button.on small { color: #c9ced4; }
+.wb-ans { margin: 10px 0; padding: 12px 14px; border: 1.5px solid var(--wp-red); border-radius: 16px; background: #fff6f6; }
+.wb-ans small { color: var(--muted); font-size: .74rem; font-weight: 800; }
+.wb-ans > b { display: block; font: italic 900 2rem/1.1 var(--num); }
+.wb-ans > b i { font-size: .95rem; margin-left: 2px; }
+.wb-ans p { margin: 4px 0 0; color: #4b5058; font-size: .82rem; line-height: 1.5; }
+.wb-fill { width: 100%; min-height: 52px; border-radius: 16px; }
+.wb-tl { list-style: none; margin: 0; padding: 0 0 0 22px; position: relative; }
+.wb-tl::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: #eceef0; }
+.wb-tl li { position: relative; display: grid; gap: 2px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid #e7e9ec; border-radius: 14px; background: #fff; }
+.wb-tl li::before { content: ""; position: absolute; left: -21px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--wp-red); }
+.wb-tl li.first::before { border-color: #c4c8cd; }
+.wb-tl small { color: var(--muted); font-size: .72rem; font-weight: 800; }
+.wb-tl b { font-size: .95rem; font-weight: 800; }
+.wb-tl span { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.wb-tl em { padding: 3px 7px; border-radius: 7px; background: #ffe3e5; color: #c8141f; font: normal 800 .7rem var(--font); }
+.wb-tl em.g { background: var(--wp-gray); color: #4b5058; }

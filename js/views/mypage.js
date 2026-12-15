@@ -2,6 +2,8 @@
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, openSheet } from '../ui/sheet.js';
+import { openPlateSettings } from './logger.js';
+import { barOf } from '../workout/plates.js';
 import { installEnv, openInstallGuide } from '../ui/install.js';
 import { getState, updateProfile, updateSettings, exportAll, exportCsv, importAll, resetAll } from '../workout/state.js';
 import { doneSessions, sessionSummary } from '../workout/calc.js';
@@ -60,6 +62,8 @@ function recordSettings(s) {
       ${row('주간 운동 목표', `<span class="stepper"><button type="button" class="icon-btn" data-action="goal" data-v="-1" aria-label="줄이기">${icon('minus')}</button><b>${s.weeklyGoal}<small>일</small></b><button type="button" class="icon-btn" data-action="goal" data-v="1" aria-label="늘리기">${icon('plus')}</button></span>`)}
       ${row('중량 단위', seg('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']]))}
       ${linkRow('기록 세부 설정', 'more-settings', `${s.weightStep}${s.unit} · ${s.repStep}회 · ${s.distUnit}`)}
+      ${linkRow('원판 · 봉 설정', 'plate-settings', `빈 봉 ${barOf(s, s.unit)}${s.unit}${(s.plateOff?.[s.unit] || []).length ? ` · 없는 원판 ${s.plateOff[s.unit].join('·')}` : ''}`)}
+      ${linkRow('몸 기록 · 진행 사진', 'body', '체중 · 치수 · 사진')}
     </div>
 
     <h2 class="set-title" id="rest-settings">휴식 타이머</h2>
@@ -269,6 +273,8 @@ export function onAction(action, el, root, st) {
     }
     case 'edit-profile': openProfileEdit(); return false;
     case 'more-settings': openMoreSettings(); return false;
+    case 'plate-settings': openPlateSettings(); return false;
+    case 'body': location.hash = '#/body'; return false;
     case 'install': openInstallGuide(); return false;
     case 'community': location.hash = '#/community'; return false;
     case 'sync': syncNow().then(() => toast(account.state === 'ok' ? '기록을 계정과 맞췄습니다' : '지금은 동기화할 수 없습니다. 연결을 확인하세요', account.state === 'ok' ? '' : 'warn')); return false;

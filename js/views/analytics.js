@@ -157,6 +157,7 @@ function bodyBlock(st) {
   const lastV = pts[pts.length - 1], firstV = pts[0];
   return `<section class="panel body-panel">
     <h2 class="block-title">신체 변화 <span class="lock-note">${icon('lock')} 기본 비공개</span></h2>
+    <a href="#/body" class="body-link">${icon('body')} 몸 기록에서 진행 사진 · 치수 보기 ${icon('chevron')}</a>
     <div class="chips scroll-x">${BODY_METRICS.map(([k, l]) => `<button type="button" class="chip sm ${ui.bodyMetric === k ? 'active' : ''}" data-action="body-metric" data-v="${k}">${l}</button>`).join('')}</div>
     ${pts.length ? `<div class="body-now"><b>${lastV.y}<small>${m[2]}</small></b>${pts.length > 1 ? deltaAbs(lastV.y - firstV.y, v => `${Math.round(v * 10) / 10}${m[2]}`) : ''}<span class="muted sm">${lastV.x} 측정</span></div>` : ''}
     <div class="chart-wrap">${lineChart(pts, { fmt: v => `${Math.round(v * 10) / 10}`, empty: pts.length ? '2회 이상 측정하면 그래프가 그려집니다' : `${m[1]} 측정 기록이 없습니다` })}</div>
