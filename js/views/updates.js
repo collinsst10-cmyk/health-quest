@@ -16,11 +16,19 @@ export function onEnter() {
 export function render(root) {
   const list = PATCH_NOTES.filter(n => compareVersion(n.v, APP_VERSION) <= 0);
   root.innerHTML = `<div class="wp upd" data-top-title="업데이트 소식">
-    <div class="wp-head upd-head"><h1>업데이트 <em>소식</em></h1><p>지금 쓰는 버전 v${esc(APP_VERSION)}</p></div>
+    <div class="wp-head upd-head"><h1>업데이트 <em>소식</em></h1><button type="button" class="upd-close" data-action="upd-close" aria-label="업데이트 소식 닫기">×</button><p>지금 버전 v${esc(APP_VERSION)}</p></div>
     ${list.map((n, i) => `<article class="upd-card${i === 0 ? ' latest' : ''}">
       <header><span class="upd-v">v${esc(n.v)}</span>${fresh.has(n.v) ? '<span class="upd-new">NEW</span>' : ''}<time datetime="${esc(n.date)}">${koDate(n.date)}</time></header>
       <h2>${esc(n.title)}</h2>
       <ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     </article>`).join('')}
   </div>`;
+}
+
+export function onAction(action) {
+  if (action === 'upd-close') {
+    // 앱 안에서 들어왔으면 이전 화면으로, 바로 열었으면 MY로
+    if (history.length > 1) history.back(); else location.hash = '#/mypage';
+  }
+  return false;
 }

@@ -222,6 +222,9 @@
 .my .my-version a { color: inherit; text-decoration: none; }
 
 .upd { display: grid; gap: 12px; padding: 4px 14px 110px; }
+.upd .upd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.upd .upd-head p { grid-column: 1 / -1; }
+.upd-close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f1f2f4; color: #17191d; font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .upd .upd-head p { margin-top: 2px; color: #6b7078; font-size: .84rem; }
 .upd-card { padding: 14px 16px 12px; border: 1px solid #eceef1; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(20, 24, 30, .04), 0 8px 22px -16px rgba(20, 24, 30, .22); }
 .upd-card.latest { border-color: rgba(229, 30, 42, .35); }
