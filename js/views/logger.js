@@ -10,7 +10,7 @@ import { exerciseArt } from '../ui/exerciseArt.js';
 import { toW, fromW, toD, fromD, unit, withUnit, exUnit, distUnit, setText, partTag, SET_KINDS, setBadge, setName, setNo, secText, w } from '../ui/format.js';
 import { groupOf, nextInRound, groupLetter } from '../workout/superset.js';
 import { warmupPlan } from '../workout/warmup.js';
-import { platesFor, platesOf, barOf, sideText, totalOf, groupPlates, plateColor, BARS } from '../workout/plates.js';
+import { platesFor, platesOf, barOf, barFor, machineStart, sideText, totalOf, groupPlates, plateColor, BARS } from '../workout/plates.js';
 import { cardioFields, bodyPartOf } from '../data/bodyParts.js';
 import { muscleTile } from '../ui/muscleMap.js';
 import { lineChart } from '../ui/charts.js';
@@ -169,13 +169,13 @@ function loggerAction0(action, el, t, session) {
       const ref = reference(we, we.sets.indexOf(set), lastPerformance(getState().sessions, we.exId, session.id, session.startedAt));
       const start = +(shown(set, f) || shown(ref?.set, f) || 0);
       const by = el.dataset.by != null ? +el.dataset.by : +el.dataset.sign * stepOf(f, we);
-      // 바벨 첫 무게는 빈 봉(20kg / 45lb)부터
-      const bar = f === 'kg' && !start && by > 0 && exById(we.exId)?.equip === '바벨';
+      // 바벨 첫 무게는 빈 봉(20kg / 45lb)부터, 시작 무게가 있는 머신은 그 무게부터
+      const bar = f === 'kg' && !start && by > 0 && (exById(we.exId)?.equip === '바벨' || machineStart(we.exId) != null);
       // kg 기록을 lb로 보면(60kg = 132.3lb) 간격에 안 맞으니, 첫 −/+ 에서 간격 눈금(130·135)으로 맞춘다
       const step = stepOf(f, we);
       const odd = f === 'kg' && start && Math.abs(start * 4 - Math.round(start * 4)) > 1e-6;
       const base = odd ? (by > 0 ? Math.floor(start / step) : Math.ceil(start / step)) * step : start;
-      A.updateSet(t, weId, setId, parse(f, bar ? barOf(getState().settings, unit()) : Math.max(0, round2(base + by))), false);
+      A.updateSet(t, weId, setId, parse(f, bar ? barFor(getState().settings, unit(), we.exId) : Math.max(0, round2(base + by))), false);
       if (getState().settings.vibrate) navigator.vibrate?.(8);
       return true;
     }
@@ -241,7 +241,7 @@ function loggerInput0(el, t, f, weId, setId) {
   if (cellEl) { cellEl.textContent = el.value || cellEl.dataset.ref || '–'; cellEl.classList.toggle('ghost', !el.value); }
   el.classList.remove('ref');
   // 원판 줄도 무게를 따라 바로 다시 계산
-  if (f === 'kg') { const pl = el.closest('.wl-pad')?.querySelector('[data-plates]'); if (pl) pl.innerHTML = plateLine(el.value); }
+  if (f === 'kg') { const pl = el.closest('.wl-pad')?.querySelector('[data-plates]'); if (pl) pl.innerHTML = plateLine(el.value, pl.dataset.plates); }
   return true;
 }
 
@@ -341,8 +341,8 @@ async function addWarmups(t, we, session) {
   withUnit(u, () => warmupPut(t, we, target));
 }
 function warmupPut(t, we, target) {
-  const barbell = exById(we.exId)?.equip === '바벨';
-  const plan = warmupPlan(target, { step: stepOf('kg', we), bar: barbell ? barOf(getState().settings, unit()) : 0 });
+  const barbell = exById(we.exId)?.equip === '바벨' || machineStart(we.exId) != null;
+  const plan = warmupPlan(target, { step: stepOf('kg', we), bar: barbell ? barFor(getState().settings, unit(), we.exId) : 0 });
   if (!plan.length) { toast(`${target}${unit()}는 가벼워서 웜업 없이 바로 해도 돼요`); return; }
   const r = A.addWarmups(t, we.id, plan.map(x => ({ kg: fromW(x.kg), reps: x.reps })), fromW(target));
   if (r?.ok) toast(`웜업 ${r.n}세트를 넣었어요 · ${plan.map(x => `${x.kg}×${x.reps}`).join(', ')} (본 세트 ${target}${unit()})`);
@@ -534,7 +534,7 @@ function padHtml(session, we, set, cur) {
         ${chips && fields.length <= 2 ? `<div class="wl-chips" role="group" aria-label="${FIELD_LABEL[f]} 빠른 선택">${chips}</div>` : ''}
       </div>`;
     }).join('')}</div>
-    ${fields.some(([f]) => f === 'kg') && usesPlates(we) ? `<button type="button" class="wl-plates" data-action="plates" data-plates>${plateLine(shown(set, 'kg') !== '' ? shown(set, 'kg') : ref ? shown(ref.set, 'kg') : '')}</button>` : ''}
+    ${fields.some(([f]) => f === 'kg') && usesPlates(we) ? `<button type="button" class="wl-plates" data-action="plates" data-plates="${esc(we.exId)}">${plateLine(shown(set, 'kg') !== '' ? shown(set, 'kg') : ref ? shown(ref.set, 'kg') : '', we.exId)}</button>` : ''}
   </div>`;
 }
 
@@ -682,9 +682,11 @@ function exercisePage0(session, focusId, { tab = 'log', clockText = '', paused =
     </div>`;
 }
 
-// ---------- 원판 계산기 (바벨 운동) ----------
-const usesPlates = we => we.track === 'wr' && exById(we.exId)?.equip === '바벨' && getState().settings.plateLine !== false;
-const plateCfg = () => { const st = getState().settings; const u = unit(); return { u, bar: barOf(st, u), plates: platesOf(st, u) }; };
+// ---------- 원판 계산기 (바벨 운동 + 시작 무게가 있는 원판 머신) ----------
+const usesPlates = we => we.track === 'wr' && (exById(we.exId)?.equip === '바벨' || machineStart(we.exId) != null) && getState().settings.plateLine !== false;
+/** exId 가 시작 무게 있는 머신이면 bar = 기구 시작 무게, machine = true */
+const plateCfg = (exId = null) => { const st = getState().settings; const u = unit(); const machine = machineStart(exId, u) != null; return { u, bar: barFor(st, u, exId), plates: platesOf(st, u), machine }; };
+const emptyName = machine => (machine ? '빈 기구' : '빈 봉');
 const fmtN = v => `${Math.round(v * 100) / 100}`;
 
 /** 원판 하나의 크기 (가장 큰 원판 = 1) */
@@ -699,15 +701,15 @@ function plateEl(p, u, big) {
 }
 
 /** 무게 칸 아래 한 줄: 「한쪽에 20 + 5 + 1.25」 */
-function plateLine(value) {
-  const { u, bar, plates } = plateCfg();
+function plateLine(value, exId = null) {
+  const { u, bar, plates, machine } = plateCfg(exId);
   const r = platesFor(+value, { bar, plates });
   const mini = r.ok && r.side.length ? `<span class="wl-pl-mini">${r.side.slice(0, 6).map(p => plateEl(p, u, false)).join('')}</span>` : `<span class="wl-pl-mini">${icon('plus')}</span>`;
   const text = r.empty ? '원판 계산기'
-    : r.light ? `빈 봉(${fmtN(bar)}${u})보다 가벼워요`
-    : r.ok ? (r.side.length ? `한쪽에 ${sideText(r.side)}` : '빈 봉만')
+    : r.light ? `${emptyName(machine)}(${fmtN(bar)}${u})보다 가벼워요`
+    : r.ok ? (r.side.length ? `한쪽에 ${sideText(r.side)}` : `${emptyName(machine)}만`)
     : `원판으로 못 맞춰요${r.below != null || r.above != null ? ` · ${[r.below, r.above].filter(x => x != null).map(fmtN).join(' 또는 ')}${u}` : ''}`;
-  return `${mini}<span class="wl-pl-t"><b>${text}</b><small>빈 봉 ${fmtN(bar)}${u} 기준</small></span><em>원판 보기 ${icon('chevron')}</em>`;
+  return `${mini}<span class="wl-pl-t"><b>${text}</b><small>${machine ? '기구 시작 무게' : '빈 봉'} ${fmtN(bar)}${u} 기준</small></span><em>원판 보기 ${icon('chevron')}</em>`;
 }
 
 /** 양쪽 바벨 그림 (side = 한쪽 원판, 안쪽부터) */
@@ -733,24 +735,24 @@ function openPlates(t, we, set, session) {
   openSheet({
     title: `원판 · ${we.name}`,
     render: () => withUnit(U, () => {
-      const { u, bar, plates } = plateCfg();
+      const { u, bar, plates, machine } = plateCfg(we.exId);
       const seg = `<div class="pl-seg" role="tablist">${[['calc', '무게 → 원판'], ['build', '원판 → 무게']].map(([k, l]) => `<button type="button" role="tab" class="${ui.mode === k ? 'on' : ''}" aria-selected="${ui.mode === k}" data-action="pl-mode" data-v="${k}">${l}</button>`).join('')}</div>`;
-      const bars = `<div class="pl-bars">${BARS[u].map(([v, l]) => `<button type="button" class="chip sm ${Math.abs(v - bar) < 1e-9 ? 'active' : ''}" data-action="pl-bar" data-v="${v}">${l} ${v}${u}</button>`).join('')}<button type="button" class="chip sm ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : 'active'}" data-action="pl-bar-own">직접 ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : `${fmtN(bar)}${u}`}</button></div>`;
+      const bars = machine ? `<div class="pl-bars"><span class="chip sm active">기구 시작 무게 ${fmtN(bar)}${u}</span></div>` : `<div class="pl-bars">${BARS[u].map(([v, l]) => `<button type="button" class="chip sm ${Math.abs(v - bar) < 1e-9 ? 'active' : ''}" data-action="pl-bar" data-v="${v}">${l} ${v}${u}</button>`).join('')}<button type="button" class="chip sm ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : 'active'}" data-action="pl-bar-own">직접 ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : `${fmtN(bar)}${u}`}</button></div>`;
       if (ui.mode === 'calc') {
         const kg = target();
         const r = platesFor(kg, { bar, plates });
         const legend = r.ok && r.side.length ? `<p class="pl-cap">한쪽에 이렇게 끼우세요 (안쪽부터)</p><div class="pl-legend">${groupPlates(r.side).map(([p, n]) => `<span>${plateEl(p, u, false)}${fmtN(p)} × ${n}</span>`).join('')}</div>` : '';
         const warn = r.empty ? '<p class="pl-msg">무게를 먼저 넣어 주세요</p>'
-          : r.light ? `<p class="pl-msg">빈 봉(${fmtN(bar)}${u})보다 가벼운 무게예요</p>`
+          : r.light ? `<p class="pl-msg">${emptyName(machine)}(${fmtN(bar)}${u})보다 가벼운 무게예요</p>`
           : !r.ok ? `<div class="pl-warn"><b>${fmtN(kg)}${u}은 지금 원판으로 못 맞춰요.</b> 가까운 무게를 골라 주세요.<div class="pl-alt">${[r.below, r.above].filter(x => x != null).map(v => `<button type="button" data-action="pl-use" data-v="${v}">${fmtN(v)}${u}</button>`).join('')}</div></div>`
-          : !r.side.length ? '<p class="pl-msg">원판 없이 빈 봉만 들면 돼요</p>' : '';
+          : !r.side.length ? `<p class="pl-msg">원판 없이 ${emptyName(machine)}만 들면 돼요</p>` : '';
         return `${seg}<div class="pl-top"><div><small>목표 무게${label ? ` · ${esc(label)}` : ''}</small><b>${fmtN(kg)}<i>${u}</i></b></div></div>${bars}
           ${barbellHtml(r.ok ? r.side : [], u)}${legend}${warn}
           <div class="sheet-foot pl-foot"><button type="button" class="btn ghost" data-action="pl-settings">원판 · 봉 설정</button><button type="button" class="btn primary" data-action="pl-close">닫기</button></div>`;
       }
       const total = totalOf(bar, ui.side);
       const counts = new Map(groupPlates(ui.side));
-      return `${seg}<div class="pl-top"><div><small>합계 (빈 봉 ${fmtN(bar)}${u} + 양쪽)</small><b>${fmtN(total)}<i>${u}</i></b></div><span>한쪽 ${fmtN((total - bar) / 2)}${u}</span></div>${bars}
+      return `${seg}<div class="pl-top"><div><small>합계 (${emptyName(machine)} ${fmtN(bar)}${u} + 양쪽)</small><b>${fmtN(total)}<i>${u}</i></b></div><span>한쪽 ${fmtN((total - bar) / 2)}${u}</span></div>${bars}
         ${barbellHtml([...ui.side].sort((a, b) => b - a), u)}
         <p class="pl-cap">누를 때마다 한쪽에 하나씩 끼워요</p>
         <div class="pl-grid">${plates.map(p => `<button type="button" class="pl-tile" data-action="pl-add" data-v="${p}">${plateEl(p, u, false)}<b>${fmtN(p)}</b>${counts.get(p) ? `<em>${counts.get(p)}</em>` : ''}</button>`).join('')}
@@ -758,10 +760,10 @@ function openPlates(t, we, set, session) {
         <div class="sheet-foot pl-foot">${set ? `<button type="button" class="btn primary big" data-action="pl-put">${esc(label)}에 ${fmtN(total)}${u} 넣기</button>` : ''}</div>`;
     }),
     onAction: (a, el) => withUnit(U, () => {
-      const { u } = plateCfg();
+      const { u } = plateCfg(we.exId);
       const st = getState().settings;
       switch (a) {
-        case 'pl-mode': ui.mode = el.dataset.v; if (ui.mode === 'build' && !ui.side.length) { const { bar, plates } = plateCfg(); const r = platesFor(target(), { bar, plates }); if (r.ok) ui.side = [...r.side]; } return true;
+        case 'pl-mode': ui.mode = el.dataset.v; if (ui.mode === 'build' && !ui.side.length) { const { bar, plates } = plateCfg(we.exId); const r = platesFor(target(), { bar, plates }); if (r.ok) ui.side = [...r.side]; } return true;
         case 'pl-bar': updateSettings({ plateBar: { ...(st.plateBar || {}), [u]: +el.dataset.v } }); return true;
         case 'pl-bar-own':
           promptSheet(`빈 봉 무게 (${u})`, { value: String(barOf(st, u)), placeholder: '예: 스미스 머신 15', ok: '저장', maxlength: 5 }).then(v => {
@@ -774,7 +776,7 @@ function openPlates(t, we, set, session) {
         case 'pl-add': ui.side.push(+el.dataset.v); return true;
         case 'pl-undo': { const i = ui.side.lastIndexOf(Math.min(...ui.side)); ui.side.splice(i, 1); return true; }
         case 'pl-clear': ui.side = []; return true;
-        case 'pl-put': put(totalOf(plateCfg().bar, ui.side)); toast(`${label}에 ${fmtN(totalOf(plateCfg().bar, ui.side))}${u}를 넣었어요`); return 'close';
+        case 'pl-put': put(totalOf(plateCfg(we.exId).bar, ui.side)); toast(`${label}에 ${fmtN(totalOf(plateCfg(we.exId).bar, ui.side))}${u}를 넣었어요`); return 'close';
         case 'pl-settings': openPlateSettings(U); return false;
         case 'pl-close': return 'close';
         default: return false;

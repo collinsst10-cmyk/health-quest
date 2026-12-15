@@ -18,6 +18,18 @@ export const plateColor = (p, u = 'kg') => (u === 'lb' ? COLORS_LB : COLORS)[p] 
 const SCALE = 100; // 0.01 단위까지 정수로 계산
 const toInt = v => Math.round(v * SCALE);
 
+// 원판을 끼우는 머신의 시작 무게(빈 기구) — 기구에 붙은 표기 그대로. 이 종목들은 바벨처럼 원판 계산기를 쓴다.
+// 해머 스트렝스 아이소래터럴 로우: 「Start 12 lbs./5.4Kg」 (2026-12 사용자 헬스장 사진)
+export const MACHINE_START = {
+  'iso-lateral-row': { kg: 5.4, lb: 12 },
+};
+export const machineStart = (exId, u = 'kg') => MACHINE_START[exId]?.[u] ?? null;
+/** 이 종목의 「빈 무게」: 시작 무게가 있는 머신이면 그 값, 아니면 설정의 빈 봉 */
+export function barFor(settings = {}, u = 'kg', exId = null) {
+  const m = machineStart(exId, u);
+  return m != null ? m : barOf(settings, u);
+}
+
 /** 설정에서 이 단위로 쓸 원판 (끈 원판 제외) */
 export function platesOf(settings = {}, u = 'kg') {
   const off = new Set((settings.plateOff?.[u] || []).map(Number));
