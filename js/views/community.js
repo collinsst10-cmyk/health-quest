@@ -20,7 +20,7 @@ import { addDays, todayKey, parseKey, shortDate, DOW, last7 } from '../utils/dat
 import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
-import { calendarTab, calendarAction, resetCalendar } from './crewCalendar.js';
+import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js';
 import { rankSection, rankAction, resetRank } from './crewRank.js';
 
 const { social, notify, errText } = S;
@@ -259,7 +259,7 @@ function crewCalendar() {
   if (!c.members && !c.loading && !c.err) loadCrew();
   if (c.err) return `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>`;
   if (!c.members) return '<div class="loading">불러오는 중…</div>';
-  return calendarTab({ members: c.members, ava, hidden: isHidden });
+  return calendarPages({ members: c.members, ava, hidden: isHidden });
 }
 
 // ---------- 멤버 ----------
@@ -446,14 +446,51 @@ export function render(root, st, params) {
     root.innerHTML = `${head}<div class="community wp cm">${detailView()}</div>`;
     return;
   }
+  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['cal', '달력'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const local = `<details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>`;
+  if (ui.tab === 'cal') {
+    // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력(맨 위 탭 바로 아래, 화면을 꽉 채움) · 2쪽 고른 날 누가 무엇을 · 3쪽 내 정보·지금 운동 중
+    const cc = crewCalendar();
+    const pages = typeof cc === 'string' ? [cc] : [cc.grid, cc.day];
+    pages.push(`${social.recovery ? recoveryForm() : ''}${meBar()}${liveStrip()}${local}`);
+    const names = typeof cc === 'string' ? ['달력', '내 정보'] : ['달력', '고른 날', '내 정보'];
+    const keep = root.querySelector('.cc-pages')?.scrollTop || 0;
+    root.innerHTML = `${head}<div class="community wp cm cm-fps">
+      ${tabs}
+      <div class="cc-pages">${pages.map((h, i) => `<div class="cc-page cc-page-${i + 1}">${h}</div>`).join('')}</div>
+      <nav class="st-dots cc-dots" aria-label="크루 달력 쪽">${names.map((l, i) => `<button type="button" data-action="cc-page" data-v="${i}" aria-label="${i + 1}쪽: ${l}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>
+    </div>`;
+    const box = root.querySelector('.cc-pages');
+    if (!box) return;
+    box.scrollTop = keep;
+    const sync = () => {
+      const y = box.scrollTop + box.clientHeight / 3;
+      let cur = 0;
+      [...box.children].forEach((p, i) => { if (p.offsetTop - box.offsetTop <= y) cur = i; });
+      root.querySelectorAll('.cc-dots button').forEach((b, i) => { if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    };
+    box.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+    sync();
+    return;
+  }
   root.innerHTML = `${head}<div class="community wp cm">
     ${social.recovery ? recoveryForm() : ''}
     ${meBar()}
     ${liveStrip()}
-    <div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['cal', '달력'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>
-    ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : ui.tab === 'cal' ? crewCalendar() : feedTab()}
-    <details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>
+    ${tabs}
+    ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : feedTab()}
+    ${local}
   </div>`;
+}
+
+/** 크루 달력 쪽 이동 (쪽 상자만 움직인다) */
+function ccPage(n) {
+  const box = document.querySelector('.cc-pages');
+  const el = box?.children[n];
+  if (!el) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (box.scrollHeight > box.clientHeight + 4) box.scrollTo({ top: el.offsetTop - box.offsetTop, behavior: reduce ? 'auto' : 'smooth' });
+  else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
 export function onEnter(params) {
@@ -480,6 +517,9 @@ const fail = e => { toast(errText(e), 'warn'); notify(); };
 
 export function onAction(action, el, root, st) {
   const id = el.dataset.id;
+  if (action === 'cc-page') { ccPage(+el.dataset.v); return false; }
+  if (action === 'cal-day') { ccPage(1); return false; }
+  if (action === 'cal-top') { ccPage(0); return false; }
   if (action.startsWith('cal-')) return calendarAction(action, el);
   if (/^rank-(cat|part|month|retry)$/.test(action)) return rankAction(action, el);
   switch (action) {
