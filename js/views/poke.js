@@ -76,7 +76,7 @@ export const crewPushOn = s => pushSupported() && s?.crewPush !== false && globa
 
 function crewPushHint(on) {
   if (!pushSupported()) return installEnv().ios && !installEnv().standalone ? '홈 화면에 추가한 앱에서 켜야 받을 수 있어요' : '이 브라우저에서는 받을 수 없어요';
-  return on ? '크루가 보낸 💪 콕·👏 박수가 잠금 화면에 와요' : '켜면 크루가 보낸 💪 콕·👏 박수를 받아요';
+  return on ? '💪 콕·👏 박수를 잠금 화면으로 받아요' : '켜면 크루의 💪 콕·👏 박수를 받아요';
 }
 
 /** 멤버 탭 맨 위 한 줄: 🔔 크루 알림 받기 [스위치] */
