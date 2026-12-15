@@ -22,6 +22,7 @@ import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
 import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js';
 import { rankSection, rankAction, resetRank } from './crewRank.js';
+import { pokeButton, openPoke } from './poke.js';
 
 const { social, notify, errText } = S;
 // 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
@@ -321,7 +322,7 @@ function detailView() {
   const hasSummary = d.records.some(c => c.summary && Object.keys(c.summary).length);
   const lifts = bestLifts(d.records);
   const head = `<section class="cm-hero cm-person">
-      <div class="cm-hero-top">${ava(p, 'lg')}<div class="cm-hero-name"><small>${me ? 'ME' : 'CREW'}</small><b>${esc(p.nickname)}</b></div></div>
+      <div class="cm-hero-top">${ava(p, 'lg')}<div class="cm-hero-name"><small>${me ? 'ME' : 'CREW'}</small><b>${esc(p.nickname)}</b></div>${me ? '' : pokeButton(p)}</div>
       ${isHidden(p) ? '' : `<div class="cm-hero-stats cm-hero-3">
         <div><b>${new Set(week.map(c => c.workout_date)).size}<i>일</i></b><small>최근 7일</small></div>
         <div><b>${new Set(four.map(c => c.workout_date)).size}<i>일</i></b><small>최근 4주</small></div>
@@ -534,6 +535,7 @@ export function onAction(action, el, root, st) {
     case 'reload': location.reload(); return false;
     case 'tab': ui.tab = el.dataset.v; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'more': loadFeed(false); return true;
+    case 'poke': if (ui.detail.profile?.id === id) openPoke(ui.detail.profile); return false;
     case 'refresh': S.syncAll().catch(() => {}); refreshTab(); return true;
     case 'account':
       choose('계정', [

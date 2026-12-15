@@ -9,7 +9,7 @@ import { getState, updateProfile, updateSettings, exportAll, exportCsv, importAl
 import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
 import { todayKey, weekStart } from '../utils/date.js';
-import { social, linkProvider, providersOf, errText } from '../social/social.js';
+import { social, linkProvider, providersOf, errText, setCrewPushOff } from '../social/social.js';
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
 import { APP_VERSION } from '../version.js';
@@ -47,6 +47,11 @@ function notifyHint() {
   if (!pushSupported()) return installEnv().ios && !installEnv().standalone ? '잠금 화면에서도 받으려면 홈 화면에 추가한 앱으로 열어 주세요' : '화면이 꺼져 있으면 늦거나 오지 않을 수 있음';
   if (social.status !== 'in') return '로그인하면 화면이 꺼져 있어도 와요';
   return '화면이 꺼져 있어도 휴식이 끝나면 알림';
+}
+// 크루 알림(콕 찌르기·박수) 설명: 크루가 보낸 알림이 잠금 화면에 오려면 무엇이 필요한지
+function crewPushHint() {
+  if (!pushSupported()) return installEnv().ios && !installEnv().standalone ? '홈 화면에 추가한 앱에서 켜야 받을 수 있어요' : '이 브라우저에서는 받을 수 없어요';
+  return '크루가 보낸 💪 콕 찌르기·👏 박수를 잠금 화면에';
 }
 const toggle = (key, on, label, sub = '') => `<label class="set-row switch-row"><span class="sr-label">${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="switch" data-change="toggle" data-k="${key}" ${on ? 'checked' : ''}></label>`;
 
@@ -165,6 +170,7 @@ ${recordSettings(s)}
       ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : row('운동 중 화면 켜두기', '<em class="muted sm">이 브라우저 미지원</em>')}
       ${navigator.vibrate ? toggle('vibrate', s.vibrate, '진동 피드백', '세트 완료·휴식 종료') : ''}
       ${window.Notification ? toggle('notify', s.notify, '휴식 종료 알림', notifyHint()) : ''}
+      ${window.Notification && social.status === 'in' ? toggle('crewPush', s.crewPush !== false && Notification.permission === 'granted', '크루 알림 받기', crewPushHint()) : ''}
       ${row('화면 모드', seg('theme', s.theme, [['dark', '다크'], ['light', '라이트'], ['system', '시스템']]))}
     </div>
 
@@ -320,6 +326,20 @@ export async function onChange(kind, el) {
       ensurePush({ force: true }).then(ep => { if (ep) toast('화면이 꺼져 있어도 휴식 끝 알림이 와요'); }).catch(() => toast('잠금 화면 알림 등록에 실패했어요. 잠시 뒤 다시 켜 주세요', 'warn'));
     } else if (k === 'notify' && el.checked && !window.Notification) {
       toast('이 브라우저는 알림을 지원하지 않습니다', 'warn'); el.checked = false; return false;
+    }
+    if (k === 'crewPush') {
+      // 켜기: 알림 권한 → 이 기기 서버 등록 → 서버에 「받기」 표시. 끄기: 서버에 「받지 않기」 표시 (기기 등록은 휴식 알림이 함께 쓰므로 그대로)
+      if (el.checked) {
+        const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+        if (perm !== 'granted') { toast('브라우저에서 알림 권한이 허용되지 않았습니다', 'warn'); el.checked = false; return false; }
+        try {
+          if (!(await ensurePush({ force: true }))) throw Error('push');
+          await setCrewPushOff(false);
+          toast('이제 크루가 보낸 콕 찌르기·박수가 잠금 화면에 와요');
+        } catch { toast('크루 알림 등록에 실패했어요. 홈 화면 앱에서 다시 켜 주세요', 'warn'); el.checked = false; return false; }
+      } else {
+        try { await setCrewPushOff(true); toast('크루 알림을 받지 않아요'); } catch (e) { toast(errText(e), 'warn'); el.checked = true; return false; }
+      }
     }
     updateSettings({ [k]: el.checked });
   }

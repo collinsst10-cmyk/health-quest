@@ -1,4 +1,4 @@
-// 휴식 끝 알림 보내기 (Supabase Edge Function: rest-push)
+// 휴식 끝 알림·콕 찌르기 보내기 (Supabase Edge Function: rest-push)
 // 데이터베이스의 cron(5초마다, supabase/rest_push.sql)이 곧 휴식이 끝나는 기기 목록을 넘겨 주면,
 // 정확한 끝 시각까지 기다렸다가 그 기기로 Web Push를 보낸다. 화면이 꺼져 있어도 휴대폰이 알림을 띄운다.
 // 외부 라이브러리 없이 표준 WebCrypto만 쓴다 (VAPID 서명: RFC 8292, 내용 암호화 aes128gcm: RFC 8291).
@@ -52,14 +52,14 @@ export async function encrypt(payload, { p256dh, auth }) {
 }
 
 /** 한 기기로 알림 하나 보내기. 응답 상태 코드를 돌려준다 (404·410 = 지워진 구독) */
-export async function sendPush(sub, data, vapid, fetchFn = fetch) {
+export async function sendPush(sub, data, vapid, fetchFn = fetch, ttl = 120) {
   const res = await fetchFn(sub.endpoint, {
     method: 'POST',
     headers: {
       Authorization: await vapidAuth(sub.endpoint, vapid),
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
-      TTL: '120', // 2분 안에 못 전하면 버린다 (휴식 알림은 늦으면 의미 없음)
+      TTL: String(ttl), // 휴식 알림은 2분 안에 못 전하면 버린다 (늦으면 의미 없음). 콕 찌르기는 6시간
       Urgency: 'high',
     },
     body: await encrypt(JSON.stringify(data), sub),
@@ -70,7 +70,9 @@ export async function sendPush(sub, data, vapid, fetchFn = fetch) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** 알림 내용: n=0 끝났을 때, n=1·2 20초·40초 지나도 앱을 안 열었을 때 (앱을 열면 남은 알림은 취소된다) */
-export function message({ n = 0, label = null, at = 0 }) {
+export function message({ n = 0, label = null, at = 0, kind = '', title = '', body = '' }) {
+  // 크루 알림(콕 찌르기 poke · 박수 cheer, supabase/poke.sql send_crew_push): 제목·한마디가 실려 온다. 종류마다 같은 tag라 여러 번 와도 하나로 바뀌며 다시 울린다
+  if (kind === 'poke' || kind === 'cheer') return { title: String(title).slice(0, 60) || '크루 알림', body: String(body).slice(0, 60), tag: `zt-${kind}` };
   n = Number(n) || 0;
   const what = label || '다음 세트';
   if (n === 0) return { title: '⏰ 휴식 끝! 다음 세트 GO', body: `${what} · 지금 시작하세요`, tag: 'zt-rest', at: Number(at) };
@@ -82,7 +84,7 @@ async function deliver(items, vapid) {
     const wait = Number(it.at) - Date.now();
     if (wait > 0) await sleep(Math.min(wait, 10000)); // cron이 몇 초 먼저 넘겨 준다 → 정확한 시각에 보낸다
     try {
-      const status = await sendPush(it, message(it), vapid);
+      const status = await sendPush(it, message(it), vapid, fetch, it.kind ? 6 * 3600 : 120);
       if (status >= 400) console.log('push failed', status, new URL(it.endpoint).host);
     } catch (e) { console.log('push error', String(e)); }
   }));

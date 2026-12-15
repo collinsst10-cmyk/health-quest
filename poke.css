@@ -1,0 +1,17 @@
+/* 콕 찌르기 (js/views/poke.js): 멤버 화면 버튼 + 보내기 시트 */
+.pk-btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #e51e2a; color: #fff; font: 900 .9rem/1 var(--font, inherit); box-shadow: 0 6px 16px -8px rgba(229, 30, 42, .8); cursor: pointer; }
+.pk-btn:active { transform: scale(.96); }
+.pk-btn span { font-size: 1.05rem; }
+.pk-sheet { display: grid; gap: 12px; padding-bottom: 6px; }
+.pk-preview { display: grid; gap: 3px; padding: 12px 14px; border-radius: 18px; background: #f1f2f4; }
+.pk-app { color: #8b9199; font-size: .66rem; font-weight: 800; letter-spacing: .04em; }
+.pk-preview b { font-size: .92rem; font-weight: 900; }
+.pk-preview small { color: #4a5058; font-size: .86rem; font-weight: 600; overflow-wrap: anywhere; }
+.pk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pk-chips button { min-height: 40px; padding: 0 13px; border: 1.5px solid #e3e5e8; border-radius: 999px; background: #fff; color: #17191d; font: 800 .84rem/1 var(--font, inherit); cursor: pointer; }
+.pk-chips button.on { border-color: #e51e2a; background: #fff1f2; color: #e51e2a; }
+.pk-input { width: 100%; min-height: 46px; }
+.pk-note { margin: 0; color: #6b7078; font-size: .8rem; font-weight: 700; line-height: 1.45; }
+.pk-note.warn { color: #c2410c; }
+.pk-send { width: 100%; min-height: 52px; background: #e51e2a !important; border-color: #e51e2a !important; color: #fff !important; font-weight: 900; }
+.pk-send:disabled { opacity: .4; }

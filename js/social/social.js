@@ -350,6 +350,24 @@ export async function setRestPush(endpoint, fireAt, label = null) {
   if (!sb || !uid()) throw Error('login');
   return !!must(await sb.rpc('set_rest_push', { p_endpoint: endpoint, p_fire_at: fireAt, p_label: label }));
 }
+// 크루 알림: 크루 멤버 잠금 화면으로 — kind 'poke'(콕 찌르기) · 'cheer'(박수) (supabase/poke.sql). 답: { ok, reason, left, limit, devices }
+export async function crewPushStatus(userId, kind = 'poke') {
+  if (!sb || !uid()) throw Error('login');
+  return must(await sb.rpc('crew_push_status', { p_to: userId, p_kind: kind }));
+}
+export async function sendCrewPush(userId, kind = 'poke', message = null) {
+  if (!sb || !uid()) throw Error('login');
+  return must(await sb.rpc('send_crew_push', { p_to: userId, p_kind: kind, p_message: message }));
+}
+/** 내가 크루 알림(콕·박수) 받기를 껐는지 */
+export async function myCrewPushOff() {
+  if (!sb || !uid()) throw Error('login');
+  return !!must(await sb.rpc('my_crew_push_off'));
+}
+export async function setCrewPushOff(off) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('set_crew_push_off', { p_off: !!off }));
+}
 export async function setAllMyPostsVisibility(visibility) { must(await sb.from('workout_posts').update({ visibility }).eq('user_id', uid())); }
 export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }
 export async function deletePost(id, sessionId) {
