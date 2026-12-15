@@ -6,6 +6,7 @@ import { icon } from '../ui/components.js';
 import { todayKey, addDays, daysBetween, shortDate } from '../utils/date.js';
 import { doneSessions, sessionSummary, exerciseSeries } from '../workout/calc.js';
 import { PARTS } from '../data/exerciseDb.js';
+import { reportCard } from './report.js';
 
 const WEEKS = 4;
 const MAJOR = ['가슴', '등', '어깨', '하체'];
@@ -142,6 +143,8 @@ export function render(root, st) {
       <h2 id="st-sum">${icon('bolt')} 한눈에 보는 결론</h2>
       ${a.notes.length ? `<ul>${a.notes.slice(0, 5).map(n => `<li class="${n.tone}">${n.text}</li>`).join('')}</ul>` : '<p class="st-empty">기록이 조금 더 쌓이면 결론을 정리해 드려요.</p>'}
     </section>
+
+    ${reportCard(st)}
 
     <section class="st-card" aria-labelledby="st-cons">
       <h2 id="st-cons">꾸준함</h2>

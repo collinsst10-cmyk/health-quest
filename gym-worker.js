@@ -73,6 +73,11 @@ const assets = [
   './js/utils/crewRank.js',
   './js/views/crewCalendar.js',
   './js/utils/crewCal.js',
+  // 분석 리포트 (나의 현황 「이번 주 할 일」)
+  './js/views/report.js',
+  './js/analysis/insights.js',
+  './js/analysis/evidence.js',
+  './js/analysis/muscles.js',
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
   './assets/icons/apple-touch-icon.png?v=2',
   // 앱 안 로딩 화면 첫 장면(아이폰 시작 사진과 같은 그림)
