@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createECDH, createDecipheriv, hkdfSync, createVerify, randomBytes } from 'node:crypto';
-import { restPushTarget } from '../js/workout/restPush.js';
+import { restPushTarget, restPushLabel } from '../js/workout/restPush.js';
 
 // Edge Function(Deno용 .ts지만 타입 없는 JS) 그대로 불러와 시험
 const src = readFileSync(new URL('../supabase/functions/rest-push/index.ts', import.meta.url), 'utf8');
@@ -79,4 +79,21 @@ test('함수 호출 확인: 앱 공개 키의 짝인 비공개 키만 통과', a
   assert.equal(await fn.keyMatches(k.getPrivateKey().toString('base64url'), pub), true);
   assert.equal(await fn.keyMatches(other.getPrivateKey().toString('base64url'), pub), false);
   assert.equal(await fn.keyMatches('', pub), false);
+});
+
+test('알림 문구: 다음에 할 세트·운동, 늦어지면 다시 알림', () => {
+  const sets = (...done) => done.map((d, i) => ({ id: 's' + i, kind: 'N', done: d }));
+  const active = { rest: { weId: 'a' }, exercises: [
+    { id: 'a', name: '벤치프레스', sets: sets(true, true, false) },
+    { id: 'b', name: '스쿼트', sets: sets(false) },
+  ] };
+  assert.equal(restPushLabel(active), '벤치프레스 3세트 차례');
+  active.exercises[0].sets[2].done = true;
+  assert.equal(restPushLabel(active), '스쿼트 시작할 차례');
+  active.exercises[1].sets[0].done = true;
+  assert.equal(restPushLabel(active), null);
+  assert.deepEqual(fn.message({ n: 0, label: '벤치프레스 3세트 차례', at: 5 }), { title: '⏰ 휴식 끝! 다음 세트 GO', body: '벤치프레스 3세트 차례 · 지금 시작하세요', tag: 'zt-rest', at: 5 });
+  const late = fn.message({ n: 2 });
+  assert.equal(late.title, '⏰ 휴식 끝난 지 40초');
+  assert.equal(late.tag, 'zt-rest-2');
 });

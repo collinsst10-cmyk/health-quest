@@ -483,6 +483,19 @@ dialog.rest-dock.full .rest-go .ico { width: 20px; height: 20px; }
 .rest-auto.on .ra-box .ico { opacity: 1; color: #fff; }
 .rest-auto:active { transform: scale(.97); }
 .rest-dock.full .rest-ring small { text-transform: none; }
+/* 휴식 화면에서 바로 고르는 알림: 잠금화면 알림 켜기·끄기 + 휴식 끝 소리 (한 줄) */
+.rest-alert { display: grid; justify-items: center; gap: 8px; }
+.rest-alert button { -webkit-tap-highlight-color: transparent; cursor: pointer; font: 700 .82rem var(--font); letter-spacing: -.01em; }
+.ra-bell {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 10px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: #c9ccd1;
+}
+.ra-bell .ico { width: 17px; height: 17px; }
+.ra-bell.on { background: var(--wp-red, #e51e2a); border-color: var(--wp-red, #e51e2a); color: #fff; }
+.ra-sound { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.ra-sound button { min-height: 30px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: #aeb2b8; }
+.ra-sound button.on { background: #fff; color: #111; }
+.rest-alert button:active { transform: scale(.96); }
 
 /* 휴식 끝: 깜빡임·흔들림 없이, 원이 빨갛게 꽉 차고 은은하게 숨 쉬듯 빛난다. 초과 시간은 작게 */
 dialog.rest-dock.full.expired, .rest-dock.mini.expired .rest-inner { animation: none; }

@@ -346,9 +346,9 @@ export async function savePushSub(endpoint, p256dh, auth) {
   if (!sb || !uid()) throw Error('login');
   must(await sb.rpc('save_push_sub', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth }));
 }
-export async function setRestPush(endpoint, fireAt) {
+export async function setRestPush(endpoint, fireAt, label = null) {
   if (!sb || !uid()) throw Error('login');
-  return !!must(await sb.rpc('set_rest_push', { p_endpoint: endpoint, p_fire_at: fireAt }));
+  return !!must(await sb.rpc('set_rest_push', { p_endpoint: endpoint, p_fire_at: fireAt, p_label: label }));
 }
 export async function setAllMyPostsVisibility(visibility) { must(await sb.from('workout_posts').update({ visibility }).eq('user_id', uid())); }
 export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }

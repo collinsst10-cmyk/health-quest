@@ -10,6 +10,7 @@ import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTimi
 import { sessionSummary, estimateMinutes, isFilled, doneSessions, workSets } from '../workout/calc.js';
 import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, withUnit, exUnit, setName, setNo } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
+import { enableRestAlerts } from '../workout/restPush.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
 
 /** 휴식 화면 배경: 모든 부위에 같은 그림 하나. 바꾸려면 이 파일만 교체 (세로 9:16, 가운데 어둡게) */
@@ -26,6 +27,18 @@ subscribe(ev => {
 });
 
 // ---------- 공용: 루틴 카드 ----------
+// 휴식 화면에서 바로 고르는 알림: 잠금 화면 알림 켜기·끄기 + 휴식 끝 소리 (MY 설정과 같은 값)
+function restAlertRow(set) {
+  const canNotify = !!globalThis.Notification;
+  const on = canNotify && set.notify && Notification.permission === 'granted';
+  const sound = set.sound === false ? 'off' : ['signal', 'song'].includes(set.restSound) ? set.restSound : 'chime';
+  const opts = [['chime', '벨'], ['signal', '신호등'], ...(sound === 'song' ? [['song', '노래']] : []), ['off', '끔']];
+  return `<div class="rest-alert" role="group" aria-label="휴식 끝 알림">
+    ${canNotify ? `<button type="button" class="rest-auto ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-action="rest-notify"><i class="ra-box" aria-hidden="true">${icon('check')}</i>화면 꺼져도 휴식 끝 알림</button>` : ''}
+    <span class="ra-sound" role="radiogroup" aria-label="휴식 끝 소리">${opts.map(([v, t]) => `<button type="button" role="radio" aria-checked="${sound === v}" class="${sound === v ? 'on' : ''}" data-action="rest-sound" data-v="${v}" ${v !== 'off' ? `data-rest-preview="${v === 'chime' ? '' : v}"` : ''}>${t}</button>`).join('')}</span>
+  </div>`;
+}
+
 export function routineCard(r, { compact = false } = {}) {
   const exs = r.items.map(it => exById(it.exId)).filter(Boolean);
   const parts = [...new Set(exs.map(x => x.part))];
@@ -97,6 +110,7 @@ function liveView(st) {
         ${[-30, -10, 10, 30].map(d => `<button type="button" class="rest-chip" ${d === -30 ? 'id="rest-less"' : d === 30 ? 'id="rest-add"' : ''} data-action="rest-adj" data-v="${d}" ${d < 0 && ended ? 'disabled' : ''} aria-label="${d < 0 ? `${-d}초 줄이기` : `${d}초 늘리기`}">${d < 0 ? '−' : '+'}${Math.abs(d)}<i>초</i></button>`).join('')}
       </div>
       ${ui.restMini ? '' : `<button type="button" class="rest-auto ${autoNext ? 'on' : ''}" role="switch" aria-checked="${autoNext}" data-action="rest-auto"><i class="ra-box" aria-hidden="true">${icon('check')}</i>휴식 끝나면 자동으로 다음 세트</button>`}
+      ${ui.restMini ? '' : restAlertRow(st.settings)}
       <button type="button" id="rest-go" class="btn primary rest-go" data-action="rest-skip" autofocus>${nextExercise ? '다음 세트 시작' : '운동 화면으로'} <span aria-hidden="true">${icon('chevron')}</span></button>
     </div>
   </${restTag}>` : ''}`;
@@ -352,6 +366,21 @@ export function onAction(action, el, root, st) {
     case 'rest-set': ui.restPick = !ui.restPick; return true;
     // 휴식 끝나면 자동으로 다음 세트: 체크하면 바로 넘어가고, 끄면 「다음 세트 시작」을 눌러야 넘어간다
     case 'rest-auto': updateSettings({ restAutoNext: st.settings.restAutoNext === false }); return true;
+    // 휴식 끝 소리: 고르면 미리 한 번 들려준다(app.js의 미리 듣기), 「끔」은 소리 끄기
+    case 'rest-sound': {
+      const v = el.dataset.v;
+      updateSettings(v === 'off' ? { sound: false } : { sound: true, restSound: v });
+      return true;
+    }
+    // 잠금 화면 알림: 켜면 알림 권한을 묻고 이 기기를 서버 알림에 등록한다
+    case 'rest-notify':
+      if (st.settings.notify && globalThis.Notification?.permission === 'granted') { updateSettings({ notify: false }); toast('잠금화면 알림을 껐어요'); return true; }
+      enableRestAlerts().then(r => {
+        if (!r.granted) { toast('알림이 허용되지 않았어요. 아이폰 설정 → 알림에서 YONGWON GYM을 허용해 주세요', 'warn'); return; }
+        updateSettings({ notify: true });
+        toast(r.push ? '화면이 꺼져 있어도 휴식 끝 알림이 와요' : r.reason === 'login' ? '알림을 켰어요. 로그인하면 화면이 꺼져 있어도 와요' : '알림을 켰어요');
+      });
+      return false;
     case 'rest-preset': ui.restPick = false; workout.setRest(+el.dataset.v); return false;
     case 'rest-skip':
       alignFocus = Date.now();

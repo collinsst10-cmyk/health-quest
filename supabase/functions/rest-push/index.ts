@@ -69,12 +69,20 @@ export async function sendPush(sub, data, vapid, fetchFn = fetch) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/** 알림 내용: n=0 끝났을 때, n=1·2 20초·40초 지나도 앱을 안 열었을 때 (앱을 열면 남은 알림은 취소된다) */
+export function message({ n = 0, label = null, at = 0 }) {
+  n = Number(n) || 0;
+  const what = label || '다음 세트';
+  if (n === 0) return { title: '⏰ 휴식 끝! 다음 세트 GO', body: `${what} · 지금 시작하세요`, tag: 'zt-rest', at: Number(at) };
+  return { title: `⏰ 휴식 끝난 지 ${n * 20}초`, body: `${what} · 쉬는 시간이 길어지고 있어요`, tag: `zt-rest-${n}`, at: Number(at) };
+}
+
 async function deliver(items, vapid) {
   await Promise.all(items.map(async it => {
     const wait = Number(it.at) - Date.now();
     if (wait > 0) await sleep(Math.min(wait, 10000)); // cron이 몇 초 먼저 넘겨 준다 → 정확한 시각에 보낸다
     try {
-      const status = await sendPush(it, { title: '휴식 끝 · 다음 세트!', body: '다음 세트를 시작하세요', at: Number(it.at) }, vapid);
+      const status = await sendPush(it, message(it), vapid);
       if (status >= 400) console.log('push failed', status, new URL(it.endpoint).host);
     } catch (e) { console.log('push error', String(e)); }
   }));

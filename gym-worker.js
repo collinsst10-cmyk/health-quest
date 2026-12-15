@@ -160,9 +160,10 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch { /* 내용 없음 */ }
+  // 끝·20초·40초 알림은 서로 다른 이름표(tag)로 띄워 매번 새로 울리고 잠금 화면에 쌓이게 한다
   event.waitUntil(self.registration.showNotification(d.title || '휴식 끝 · 다음 세트!', {
     body: d.body || '다음 세트를 시작하세요',
-    tag: 'zt-rest', renotify: true,
+    tag: d.tag || 'zt-rest', renotify: true, requireInteraction: true,
     vibrate: [700, 200, 700, 200, 700, 200, 1000],
     icon: './assets/icons/icon-192.png', badge: './assets/icons/icon-192.png',
   }));

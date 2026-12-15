@@ -4,12 +4,25 @@
 // 조건: 로그인 + 알림 허용. 아이폰은 iOS 16.4 이상, 홈 화면에 추가한 앱에서만 된다(애플 제한).
 import { VAPID_PUBLIC_KEY } from '../config.js';
 import { social, savePushSub, setRestPush } from '../social/social.js';
+import { setNo } from '../ui/format.js';
 
 /** 지금 휴식 상태라면 알림을 보낼 시각(ms), 아니면 null — 일시정지·이미 끝남·곧 끝남(1초 이내)은 예약하지 않는다 */
 export function restPushTarget(active, now = Date.now()) {
   const rest = active?.rest;
   if (!rest || active.pausedAt || rest.pausedLeft != null || rest.alerted) return null;
   return rest.endsAt > now + 1000 ? rest.endsAt : null;
+}
+
+/** 알림에 넣을 「다음에 할 것」: 「벤치프레스 3세트 차례」 (그 운동을 다 했으면 다음 운동) */
+export function restPushLabel(active) {
+  const list = active?.exercises || [];
+  const at = Math.max(0, list.findIndex(e => e.id === active?.rest?.weId));
+  for (const we of [...list.slice(at), ...list.slice(0, at)]) {
+    const i = (we.sets || []).findIndex(s => !s.done);
+    if (i < 0) continue;
+    return we === list[at] ? `${we.name} ${setNo(we.sets, i)}세트 차례` : `${we.name} 시작할 차례`;
+  }
+  return null;
 }
 
 export const pushSupported = () => !!(globalThis.navigator?.serviceWorker && globalThis.PushManager && globalThis.Notification && VAPID_PUBLIC_KEY);
@@ -43,6 +56,15 @@ export async function ensurePush({ force = false } = {}) {
   return endpoint;
 }
 
+/** 알림 켜기(버튼을 누른 그 순간에 불러야 아이폰이 허용 창을 띄운다): 권한 요청 → 이 기기 서버 등록 */
+export async function enableRestAlerts() {
+  if (!globalThis.Notification) return { granted: false };
+  const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+  if (perm !== 'granted') return { granted: false };
+  if (social.status !== 'in') return { granted: true, push: false, reason: 'login' };
+  try { return { granted: true, push: !!(await ensurePush({ force: true })) }; } catch { return { granted: true, push: false }; }
+}
+
 /** 휴식 상태가 바뀔 때마다 부른다: 시작·시간 조절이면 예약을 맞추고, 건너뛰기·일시정지·운동 끝이면 취소 */
 export function syncRestPush(active, { notify = true } = {}) {
   const target = notify ? restPushTarget(active) : null;
@@ -55,8 +77,9 @@ export function syncRestPush(active, { notify = true } = {}) {
       if (Date.now() - failedAt < 60000) { wanted = undefined; return; }
       const ep = endpoint || await ensurePush();
       if (!ep) { armed = null; return; }
-      let ok = await setRestPush(ep, target == null ? null : new Date(target).toISOString());
-      if (!ok && target != null) { await ensurePush({ force: true }); ok = await setRestPush(ep, new Date(target).toISOString()); }
+      const label = target == null ? null : restPushLabel(active);
+      let ok = await setRestPush(ep, target == null ? null : new Date(target).toISOString(), label);
+      if (!ok && target != null) { await ensurePush({ force: true }); ok = await setRestPush(ep, new Date(target).toISOString(), label); }
       armed = ok && target != null ? target : null;
     } catch {
       armed = null;

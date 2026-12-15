@@ -311,7 +311,34 @@ function beep(long = false) {
     else play();
   } catch { /* 소리를 낼 수 없는 환경 */ }
 }
-// 휴식 끝: 설정이 「내 노래」면 저장한 노래 구간, 아니면(또는 노래가 없으면) 벨소리
+// 신호등 소리: 일본 횡단보도 신호처럼 높은 음이 빠르게 떨리는 「삐리리리 · 삐리리」 (직접 합성한 소리)
+// 2.5~3.1kHz 사이를 초당 22번 오가며 떨게 해서 「리리리」가 되게 한다. long이면 두 번 반복
+function trill(at, len, vol = 0.22) {
+  const o = audio.createOscillator(), lfo = audio.createOscillator(), depth = audio.createGain(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = 2800;
+  lfo.type = 'square'; lfo.frequency.value = 22; depth.gain.value = 320;
+  lfo.connect(depth).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.015);
+  g.gain.setValueAtTime(vol, at + len - 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  o.connect(g).connect(audio.destination);
+  o.start(at); lfo.start(at); o.stop(at + len + 0.02); lfo.stop(at + len + 0.02);
+}
+function signal(long = false) {
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    const play = () => {
+      const t = audio.currentTime + 0.03;
+      (long ? [0, 1.25] : [0]).forEach(d => { trill(t + d, 0.5); trill(t + d + 0.62, 0.34); }); // 삐리리리 · 삐리리
+    };
+    if (audio.state !== 'running') audio.resume().then(play).catch(() => {});
+    else play();
+  } catch { /* 소리를 낼 수 없는 환경 */ }
+}
+// 짧게 한 번 알릴 때(초과 알림·미리 듣기)도 고른 소리로
+const tone = () => (getState().settings.restSound === 'signal' ? signal() : beep());
+// 휴식 끝: 설정이 「내 노래」면 저장한 노래 구간, 「신호등」이면 신호등 소리, 아니면(또는 노래가 없으면) 벨소리
 async function restSound() {
   if (getState().settings.restSound === 'song') {
     try {
@@ -320,7 +347,7 @@ async function restSound() {
       if (await playSong(audio, 'rest')) return;
     } catch { /* 벨소리로 대신 */ }
   }
-  beep(true);
+  if (getState().settings.restSound === 'signal') signal(true); else beep(true);
 }
 document.addEventListener('click', async event => {
   const btn = event.target.closest('[data-rest-preview]');
@@ -332,7 +359,8 @@ document.addEventListener('click', async event => {
     if (btn.dataset.restPreview === 'song') {
       if (songPlaying('preview')) { stopSong('preview'); return; }
       if (!(await playSong(audio, 'preview'))) toast('노래를 먼저 넣어 주세요', 'warn');
-    } else beep();
+    } else if (btn.dataset.restPreview === 'signal') signal(true);
+    else beep();
   } catch { /* audio is optional */ }
 });
 
@@ -356,6 +384,8 @@ async function restNotify() {
   try { new Notification('휴식 끝 · 다음 세트!', opts); } catch { /* 안드로이드 크롬은 이 방식을 막는다 */ }
 }
 document.addEventListener('visibilitychange', () => {
+  // 앱으로 돌아오면 잠금 화면에 쌓인 휴식 알림은 치운다
+  if (!document.hidden) navigator.serviceWorker?.getRegistration().then(reg => reg?.getNotifications()).then(list => list?.forEach(n => n.tag?.startsWith('zt-rest') && n.close())).catch(() => {});
   if (document.hidden || !missedAlert) return;
   missedAlert = false;
   const s = getState().active;
@@ -372,7 +402,7 @@ function restNag(s, overtime) {
   nag.n = due;
   const { settings } = getState();
   vibrate(VIB_NAG);
-  if (settings.sound && !songPlaying('rest')) beep();
+  if (settings.sound && !songPlaying('rest')) tone();
 }
 
 function restDone() {

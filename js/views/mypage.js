@@ -74,8 +74,8 @@ function recordSettings(s) {
       ${toggle('restAutoNext', s.restAutoNext !== false, '휴식 끝나면 자동으로 다음 세트', '휴식이 끝나면 바로 기록 화면으로. 끄면 「다음 세트 시작」을 누를 때까지 초과 시간을 셉니다 (휴식 화면에서도 바꿀 수 있음)')}
       ${toggle('sound', s.sound, '휴식 종료 소리')}
       ${s.sound && (globalThis.AudioContext || globalThis.webkitAudioContext) ? `
-        ${row('알림음', seg('restSound', s.restSound === 'song' ? 'song' : 'chime', [['chime', '벨소리'], ['song', '내 노래']]))}
-        ${s.restSound === 'song' ? `<div class="song-box" data-song-box>${songBox()}</div>` : row('벨소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>')}` : ''}
+        ${row('알림음', seg('restSound', ['song', 'signal'].includes(s.restSound) ? s.restSound : 'chime', [['chime', '벨소리'], ['signal', '신호등'], ['song', '내 노래']]))}
+        ${s.restSound === 'song' ? `<div class="song-box" data-song-box>${songBox()}</div>` : s.restSound === 'signal' ? row('신호등 소리', '<button type="button" class="btn ghost sm" data-rest-preview="signal">미리 듣기</button>', '삐리리리 · 삐리리') : row('벨소리', '<button type="button" class="btn ghost sm" data-rest-preview>미리 듣기</button>')}` : ''}
     </div>`;
 }
 

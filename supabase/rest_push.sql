@@ -14,6 +14,8 @@ create table if not exists public.rest_push (
   p256dh     text not null,
   auth       text not null,
   fire_at    timestamptz,                      -- 알림을 보낼 시각 (null = 예정 없음)
+  label      text,                             -- 알림에 쓸 「다음에 할 것」 (예: 벤치프레스 3세트 차례)
+  repeats    smallint not null default 0,      -- 끝 알림 뒤에 더 보낼 횟수 (20초 간격)
   updated_at timestamptz not null default now()
 );
 create index if not exists rest_push_fire_at on public.rest_push (fire_at) where fire_at is not null;
@@ -35,23 +37,29 @@ begin
 end $$;
 
 -- 휴식 끝 알림 예약(시각) 또는 취소(null). 등록된 기기가 아니면 false
-create or replace function public.set_rest_push(p_endpoint text, p_fire_at timestamptz)
+-- 예약하면 끝 알림 + 20초·40초 뒤 두 번 더 보낸다. 앱을 열면(휴식이 끝나 기록 화면으로 가면) 앱이 취소한다
+drop function if exists public.set_rest_push(text, timestamptz); -- 예전(문구 없는) 버전
+create or replace function public.set_rest_push(p_endpoint text, p_fire_at timestamptz, p_label text default null)
 returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if p_fire_at is not null and (p_fire_at < now() - interval '5 seconds' or p_fire_at > now() + interval '1 hour') then
     p_fire_at := null; -- 이미 지났거나 너무 먼 시각은 보내지 않는다
   end if;
-  update public.rest_push set fire_at = p_fire_at, updated_at = now()
+  update public.rest_push
+     set fire_at = p_fire_at,
+         label = left(p_label, 80),
+         repeats = case when p_fire_at is null then 0 else 2 end,
+         updated_at = now()
    where endpoint = p_endpoint and user_id = auth.uid();
   return found;
 end $$;
 
 revoke all on function public.save_push_sub(text, text, text) from public, anon;
-revoke all on function public.set_rest_push(text, timestamptz) from public, anon;
+revoke all on function public.set_rest_push(text, timestamptz, text) from public, anon;
 grant execute on function public.save_push_sub(text, text, text) to authenticated;
-grant execute on function public.set_rest_push(text, timestamptz) to authenticated;
+grant execute on function public.set_rest_push(text, timestamptz, text) to authenticated;
 
--- 5초마다: 앞으로 6초 안에 끝나는 휴식을 꺼내(예약 지움) Edge Function에 넘긴다
+-- 5초마다: 앞으로 6초 안에 보낼 알림을 꺼내 Edge Function에 넘긴다 (더 보낼 횟수가 남았으면 20초 뒤로 다시 예약)
 create or replace function public.rest_push_tick()
 returns void language plpgsql security definer set search_path = public as $$
 declare
@@ -59,16 +67,19 @@ declare
   vapid_key text;
 begin
   with due as (
-    select endpoint, fire_at as old from public.rest_push
+    select endpoint, fire_at as old, repeats as left_before from public.rest_push
      where fire_at is not null and fire_at <= now() + interval '6 seconds'
      for update skip locked
   ), done as (
-    update public.rest_push r set fire_at = null
+    update public.rest_push r
+       set fire_at = case when due.left_before > 0 then due.old + interval '20 seconds' end,
+           repeats = greatest(due.left_before - 1, 0)
       from due
      where r.endpoint = due.endpoint
-    returning r.endpoint, r.p256dh, r.auth, due.old
+    returning r.endpoint, r.p256dh, r.auth, r.label, due.old, due.left_before
   )
-  select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'p256dh', p256dh, 'auth', auth,
+  select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'p256dh', p256dh, 'auth', auth, 'label', label,
+                                      'n', 2 - least(left_before, 2),
                                       'at', (extract(epoch from old) * 1000)::bigint))
     into batch from done;
   if batch is null then return; end if;
