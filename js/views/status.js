@@ -7,6 +7,7 @@ import { todayKey, addDays, daysBetween, shortDate } from '../utils/date.js';
 import { doneSessions, sessionSummary, exerciseSeries } from '../workout/calc.js';
 import { PARTS } from '../data/exerciseDb.js';
 import { reportCard } from './report.js';
+import { w as wU, vol as volU } from '../ui/format.js';
 
 const WEEKS = 4;
 const MAJOR = ['가슴', '등', '어깨', '하체'];
@@ -39,16 +40,19 @@ export function analyze(st, today = todayKey()) {
   const weeks = Array.from({ length: WEEKS }, (_, i) => {
     const from = addDays(today, -7 * (WEEKS - i) + 1);
     const to = addDays(from, 6);
-    return { from, days: new Set(done.filter(s => s.date >= from && s.date <= to).map(s => s.date)).size, current: i === WEEKS - 1 };
+    return { from, to, days: new Set(done.filter(s => s.date >= from && s.date <= to).map(s => s.date)).size, current: i === WEEKS - 1 };
   });
+  // 첫 운동 전 주는 「0회」가 아니라 「시작 전」 — 평균·연속 달성에서 뺀다 (앱을 쓴 지 얼마 안 됐는데 0이 섞여 평균이 낮게 나오던 문제)
+  const first = done.reduce((m, s) => (!m || s.date < m ? s.date : m), null);
+  weeks.forEach(w => { w.pre = !first || w.to < first; });
   const from = addDays(today, -7 * WEEKS + 1);
   const cur = period(done, from, today);
   const prev = period(done, addDays(from, -7 * WEEKS), addDays(from, -1));
   const last = done.at(-1);
   const since = last ? daysBetween(last.date, today) : null;
   // 지금 7일을 뺀 앞의 7일 구간들 평균
-  const fullWeeks = weeks.filter(w => !w.current);
-  const avg = fullWeeks.reduce((n, w) => n + w.days, 0) / fullWeeks.length;
+  const fullWeeks = weeks.filter(w => !w.current && !w.pre);
+  const avg = fullWeeks.length ? fullWeeks.reduce((n, w) => n + w.days, 0) / fullWeeks.length : 0;
   let streak = 0;
   for (let i = fullWeeks.length - 1; i >= 0 && fullWeeks[i].days >= goal; i--) streak++;
 
@@ -77,16 +81,18 @@ export function analyze(st, today = todayKey()) {
   const notes = [];
   if (done.length) {
     if (since >= 4) notes.push({ tone: 'warn', text: `마지막 운동 후 <b>${since}일</b>이 지났어요. 오늘 가볍게라도 시작해 보세요.` });
-    if (fullWeeks.some(w => w.days)) {
-      if (avg >= goal) notes.push({ tone: 'good', text: `지난 3주 평균 <b>주 ${r1(avg)}회</b> 운동해서 목표(주 ${goal}회)를 지키고 있어요.${streak >= 2 ? ` ${streak}주 연속 달성이에요.` : ''}` });
-      else notes.push({ tone: 'warn', text: `지난 3주 평균 <b>주 ${r1(avg)}회</b>로 목표(주 ${goal}회)보다 ${r1(goal - avg)}회 적어요.` });
-    }
+    const nowDays = weeks.at(-1).days;
+    const span = fullWeeks.length === 1 ? '지난주' : `지난 ${fullWeeks.length}주 평균`;
+    if (fullWeeks.length) {
+      if (avg >= goal) notes.push({ tone: 'good', text: `${span} <b>주 ${r1(avg)}회</b> 운동해서 목표(주 ${goal}회)를 지키고 있어요.${streak >= 2 ? ` ${streak}주 연속 달성이에요.` : ''}` });
+      else notes.push({ tone: 'warn', text: `${span} <b>주 ${r1(avg)}회</b>로 목표(주 ${goal}회)보다 ${r1(goal - avg)}회 적어요.${nowDays ? ` 최근 7일은 <b>${nowDays}회</b>예요.` : ''}` });
+    } else if (nowDays) notes.push({ tone: nowDays >= goal ? 'good' : 'info', text: `최근 7일 <b>${nowDays}회</b> 운동했어요 (목표 주 ${goal}회). 한 주가 더 지나면 평균을 내 드려요.` });
     const vp = pct(cur.volume, prev.volume);
     if (vp != null && Math.abs(vp) >= 10) notes.push({ tone: vp > 0 ? 'good' : 'warn', text: `최근 4주 총 볼륨이 그 전 4주보다 <b>${Math.abs(vp)}% ${vp > 0 ? '늘었어요' : '줄었어요'}</b>.` });
     if (cur.sessions && missing.length) notes.push({ tone: 'warn', text: `최근 4주 동안 <b>${missing.join('·')}</b> 운동 기록이 없어요. 균형을 맞춰 보세요.` });
     else if (trained.length >= 2 && trained[0].sets >= trained.at(-1).sets * 3) notes.push({ tone: 'info', text: `<b>${trained[0].part}</b>(${trained[0].sets}세트)에 비해 <b>${trained.at(-1).part}</b>(${trained.at(-1).sets}세트)가 적어요.` });
     const up = lifts.filter(l => l.diff > 0).sort((a, b) => b.diff / b.first - a.diff / a.first)[0];
-    if (up) notes.push({ tone: 'good', text: `<b>${esc(up.name)}</b> 추정 1RM이 8주 사이 <b>${signed(up.diff, 'kg')}</b> 올랐어요.` });
+    if (up) notes.push({ tone: 'good', text: `<b>${esc(up.name)}</b> 추정 1RM이 8주 사이 <b>${up.diff > 0 ? '+' : ''}${wU(up.diff)}</b> 올랐어요.` });
   }
   const dm = bodyDiff('muscle'), df = bodyDiff('fatPct'), dw = bodyDiff('weight');
   if (dm != null && df != null) {
@@ -98,7 +104,9 @@ export function analyze(st, today = todayKey()) {
   return { done, goal, weeks, avg, streak, since, cur, prev, parts, missing, lifts, body, bLast, bBase, bodyDiff, notes };
 }
 
-const fmtVol = kg => (kg >= 1000 ? `${r1(kg / 1000)}t` : `${Math.round(kg)}kg`);
+// 무게는 기록 설정 단위(kg/lb)로 — 운동일지와 같은 숫자가 보이게
+const fmtVol = kg => volU(kg);
+const weekLabel = w => { const [fm, fd] = shortDate(w.from).split('/'); const [tm, td] = shortDate(w.to).split('/'); return fm === tm ? `${fm}/${fd}–${td}` : `${fm}/${fd}–${tm}/${td}`; };
 const fmtMin = sec => (sec >= 3600 ? `${r1(sec / 3600)}시간` : `${Math.round(sec / 60)}분`);
 
 function delta(cur, prev) {
@@ -149,8 +157,8 @@ export function render(root, st) {
     <section class="st-card" aria-labelledby="st-cons">
       <h2 id="st-cons">꾸준함</h2>
       <p class="st-sub">주 ${a.goal}회 목표 · ${a.since == null ? '' : a.since === 0 ? '오늘 운동함' : `마지막 운동 ${a.since}일 전`}</p>
-      <div class="st-weeks">${a.weeks.map(w => `<div class="${w.days >= a.goal ? 'ok' : ''} ${w.current ? 'now' : ''}">
-        <i style="--h:${(w.days / maxDays * 100).toFixed(0)}%"></i><b>${w.days}</b><small>${w.current ? '최근 7일' : shortDate(w.from)}</small></div>`).join('')}
+      <div class="st-weeks">${a.weeks.map(w => `<div class="${w.days >= a.goal ? 'ok' : ''} ${w.current ? 'now' : ''} ${w.pre ? 'pre' : ''}">
+        <i style="--h:${(w.days / maxDays * 100).toFixed(0)}%"></i><b>${w.pre ? '–' : w.days}</b><small>${w.current ? '최근 7일' : w.pre ? '시작 전' : weekLabel(w)}</small></div>`).join('')}
         <span class="st-goal" style="--g:${(a.goal / maxDays * 100).toFixed(0)}%" aria-hidden="true"></span></div>
     </section>
 
@@ -170,7 +178,7 @@ export function render(root, st) {
 
     <section class="st-card" aria-labelledby="st-str">
       <h2 id="st-str">근력 변화 <small>최근 8주 · 추정 1RM</small></h2>
-      ${a.lifts.length ? `<ul class="st-lifts">${a.lifts.map(l => `<li><span>${esc(l.name)}<small>${l.n}회 기록</small></span><b>${Math.round(l.last)}kg</b><em class="st-d ${l.diff > 0 ? 'up' : l.diff < 0 ? 'down' : ''}">${signed(l.diff, 'kg')}</em></li>`).join('')}</ul>`
+      ${a.lifts.length ? `<ul class="st-lifts">${a.lifts.map(l => `<li><span>${esc(l.name)}<small>${l.n}회 기록</small></span><b>${wU(l.last, 0)}</b><em class="st-d ${l.diff > 0 ? 'up' : l.diff < 0 ? 'down' : ''}">${l.diff > 0 ? '+' : l.diff < 0 ? '−' : '±'}${wU(Math.abs(l.diff))}</em></li>`).join('')}</ul>`
         : '<p class="st-empty">같은 무게 운동을 두 번 이상 기록하면 근력 변화를 보여 드려요.</p>'}
     </section>
 

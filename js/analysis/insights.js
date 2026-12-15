@@ -223,17 +223,18 @@ export function restReport(rows, from, to) {
 // ---------- 5. 꾸준함·공백 ----------
 export function consistencyReport(rows, today, weeklyGoal = 3, weeks = 8) {
   const days = new Set(rows.map(r => r.day));
-  const perWeek = Array.from({ length: weeks }, (_, i) => {
-    const to = addDays(today, -7 * i), from = addDays(to, -6);
-    return [...days].filter(d => d >= from && d <= to).length;
-  }).reverse();
+  const sorted = [...days].sort();
+  const ends = Array.from({ length: weeks }, (_, i) => addDays(today, -7 * i)).reverse();
+  const perWeek = ends.map(to => { const from = addDays(to, -6); return [...days].filter(d => d >= from && d <= to).length; });
+  // 첫 운동보다 앞선 주는 평균·달성률에서 뺀다 (쓰기 시작한 지 얼마 안 된 사람의 평균이 0으로 깎이지 않게)
+  const active = Math.max(1, ends.filter(to => sorted[0] && to >= sorted[0]).length);
+  const live = perWeek.slice(-active);
   let streak = 0;
   for (let i = perWeek.length - 1; i >= 0 && perWeek[i] >= weeklyGoal; i--) streak++;
-  const sorted = [...days].sort();
   let longestGap = 0;
   for (let i = 1; i < sorted.length; i++) longestGap = Math.max(longestGap, daysBetween(sorted[i - 1], sorted[i]) - 1);
   return {
-    perWeek, avg: round(mean(perWeek)), goal: weeklyGoal, metRate: round(perWeek.filter(n => n >= weeklyGoal).length / weeks, 2),
+    perWeek, weeks: active, avg: round(mean(live)), goal: weeklyGoal, metRate: round(live.filter(n => n >= weeklyGoal).length / active, 2),
     streak, longestGap, daysSinceLast: sorted.length ? daysBetween(sorted[sorted.length - 1], today) : null,
     firstDay: sorted[0] || null, trainingDays: sorted.length,
   };
@@ -394,8 +395,8 @@ export function analyze(st, { today, exLookup = () => null } = {}) {
   // 5) 꾸준함·공백
   if (cons.daysSinceLast != null && cons.daysSinceLast >= T.breakReturnDays) findings.push(F('break-long', '꾸준함', 'warn', `${cons.daysSinceLast}일째 쉬고 있어요`, '3주 안팎의 휴식은 근력에 거의 영향이 없고, 근력은 몇 달 동안도 상당 부분 남아요. 복귀 첫 주는 평소 세트의 절반, 무게는 평소의 80–90%로 시작하면 근육통 없이 빨리 돌아옵니다.', ['encarnacao2022', 'spiering2021'], { weight: 4 }));
   else if (cons.daysSinceLast != null && cons.daysSinceLast >= T.breakInfoDays) findings.push(F('break', '꾸준함', 'info', `${cons.daysSinceLast}일 동안 운동 기록이 없어요`, '바쁠 때는 주 1회, 운동당 1세트라도 평소 무게로 하면 근력과 근육량을 유지할 수 있어요.', ['spiering2021'], { weight: 2 }));
-  if (cons.streak >= 3) findings.push(F('streak', '꾸준함', 'good', `${cons.streak}주 연속 주간 목표(${goal}일) 달성`, `최근 8주 평균 주 ${cons.avg}일 운동했어요. 장기 결과를 가장 크게 좌우하는 건 꾸준함입니다.`, ['steele2022'], { weight: 0 }));
-  else if (cons.metRate < 0.5 && rows.length >= 8) findings.push(F('goal-miss', '꾸준함', 'info', `최근 8주 중 ${Math.round(cons.metRate * 8)}주만 목표(${goal}일)를 채웠어요`, `평균 주 ${cons.avg}일. 목표를 지키기 어렵다면 목표 일수를 줄이고, 그 대신 한 번에 하는 부위 세트를 늘려 주간 볼륨을 맞추는 방법도 있어요(빈도보다 총 세트가 근비대에 더 중요).`, ['pelland2024', 'schoenfeld2016freq'], { weight: 1 }));
+  if (cons.streak >= 3) findings.push(F('streak', '꾸준함', 'good', `${cons.streak}주 연속 주간 목표(${goal}일) 달성`, `최근 ${cons.weeks}주 평균 주 ${cons.avg}일 운동했어요. 장기 결과를 가장 크게 좌우하는 건 꾸준함입니다.`, ['steele2022'], { weight: 0 }));
+  else if (cons.metRate < 0.5 && rows.length >= 8 && cons.weeks >= 3) findings.push(F('goal-miss', '꾸준함', 'info', `최근 ${cons.weeks}주 중 ${Math.round(cons.metRate * cons.weeks)}주만 목표(${goal}일)를 채웠어요`, `평균 주 ${cons.avg}일. 목표를 지키기 어렵다면 목표 일수를 줄이고, 그 대신 한 번에 하는 부위 세트를 늘려 주간 볼륨을 맞추는 방법도 있어요(빈도보다 총 세트가 근비대에 더 중요).`, ['pelland2024', 'schoenfeld2016freq'], { weight: 1 }));
   const totalNow = sum(vol, v => v.week);
   const totalPrev = sum(vol, v => v.prevAvg);
   if (totalPrev > 10 && totalNow > totalPrev * T.spikeRatio) findings.push(F('spike', '회복', 'info', `이번 주 세트가 평소의 ${round(totalNow / totalPrev)}배예요`, '갑자기 늘린 주에는 근육통·수면을 살펴보세요. (부하 비율로 부상 위험을 점수 매기는 방식은 근거가 약해 쓰지 않아요.)', ['impellizzeri2020'], { weight: 1 }));

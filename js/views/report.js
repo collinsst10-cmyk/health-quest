@@ -5,6 +5,7 @@ import { icon } from '../ui/components.js';
 import { todayKey } from '../utils/date.js';
 import { exById } from '../workout/state.js';
 import { analyze, SOURCES } from '../analysis/insights.js';
+import { w as wU } from '../ui/format.js';
 
 const STATUS = { rising: ['up', '▲ 상승'], flat: ['flat', '■ 유지'], plateau: ['flat', '■ 정체'], fatigue: ['down', '▼ 하락'], falling: ['down', '▼ 하락'] };
 const LEVEL = { warn: '확인 필요', info: '참고', good: '좋아요' };
@@ -40,7 +41,7 @@ function liftCard(r) {
     <h2 id="rp-lift">종목별 성장 <small>최근 8주 · 추정 1RM</small></h2>
     ${lifts.length ? `<ul class="rp-lifts">${lifts.map(l => {
       const [cls, label] = STATUS[l.trend.status];
-      return `<li><span>${esc(l.name)}<small>${l.trend.n}회 · 마지막 갱신 ${l.trend.lastPrDay || '—'}</small></span><b>${Math.round(l.trend.level)}kg</b><em class="rp-st ${cls}">${label} ${l.trend.pctWeek > 0 ? '+' : ''}${l.trend.pctWeek}%/주</em></li>`;
+      return `<li><span>${esc(l.name)}<small>${l.trend.n}회 · 마지막 갱신 ${l.trend.lastPrDay || '—'}</small></span><b>${wU(l.trend.level, 0)}</b><em class="rp-st ${cls}">${label} ${l.trend.pctWeek > 0 ? '+' : ''}${l.trend.pctWeek}%/주</em></li>`;
     }).join('')}</ul>` : '<p class="st-empty">같은 종목을 2주 넘게 4회 이상(10회 이하 반복) 기록하면 추세를 판정해요.</p>'}
   </section>`;
 }
