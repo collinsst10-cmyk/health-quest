@@ -4,11 +4,13 @@ import { esc } from '../utils/dom.js';
 import { icon } from '../ui/components.js';
 import { todayKey, parseKey, DOW } from '../utils/date.js';
 import { dur, vol as volU, inKg } from '../ui/format.js';
-import { monthCells, shiftMonth, monthRange, dayMap, colorOf } from '../utils/crewCal.js';
+import { monthCells, shiftMonth, monthRange, dayMap, colorOf, crewRewards } from '../utils/crewCal.js';
 import * as S from '../social/social.js';
 
 const vol = kg => inKg(() => volU(kg));
-const cal = { month: null, sel: null, who: null, rows: new Map(), loading: false, err: '' };
+const cal = { month: null, sel: null, rows: new Map(), loading: false, err: '' };
+// 왕관 그림 (꾸준왕)
+const CROWN = '<svg class="ico cc-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
 
 /** 크루 화면에 다시 들어오면 새로 불러온다 */
 export function resetCalendar() { cal.rows.clear(); cal.err = ''; }
@@ -40,20 +42,21 @@ export function calendarPages({ members, ava, hidden }) {
   const [y, mo] = cal.month.split('-').map(Number);
   const inMonth = [...days.entries()].filter(([d]) => d.startsWith(cal.month));
   const times = inMonth.reduce((n, [, l]) => n + l.reduce((k, x) => k + x.rows.length, 0), 0);
-  // 이번 달 멤버별 운동한 날 수 (많은 순, 같으면 나 먼저)
-  const counts = new Map();
-  inMonth.forEach(([, l]) => l.forEach(x => counts.set(x.m.id, { m: x.m, n: (counts.get(x.m.id)?.n || 0) + 1 })));
-  const board = [...counts.values()].sort((a, b) => b.n - a.n || (a.m.id === me ? -1 : b.m.id === me ? 1 : 0));
-  if (cal.who && !counts.has(cal.who)) cal.who = null;
-
-  const tag = x => `<span class="cc-name ${x.m.id === me ? 'mine' : `c${colorOf(x.m.id)}`} ${cal.who && cal.who !== x.m.id ? 'dim' : ''}">${esc(x.m.nickname)}</span>`;
+  // 보상 (2026-12-15 사용자 요청: 이름별 일수 대신 꾸준한 사람이 특별해 보이게)
+  //  - 불꽃 이름표: 그 주(월~일)에 3일 이상 운동한 멤버는 그 주 달력 이름표가 금빛 불꽃으로
+  //  - 이달의 꾸준왕: 이번 달 운동한 날이 가장 많은 멤버(4일 이상, 같으면 함께) — 달 내내 이름표에 왕관
+  const rw = crewRewards(days, cal.month);
+  const kings = rw.kings.map(id => [...days.values()].flat().find(x => x.m.id === id)?.m).filter(Boolean);
+  const tag = (x, d) => {
+    const king = rw.kings.includes(x.m.id), fire = rw.fire.has(`${x.m.id}|${rw.weekOf(d)}`);
+    return `<span class="cc-name ${x.m.id === me ? 'mine' : `c${colorOf(x.m.id)}`} ${fire ? 'fire' : ''} ${king ? 'king' : ''}">${king ? CROWN : ''}${esc(x.m.nickname)}</span>`;
+  };
   const cell = d => {
     const list = days.get(d) || [];
     const out = !d.startsWith(cal.month);
-    const hit = cal.who ? list.some(x => x.m.id === cal.who) : list.length > 0;
     const label = `${parseKey(d).getMonth() + 1}월 ${parseKey(d).getDate()}일${list.length ? ` ${list.map(x => x.m.nickname).join(', ')} 운동` : ''}`;
-    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${hit ? 'hit' : ''} ${cal.who && !hit ? 'fade' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
-      <span class="cc-n">${parseKey(d).getDate()}</span>${list.slice(0, 3).map(tag).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
+    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
+      <span class="cc-n">${parseKey(d).getDate()}</span>${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
   };
 
   const sel = days.get(cal.sel) || [];
@@ -63,7 +66,7 @@ export function calendarPages({ members, ava, hidden }) {
     const sm = r.summary || {};
     const stats = [sm.duration_sec ? dur(sm.duration_sec) : '', sm.set_count ? `${sm.set_count}세트` : '', +sm.volume_kg ? vol(+sm.volume_kg) : ''].filter(Boolean).join(' · ');
     return `<li><a class="cm-act" href="#/community?user=${encodeURIComponent(x.m.id)}">${ava(x.m, `c${colorOf(x.m.id)}`)}
-      <span class="cm-act-main"><b>${esc(x.m.nickname)}${x.m.id === me ? ' <i class="cm-me">나</i>' : ''}</b><small>${esc(sm.title || '운동')}${stats ? ` · ${esc(stats)}` : ''}</small></span>
+      <span class="cm-act-main"><b>${esc(x.m.nickname)}${x.m.id === me ? ' <i class="cm-me">나</i>' : ''}${rw.kings.includes(x.m.id) ? ` <i class="cc-badge king">${CROWN}꾸준왕</i>` : ''}${rw.fire.has(`${x.m.id}|${rw.weekOf(cal.sel)}`) ? ` <i class="cc-badge fire">${icon('fire')}주 3회</i>` : ''}</b><small>${esc(sm.title || '운동')}${stats ? ` · ${esc(stats)}` : ''}</small></span>
       ${icon('chevron', 'cc-go')}</a></li>`;
   };
 
@@ -73,14 +76,18 @@ export function calendarPages({ members, ava, hidden }) {
       <b>${y}년 ${mo}월</b>
       <button type="button" class="cc-nav flip" data-action="cal-next" aria-label="다음 달">${icon('back')}</button>
     </header>
-    <p class="cc-sum">${rows ? (times ? `이번 달 <em>${counts.size}명</em> · 총 ${times}회 운동` : '이 달에는 아직 운동한 멤버가 없어요') : '&nbsp;'}
+    <p class="cc-sum">${rows ? (times ? `이번 달 <em>${new Set(inMonth.flatMap(([, l]) => l.map(x => x.m.id))).size}명</em> · 총 ${times}회 운동` : '이 달에는 아직 운동한 멤버가 없어요') : '&nbsp;'}
       ${cal.month !== today.slice(0, 7) ? '<button type="button" class="cc-today" data-action="cal-today">오늘</button>' : ''}</p>
     ${cal.err ? `<p class="cm-sec-empty">${esc(cal.err)} <button type="button" class="link" data-action="cal-retry">다시 시도</button></p>` : ''}
-    <div class="cc-grid ${rows ? '' : 'is-loading'} ${cal.who ? 'filtering' : ''}">
+    <div class="cc-grid ${rows ? '' : 'is-loading'}">
       ${[1, 2, 3, 4, 5, 6, 0].map(d => `<span class="cc-dow ${d === 0 ? 'sun' : d === 6 ? 'sat' : ''}">${DOW[d]}</span>`).join('')}
       ${monthCells(cal.month).map(cell).join('')}
     </div>
-    ${board.length ? `<div class="cc-board" role="group" aria-label="이번 달 멤버별 운동한 날 (누르면 그 멤버 날만 표시)">${board.map(({ m, n }) => `<button type="button" class="cc-chip ${m.id === me ? 'mine' : `c${colorOf(m.id)}`} ${cal.who === m.id ? 'on' : ''}" data-action="cal-who" data-v="${esc(m.id)}" aria-pressed="${cal.who === m.id}"><i></i>${esc(m.nickname)}<b>${n}일</b></button>`).join('')}</div>` : ''}
+    ${rows ? `<div class="cc-reward ${kings.length ? 'has-king' : ''}">
+      ${kings.length ? `<div class="cc-king">${CROWN}<span><small>${cal.month === today.slice(0, 7) ? '지금' : `${mo}월`} 이달의 꾸준왕</small><b>${kings.map(m => esc(m.nickname)).join(' · ')}</b></span><em>${rw.kingDays}일</em></div>`
+        : `<p class="cc-king-empty">${CROWN} 이번 달 4일 이상 운동하면 <b>꾸준왕</b> 왕관을 받아요</p>`}
+      <p class="cc-fire-note">${icon('fire')}<span>한 주 3일 운동하면 그 주 이름표가 <b>불꽃</b></span></p>
+    </div>` : ''}
     <button type="button" class="cc-selbar" data-action="cal-day">${selTxt} <em>${sel.length ? `${sel.length}명 운동` : '기록 없음'}</em> <span>자세히 ${icon('chevron')}</span></button>
   </section>`;
 
@@ -109,8 +116,7 @@ export function calendarAction(action, el) {
     const d = el.dataset.v;
     if (!d.startsWith(cal.month)) cal.month = d.slice(0, 7);
     cal.sel = d;
-  } else if (action === 'cal-who') cal.who = cal.who === el.dataset.v ? null : el.dataset.v;
-  else if (action === 'cal-retry') { cal.err = ''; cal.rows.delete(cal.month); }
+  } else if (action === 'cal-retry') { cal.err = ''; cal.rows.delete(cal.month); }
   else return false;
   return true;
 }

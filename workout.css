@@ -1525,17 +1525,34 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .st-lifted p { margin: 0; color: #4a5058; font-size: .84rem; }
 .st-lifted p b { font: 900 1em var(--font); color: var(--wp-red); }
 /* ---------- 크루 달력: 한 화면씩 넘기는 3쪽 (달력 · 고른 날 · 내 정보) ---------- */
-.cc-name.dim { opacity: .28; }
-.cc-grid.filtering .cc-cell.fade { opacity: .4; }
-.cc-grid.filtering .cc-cell.hit { background: #fff; box-shadow: inset 0 0 0 1.5px #e6e8eb; }
-.cc-cell.hit:not(.out) .cc-n { color: var(--wp-ink); }
-.cc-board { display: flex; gap: 6px; margin: 10px -2px 0; padding: 2px; overflow-x: auto; scrollbar-width: none; }
-.cc-board::-webkit-scrollbar { display: none; }
-.cc-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px 0 8px; border: 0; border-radius: 99px; font: 800 .76rem var(--font); cursor: pointer; }
-.cc-chip i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.cc-chip b { font: 900 .76rem var(--num); }
-.cc-chip.mine { background: var(--wp-red); color: #fff; }
-.cc-chip.on { box-shadow: 0 0 0 2px var(--wp-ink); }
+/* 보상: 불꽃 이름표(그 주 3일 이상) · 꾸준왕 왕관(이번 달 가장 많이, 4일 이상) */
+.cc-crown { width: 10px; height: 10px; flex: none; }
+.cc-name { display: flex; align-items: center; justify-content: center; gap: 1px; }
+.cc .cc-name.fire { background: linear-gradient(135deg, #ffb800, #ff6a00); color: #fff; box-shadow: 0 0 0 1px rgba(255, 140, 0, .35), 0 2px 8px -2px rgba(255, 106, 0, .8); text-shadow: 0 1px 1px rgba(150, 50, 0, .35); }
+.cc .cc-name.mine.fire { background: linear-gradient(135deg, #ff9a00, #e51e2a); }
+.cc .cc-name.king { position: relative; }
+.cc .cc-name.king .cc-crown { color: #ffd23f; filter: drop-shadow(0 0 2px rgba(255, 180, 0, .9)); }
+.cc .cc-name.king:not(.fire):not(.mine) .cc-crown { color: #e0a400; }
+.cc .cc-name.fire { animation: cc-glow 2.4s ease-in-out infinite; }
+@keyframes cc-glow { 50% { box-shadow: 0 0 0 1px rgba(255, 140, 0, .5), 0 2px 12px 0 rgba(255, 106, 0, .9); } }
+@media (prefers-reduced-motion: reduce) { .cc .cc-name.fire { animation: none; } }
+.cc-reward { display: grid; gap: 6px; margin-top: 10px; }
+.cc-king { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 16px; background: linear-gradient(120deg, #fff7d6, #ffe7a3 60%, #ffd76a); box-shadow: 0 0 0 1px #f5d47a, 0 8px 18px -12px rgba(200, 140, 0, .9); }
+.cc-king > .cc-crown { width: 26px; height: 26px; color: #e0a400; filter: drop-shadow(0 1px 0 #fff); }
+.cc-king span { display: grid; gap: 1px; min-width: 0; margin-right: auto; }
+.cc-king small { color: #9a6a00; font-size: .68rem; font-weight: 800; }
+.cc-king b { overflow: hidden; color: #3b2a00; font-size: 1rem; font-weight: 900; white-space: nowrap; text-overflow: ellipsis; }
+.cc-king em { font: italic 900 1.2rem/1 var(--num); color: #b37a00; font-style: italic; }
+.cc-king-empty { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 14px; background: #fffaf0; color: #7a5a10; font-size: .8rem; }
+.cc-king-empty .cc-crown { width: 16px; height: 16px; color: #e0a400; }
+.cc-fire-note { display: flex; align-items: center; gap: 5px; margin: 0; padding: 0 4px; color: #8b9199; font-size: .72rem; font-weight: 600; }
+.cc-fire-note .ico { flex: none; width: 14px; height: 14px; color: #ff6a00; }
+.cc-fire-note b { color: #ff6a00; }
+.cc-badge { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 6px; font-style: normal; font-size: .62rem; font-weight: 900; vertical-align: 2px; }
+.cc-badge .ico { width: 10px; height: 10px; }
+.cc-badge.king { background: #fff1c2; color: #9a6a00; }
+.cc-badge.king .cc-crown { color: #e0a400; }
+.cc-badge.fire { background: linear-gradient(135deg, #ffb800, #ff6a00); color: #fff; }
 .cc-selbar { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 10px; padding: 11px 12px; border: 0; border-radius: 14px; background: var(--wp-gray); color: var(--wp-ink); font: 800 .84rem var(--font); text-align: left; cursor: pointer; }
 .cc-selbar em { font-style: normal; color: var(--wp-red); }
 .cc-selbar span { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: #8b9199; font-size: .76rem; }
@@ -1554,7 +1571,7 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
   .cc-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; min-height: 100%; padding: 8px calc(24px + var(--safe-r)) 10px calc(12px + var(--safe-l)); scroll-snap-align: start; scroll-snap-stop: always; }
   /* 1쪽: 달력이 남는 높이를 모두 받아 칸이 커진다 (이름표가 더 많이 보이게) */
   .cc-page-1 > .cc { flex: 1; display: flex; flex-direction: column; padding: 12px 10px; }
-  .cc-page-1 .cc-grid { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(54px, 1fr); }
+  .cc-page-1 .cc-grid { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(46px, 1fr); }
   .cc-page-1 .cc-cell { min-height: 0; justify-content: flex-start; }
   .cc-page-1 .cc-name { font-size: .64rem; line-height: 16px; }
   .cc-page-2 > .cc-day { flex: 1; }

@@ -47,3 +47,14 @@ test('나의 현황 성취: 연속 달성 주·누적 일·기록 갱신 날', a
   assert.equal(g.rows[0].days[0].k, '2026-11-30'); // 월요일 시작
   assert.equal(g.metWeeks, 2);
 });
+
+test('크루 달력 보상: 주 3일이면 불꽃, 이달 최다(4일 이상)는 꾸준왕', async () => {
+  const { crewRewards } = await import('../js/utils/crewCal.js');
+  const A = { m: { id: 'a' } }, B = { m: { id: 'b' } };
+  const days = new Map([['2026-12-01', [A]], ['2026-12-02', [A, B]], ['2026-12-03', [A]], ['2026-12-09', [A]], ['2026-12-10', [B]]]);
+  const r = crewRewards(days, '2026-12');
+  assert.ok(r.fire.has('a|2026-11-30'));
+  assert.ok(!r.fire.has('b|2026-11-30'));
+  assert.deepEqual(r.kings, ['a']);
+  assert.equal(r.kingDays, 4);
+});

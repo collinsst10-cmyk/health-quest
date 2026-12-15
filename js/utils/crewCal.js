@@ -56,3 +56,25 @@ export function colorOf(id) {
   for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % 6;
 }
+
+/**
+ * 크루 달력 보상 (그 달 기준)
+ * - fire: Set("멤버id|주 시작 월요일") — 그 주(월~일)에 3일 이상 운동한 멤버 (불러온 그 달 기록 안에서 센다)
+ * - kings: 이번 달 운동한 날이 가장 많은 멤버 id들 (최소 4일, 같으면 함께)
+ * days: dayMap 결과 (Map<날짜, [{ m, rows }]>)
+ */
+export function crewRewards(days, month, { weekGoal = 3, kingMin = 4 } = {}) {
+  const weekOf = d => weekStart(d);
+  const perWeek = new Map();
+  const perMonth = new Map();
+  for (const [d, list] of days) for (const x of list) {
+    const k = `${x.m.id}|${weekOf(d)}`;
+    perWeek.set(k, (perWeek.get(k) || 0) + 1);
+    if (d.startsWith(month)) perMonth.set(x.m.id, (perMonth.get(x.m.id) || 0) + 1);
+  }
+  const fire = new Set([...perWeek].filter(([, n]) => n >= weekGoal).map(([k]) => k));
+  const top = Math.max(0, ...perMonth.values());
+  const kings = top >= kingMin ? [...perMonth].filter(([, n]) => n === top).map(([id]) => id) : [];
+  const fireCount = [...fire].filter(k => monthCells(month).filter(d => d.startsWith(month)).some(d => weekOf(d) === k.split('|')[1])).length;
+  return { fire, kings, kingDays: top, fireCount, weekOf };
+}
