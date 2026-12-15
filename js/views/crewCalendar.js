@@ -6,9 +6,10 @@ import { todayKey, parseKey, DOW } from '../utils/date.js';
 import { dur, vol as volU, inKg } from '../ui/format.js';
 import { monthCells, shiftMonth, monthRange, dayMap, colorOf, crewRewards } from '../utils/crewCal.js';
 import * as S from '../social/social.js';
+import { openSheet } from '../ui/sheet.js';
 
 const vol = kg => inKg(() => volU(kg));
-const cal = { month: null, sel: null, rows: new Map(), loading: false, err: '' };
+const cal = { month: null, sel: null, rows: new Map(), loading: false, err: '', last: null };
 // 왕관 그림 (꾸준왕)
 const CROWN = '<svg class="ico cc-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
 
@@ -59,17 +60,6 @@ export function calendarPages({ members, ava, hidden }) {
       <span class="cc-n">${parseKey(d).getDate()}</span>${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
   };
 
-  const sel = days.get(cal.sel) || [];
-  const sd = parseKey(cal.sel);
-  const selTxt = `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${DOW[sd.getDay()]})`;
-  const row = (x, r) => {
-    const sm = r.summary || {};
-    const stats = [sm.duration_sec ? dur(sm.duration_sec) : '', sm.set_count ? `${sm.set_count}세트` : '', +sm.volume_kg ? vol(+sm.volume_kg) : ''].filter(Boolean).join(' · ');
-    return `<li><a class="cm-act" href="#/community?user=${encodeURIComponent(x.m.id)}">${ava(x.m, `c${colorOf(x.m.id)}`)}
-      <span class="cm-act-main"><b>${esc(x.m.nickname)}${x.m.id === me ? ' <i class="cm-me">나</i>' : ''}${rw.kings.includes(x.m.id) ? ` <i class="cc-badge king">${CROWN}꾸준왕</i>` : ''}${rw.fire.has(`${x.m.id}|${rw.weekOf(cal.sel)}`) ? ` <i class="cc-badge fire">${icon('fire')}주 3회</i>` : ''}</b><small>${esc(sm.title || '운동')}${stats ? ` · ${esc(stats)}` : ''}</small></span>
-      ${icon('chevron', 'cc-go')}</a></li>`;
-  };
-
   const grid = `<section class="cm-activity cc" aria-label="크루 운동 달력">
     <header class="cc-head">
       <button type="button" class="cc-nav" data-action="cal-prev" aria-label="이전 달">${icon('back')}</button>
@@ -88,23 +78,52 @@ export function calendarPages({ members, ava, hidden }) {
         : `<p class="cc-king-empty">${CROWN} 이번 달 4일 이상 운동하면 <b>꾸준왕</b> 왕관을 받아요</p>`}
       <p class="cc-fire-note">${icon('fire')}<span>한 주 3일 운동하면 그 주 이름표가 <b>불꽃</b></span></p>
     </div>` : ''}
-    <button type="button" class="cc-selbar" data-action="cal-day">${selTxt} <em>${sel.length ? `${sel.length}명 운동` : '기록 없음'}</em> <span>자세히 ${icon('chevron')}</span></button>
   </section>`;
 
-  const day = `<section class="cm-activity cc cc-day" aria-label="${esc(selTxt)} 운동한 멤버">
-      <div class="cc-day-head"><b>${selTxt}</b><span>${sel.length ? `${sel.length}명 운동` : ''}</span></div>
-      ${!rows ? '<div class="loading">불러오는 중…</div>'
-        : sel.length ? `<ul class="cm-acts">${sel.flatMap(x => x.rows.map(r => row(x, r))).join('')}</ul>`
-        : `<p class="cm-sec-empty">${cal.sel > today ? '아직 오지 않은 날이에요.' : '이날 운동한 멤버가 없어요.'}</p>`}
-      <button type="button" class="cc-back" data-action="cal-top">${icon('back')} 달력으로</button>
-    </section>`;
-  return { grid, day };
+  cal.last = { days, rw, ava, me, loaded: !!rows };
+  return { grid };
 }
 
 /** 예전 한 덩어리 모양 (데스크톱·시험용) */
 export function calendarTab(opts) {
-  const { grid, day } = calendarPages(opts);
-  return grid + day;
+  return calendarPages(opts).grid;
+}
+
+// 시작 시각 「19:05」 → 「오후 7:05」
+const ampm = t => {
+  const [h, m] = String(t).split(':').map(Number);
+  return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(m).padStart(2, '0')}`;
+};
+
+/**
+ * 날짜를 누르면 그 자리에서 작은 시트로: 그날 운동한 멤버마다 몇 시에 시작했고 얼마나 했는지 (2026-12-15 사용자 요청)
+ * 예전에는 2쪽 「고른 날」로 넘겨야 보였다.
+ */
+export function dayList(d, { days, rw, ava, me, loaded }, today = todayKey()) {
+  const list = (days.get(d) || []).flatMap(x => x.rows.map(r => ({ x, r, sm: r.summary || {} })))
+    .sort((a, b) => String(a.sm.start || '99').localeCompare(String(b.sm.start || '99')));
+  if (!loaded) return '<div class="loading">불러오는 중…</div>';
+  if (!list.length) return `<p class="cc-pop-empty">${d > today ? '아직 오지 않은 날이에요.' : '이날 운동한 멤버가 없어요.'}</p>`;
+  return `<ul class="cc-pop">${list.map(({ x, sm }) => {
+    const king = rw.kings.includes(x.m.id), fire = rw.fire.has(`${x.m.id}|${rw.weekOf(d)}`);
+    const nums = [sm.set_count ? `<b>${sm.set_count}</b>세트` : '', +sm.volume_kg ? `<b>${esc(vol(+sm.volume_kg))}</b>` : '', +sm.cardio_km ? `<b>${+sm.cardio_km}</b>km` : ''].filter(Boolean).join('<i>·</i>');
+    return `<li><a class="cc-pop-row" href="#/community?user=${encodeURIComponent(x.m.id)}" data-sheet-close>${ava(x.m, x.m.id === me ? 'mine' : `c${colorOf(x.m.id)}`)}
+      <span class="cc-pop-main"><span class="cc-pop-name"><b>${esc(x.m.nickname)}</b>${x.m.id === me ? '<i class="cm-me">나</i>' : ''}${king ? `<i class="cc-badge king">${CROWN}꾸준왕</i>` : ''}${fire ? `<i class="cc-badge fire">${icon('fire')}주 3회</i>` : ''}</span>
+        <small>${esc(sm.title || '운동')}</small></span>
+      <span class="cc-pop-time">${sm.start ? `<em>${ampm(sm.start)}</em>` : ''}${sm.duration_sec ? `<span>${esc(dur(sm.duration_sec))}</span>` : ''}</span>
+      ${nums ? `<span class="cc-pop-nums">${nums}</span>` : ''}</a></li>`;
+  }).join('')}</ul>`;
+}
+
+function openDay(d) {
+  const ctx = cal.last;
+  if (!ctx) return;
+  const dt = parseKey(d);
+  const n = (ctx.days.get(d) || []).length;
+  openSheet({
+    title: `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${DOW[dt.getDay()]})${n ? ` · ${n}명 운동` : ''}`,
+    render: () => `<div class="cc cc-sheet">${dayList(d, cal.last || ctx)}<p class="cc-fire-note">${icon('fire')}<span>한 주 3일 운동하면 그 주 이름표가 <b>불꽃</b></span></p></div>`,
+  });
 }
 
 /** 달력 버튼 처리 — 다시 그려야 하면 true */
@@ -114,8 +133,10 @@ export function calendarAction(action, el) {
   else if (action === 'cal-today') { cal.month = todayKey().slice(0, 7); cal.sel = todayKey(); }
   else if (action === 'cal-pick') {
     const d = el.dataset.v;
-    if (!d.startsWith(cal.month)) cal.month = d.slice(0, 7);
     cal.sel = d;
+    // 다른 달 날짜는 그 달로 넘어가기만 한다(그 달 기록을 아직 안 불러왔을 수 있다)
+    if (!d.startsWith(cal.month)) cal.month = d.slice(0, 7);
+    else openDay(d);
   } else if (action === 'cal-retry') { cal.err = ''; cal.rows.delete(cal.month); }
   else return false;
   return true;

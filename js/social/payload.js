@@ -63,7 +63,13 @@ export function summaryOf(session) {
     if (e.vol !== undefined) o.vol = e.vol;
     return o;
   });
-  return { title: p.title, duration_sec: p.duration_sec, set_count: p.set_count, volume_kg: p.volume_kg, cardio_km: p.cardio_km, parts: p.parts, exercises };
+  const o = { title: p.title, duration_sec: p.duration_sec, set_count: p.set_count, volume_kg: p.volume_kg, cardio_km: p.cardio_km, parts: p.parts, exercises };
+  // 시작 시각(휴대폰 시각 「HH:MM」) — 크루 달력에서 날짜를 누르면 각자 몇 시에 시작했는지 보여 준다. 지난 기록 추가(manual)는 시각이 정확하지 않아 뺀다
+  if (session.source !== 'manual' && +session.startedAt > 0) {
+    const d = new Date(+session.startedAt);
+    o.start = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  return o;
 }
 
 /** 체크인(운동한 날짜) 목록: 완료한 세션의 id와 날짜 (+ withSummary면 운동 요약) */

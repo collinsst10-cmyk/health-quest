@@ -79,3 +79,29 @@ test('실수로 끝낸 운동 이어하기: 12시간 안이면 다시 진행 중
     assert.equal(workout.reopen(done.id).ok, false);
   } finally { Date.now = real; }
 });
+
+test('크루 달력: 날짜 시트는 시작 시각 순으로 각자 시작 시각·시간·세트·무게를 보여 준다', async () => {
+  const { dayList } = await import('../js/views/crewCalendar.js');
+  const m = (id, nickname) => ({ id, nickname });
+  const days = new Map([['2026-12-15', [
+    { m: m('u1', '김준호'), rows: [{ summary: { title: '등 운동', start: '19:05', duration_sec: 3600, set_count: 13, volume_kg: 3742 } }] },
+    { m: m('u2', '신상윤'), rows: [{ summary: { title: '분할-상체', start: '06:40', duration_sec: 4980, set_count: 21 } }] },
+    { m: m('u3', '옛기록'), rows: [{ summary: { title: '하체' } }] },
+  ]]]);
+  const rw = { kings: ['u2'], fire: new Set(), weekOf: () => '' };
+  const html = dayList('2026-12-15', { days, rw, ava: p => `<i>${p.nickname}</i>`, me: 'u1', loaded: true }, '2026-12-15');
+  assert.match(html, /오전 6:40/);
+  assert.match(html, /오후 7:05/);
+  assert.match(html, /<b>13<\/b>세트/);
+  assert.ok(html.indexOf('신상윤') < html.indexOf('김준호'), '이른 시각이 먼저');
+  assert.ok(html.indexOf('김준호') < html.indexOf('옛기록'), '시각 없는 옛 기록은 맨 뒤');
+  assert.match(html, /꾸준왕/);
+  assert.match(dayList('2026-12-16', { days, rw, ava: () => '', me: 'u1', loaded: true }, '2026-12-15'), /아직 오지 않은 날/);
+});
+
+test('크루 요약에 시작 시각(HH:MM)이 실리고, 지난 기록 추가(manual)에는 없다', async () => {
+  const { summaryOf } = await import('../js/social/payload.js');
+  const s = { id: 'a', date: '2026-12-15', name: '등 운동', startedAt: new Date(2026, 11, 15, 7, 5).getTime(), endedAt: new Date(2026, 11, 15, 8, 0).getTime(), durationSec: 3300, status: 'done', source: 'free', exercises: [] };
+  assert.equal(summaryOf(s).start, '07:05');
+  assert.equal(summaryOf({ ...s, source: 'manual' }).start, undefined);
+});

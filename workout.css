@@ -1591,12 +1591,18 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
   .cc-pages::-webkit-scrollbar { display: none; }
   .cc-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; min-height: 100%; padding: 8px calc(24px + var(--safe-r)) 10px calc(12px + var(--safe-l)); scroll-snap-align: start; scroll-snap-stop: always; }
   /* 1쪽: 달력이 남는 높이를 모두 받아 칸이 커진다 (이름표가 더 많이 보이게) */
-  .cc-page-1 > .cc { flex: 1; display: flex; flex-direction: column; padding: 12px 10px; }
-  .cc-page-1 .cc-grid { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(46px, 1fr); }
-  .cc-page-1 .cc-cell { min-height: 0; justify-content: flex-start; }
+  /* 1쪽: 달력+꾸준왕이 한 화면(아이폰 약 668px)에 다 들어오게 — 칸은 이름표 수만큼만 커지고 빈 주는 낮게 (2026-12-15 사용자 요청) */
+  .cc-page-1 > .cc { display: flex; flex-direction: column; padding: 10px 10px 12px; }
+  .cc-page-1 .cc-head { margin-bottom: 0; }
+  .cc-page-1 .cc-sum { margin: 2px 0 6px; }
+  .cc-page-1 .cc-grid { grid-auto-rows: auto; }
+  .cc-page-1 .cc-cell { min-height: 34px; justify-content: flex-start; }
+  .cc-page-1 .cc-nav { width: 34px; height: 34px; }
+  .cc-page-1 .cc-fire-note { display: none; } /* 불꽃 설명은 날짜 시트 아래로 */
+  .cc-page-1 .cc-reward { margin-top: 8px; gap: 4px; }
+  .cc-page-1 .cc-king { padding: 6px 12px; }
   .cc-page-1 .cc-name { font-size: .64rem; line-height: 16px; }
-  .cc-page-2 > .cc-day { flex: 1; }
-}
+  }
 @media (min-width: 960px) { .cc-pages { display: grid; gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { .cc-pages { scroll-behavior: auto; } }
 /* ---------- 운동일지: 한 화면씩 넘기는 2쪽 (휴대폰) — ① 달력 + 고른 날의 기록 ② 전체 일지 ---------- */
@@ -1628,6 +1634,9 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .rs-reopen, .ds-reopen { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; border: 1.5px dashed #d3d6db; border-radius: 14px; background: #fff; color: var(--wp-ink); font: 800 .88rem var(--font); cursor: pointer; }
 .rs-reopen .ico, .ds-reopen .ico { width: 16px; height: 16px; color: var(--wp-red); }
 .ds-reopen { margin: 2px 0 8px; }
+/* 운동일지 날짜 카드 안 「이어서 운동하기」: 다른 카드 버튼 꾸밈(어두운 바탕)에 덮이지 않게 한 단계 더 구체적으로, 아래 종목과 띄움 */
+.wh .day-session .ds-reopen, .wp .day-session .ds-reopen { -webkit-appearance: none; appearance: none; display: flex; min-height: 44px; margin: 6px 0 14px; border: 1.5px solid #e3e5e8; background: #fff; color: var(--wp-ink); box-shadow: 0 2px 8px -6px rgba(0,0,0,.25); }
+.wh .day-session .ds-reopen .ico, .wp .day-session .ds-reopen .ico { color: var(--wp-red); }
 
 /* ---------- 아래에서 올라오는 창(시트)도 흰 디자인 (관리자 화면 제외) ---------- */
 body:not([data-mode="admin"]) .sheet {
@@ -1647,3 +1656,23 @@ body:not([data-mode="admin"]) .sheet-backdrop { background: rgba(20, 24, 30, .4)
 body:not([data-mode="admin"]) .sheet .sheet-grip { background: #dfe2e6; }
 body:not([data-mode="admin"]) .sheet .btn.ghost { border-color: #e3e5e8; color: #17191d; }
 body:not([data-mode="admin"]) .sheet .input { background: #f1f2f4; border-color: transparent; color: #17191d; }
+
+/* ---------- 크루 달력: 날짜 누르면 뜨는 시트 (각자 시작 시각·운동량) ---------- */
+.cc-sheet { --wp-red: #e51e2a; --wp-gray: #f1f2f4; --wp-ink: #17191d; } /* 시트는 .wp 밖이라 색 이름을 다시 정한다 */
+.cc-pop { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cc-pop-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "a m t" "a n t"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #f6f7f8; color: var(--wp-ink); text-decoration: none; }
+.cc-pop-row > .ava { grid-area: a; width: 40px; height: 40px; }
+.cc-pop-main { grid-area: m; display: grid; min-width: 0; }
+.cc-pop-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cc-pop-name b { overflow: hidden; font-size: .92rem; font-weight: 900; white-space: nowrap; text-overflow: ellipsis; }
+.cc-pop-main small { overflow: hidden; color: #8b9199; font-size: .72rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.cc-pop-time { grid-area: t; display: grid; justify-items: end; gap: 1px; }
+.cc-pop-time em { font-style: normal; color: var(--wp-red); font-size: .9rem; font-weight: 900; white-space: nowrap; }
+.cc-pop-time span { color: #4a5058; font-size: .74rem; font-weight: 800; white-space: nowrap; }
+.cc-pop-nums { grid-area: n; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; color: #6b7179; font-size: .74rem; font-weight: 700; }
+.cc-pop-nums b { color: var(--wp-ink); font-weight: 900; }
+.cc-pop-nums i { font-style: normal; color: #c3c7cc; }
+.cc-pop .ava.mine { background: var(--wp-red); color: #fff; }
+.cc-pop .cm-me { display: inline-block; padding: 0 5px; border-radius: 5px; background: var(--wp-ink); color: #fff; font-style: normal; font-size: .62rem; font-weight: 900; line-height: 16px; }
+.cc-sheet .cc-fire-note { margin: 12px 0 4px; justify-content: center; }
+.cc-pop-empty { margin: 8px 0 16px; color: var(--muted); text-align: center; font-size: .86rem; }

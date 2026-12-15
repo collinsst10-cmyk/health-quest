@@ -449,11 +449,12 @@ export function render(root, st, params) {
   const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['cal', '달력'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>`;
   const local = `<details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>`;
   if (ui.tab === 'cal') {
-    // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력(맨 위 탭 바로 아래, 화면을 꽉 채움) · 2쪽 고른 날 누가 무엇을 · 3쪽 내 정보·지금 운동 중
+    // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력+꾸준왕(한 화면에 다 들어오게) · 2쪽 내 정보·지금 운동 중
+    // 날짜를 누르면 쪽을 넘기지 않고 그 자리에서 시트로 각자 시작 시각·운동량을 보여 준다 (2026-12-15 사용자 요청)
     const cc = crewCalendar();
-    const pages = typeof cc === 'string' ? [cc] : [cc.grid, cc.day];
+    const pages = [typeof cc === 'string' ? cc : cc.grid];
     pages.push(`${social.recovery ? recoveryForm() : ''}${meBar()}${liveStrip()}${local}`);
-    const names = typeof cc === 'string' ? ['달력', '내 정보'] : ['달력', '고른 날', '내 정보'];
+    const names = ['달력', '내 정보'];
     const keep = root.querySelector('.cc-pages')?.scrollTop || 0;
     root.innerHTML = `${head}<div class="community wp cm cm-fps">
       ${tabs}
@@ -518,8 +519,6 @@ const fail = e => { toast(errText(e), 'warn'); notify(); };
 export function onAction(action, el, root, st) {
   const id = el.dataset.id;
   if (action === 'cc-page') { ccPage(+el.dataset.v); return false; }
-  if (action === 'cal-day') { ccPage(1); return false; }
-  if (action === 'cal-top') { ccPage(0); return false; }
   if (action.startsWith('cal-')) return calendarAction(action, el);
   if (/^rank-(cat|part|month|retry)$/.test(action)) return rankAction(action, el);
   switch (action) {
