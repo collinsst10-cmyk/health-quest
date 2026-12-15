@@ -3,9 +3,7 @@
 // 정확한 끝 시각까지 기다렸다가 그 기기로 Web Push를 보낸다. 화면이 꺼져 있어도 휴대폰이 알림을 띄운다.
 // 외부 라이브러리 없이 표준 WebCrypto만 쓴다 (VAPID 서명: RFC 8292, 내용 암호화 aes128gcm: RFC 8291).
 //
-// 필요한 Secrets (Supabase 대시보드 → Edge Functions → Secrets):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, REST_PUSH_SECRET, (선택) VAPID_SUBJECT
-// 배포할 때 「Verify JWT」는 끈다 — 대신 REST_PUSH_SECRET 헤더로 cron만 부를 수 있게 막는다.
+// 배포할 때 「Verify JWT」는 끈다 — 대신 요청에 실린 VAPID 비공개 키가 맞는지로 cron만 부를 수 있게 막는다.
 
 const enc = new TextEncoder();
 export const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -82,17 +80,31 @@ async function deliver(items, vapid) {
   }));
 }
 
+// 이 앱의 공개 키 (js/config.js와 같음). 비공개 키는 데이터베이스 금고(Vault)에만 있고 cron이 요청에 실어 보낸다.
+// → 함수에 따로 넣을 Secret이 없고, 비공개 키를 모르는 사람은 이 함수를 써서 알림을 보낼 수 없다.
+const VAPID_PUBLIC_KEY = 'BNU7csaH7ldn__hVZLHRt6EDYINhFSkbY2cqgMHHCJjFl7cAAEQyw3muroQit0czPqMGet6cjfHi3rYBzYZ-J6A';
+const SUBJECT = 'https://collinsst10-cmyk.github.io/health-quest/';
+
+/** 요청에 온 비공개 키가 앱 공개 키의 짝인지 확인 */
+export async function keyMatches(privateKey, publicKey = VAPID_PUBLIC_KEY) {
+  try {
+    const pub = unb64u(publicKey);
+    const key = await crypto.subtle.importKey('jwk', {
+      kty: 'EC', crv: 'P-256', d: privateKey, x: b64u(pub.slice(1, 33)), y: b64u(pub.slice(33, 65)), ext: true,
+    }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const data = enc.encode('check');
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, data);
+    const ver = await crypto.subtle.importKey('raw', pub, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, ver, sig, data);
+  } catch { return false; }
+}
+
 if (globalThis.Deno) {
   Deno.serve(async req => {
     if (req.method !== 'POST') return new Response('ok');
-    const secret = Deno.env.get('REST_PUSH_SECRET');
-    if (!secret || req.headers.get('x-rest-push-secret') !== secret) return new Response('forbidden', { status: 403 });
-    const vapid = {
-      publicKey: Deno.env.get('VAPID_PUBLIC_KEY'),
-      privateKey: Deno.env.get('VAPID_PRIVATE_KEY'),
-      subject: Deno.env.get('VAPID_SUBJECT') || 'https://collinsst10-cmyk.github.io/health-quest/',
-    };
-    const { items = [] } = await req.json().catch(() => ({}));
+    const { items = [], key = '' } = await req.json().catch(() => ({}));
+    if (!(await keyMatches(key))) return new Response('forbidden', { status: 403 });
+    const vapid = { publicKey: VAPID_PUBLIC_KEY, privateKey: key, subject: SUBJECT };
     const job = deliver(items.slice(0, 500), vapid);
     // cron 쪽 연결은 바로 끝내고, 보내기는 뒤에서 마저 한다
     if (globalThis.EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(job); else await job;

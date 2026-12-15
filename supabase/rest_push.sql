@@ -1,5 +1,5 @@
 -- 휴식 끝 알림(화면이 꺼져도 오는 알림) — Supabase SQL Editor에서 한 번 실행
--- 순서: docs/REST_PUSH_SETUP.md 참고 (Edge Function rest-push 배포 → Secrets → 이 SQL → 비밀값 저장)
+-- 순서: docs/REST_PUSH_SETUP.md 참고 (Edge Function rest-push 배포 → 이 SQL → 금고에 VAPID 비공개 키 저장)
 --
 -- 흐름: 세트를 끝내 휴식이 시작되면 앱이 set_rest_push(기기, 끝나는 시각)을 부른다.
 --       휴식을 건너뛰거나 시간을 바꾸면 다시 부른다(null = 취소).
@@ -56,7 +56,7 @@ create or replace function public.rest_push_tick()
 returns void language plpgsql security definer set search_path = public as $$
 declare
   batch jsonb;
-  secret text;
+  vapid_key text;
 begin
   with due as (
     select endpoint, fire_at as old from public.rest_push
@@ -72,11 +72,12 @@ begin
                                       'at', (extract(epoch from old) * 1000)::bigint))
     into batch from done;
   if batch is null then return; end if;
-  select decrypted_secret into secret from vault.decrypted_secrets where name = 'rest_push_secret';
+  select decrypted_secret into vapid_key from vault.decrypted_secrets where name = 'rest_push_vapid_private';
+  if vapid_key is null then return; end if;
   perform net.http_post(
     url := 'https://ebjaryjojwwysceltpih.supabase.co/functions/v1/rest-push',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-rest-push-secret', coalesce(secret, '')),
-    body := jsonb_build_object('items', batch),
+    headers := jsonb_build_object('Content-Type', 'application/json'),
+    body := jsonb_build_object('items', batch, 'key', vapid_key),
     timeout_milliseconds := 5000
   );
 end $$;
@@ -86,5 +87,5 @@ revoke all on function public.rest_push_tick() from public, anon, authenticated;
 select cron.unschedule('rest-push') where exists (select 1 from cron.job where jobname = 'rest-push');
 select cron.schedule('rest-push', '5 seconds', 'select public.rest_push_tick()');
 
--- 마지막으로, Edge Function Secrets의 REST_PUSH_SECRET과 같은 값을 금고(Vault)에 한 번 저장한다 (설정 안내 참고):
---   select vault.create_secret('<REST_PUSH_SECRET 값>', 'rest_push_secret');
+-- 마지막으로, VAPID 비공개 키(js/config.js 공개 키의 짝)를 금고(Vault)에 한 번 저장한다. 저장소에는 올리지 않는다:
+--   select vault.create_secret('<VAPID 비공개 키>', 'rest_push_vapid_private');

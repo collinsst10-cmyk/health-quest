@@ -71,3 +71,12 @@ test('보내기: 헤더와 상태 코드', async () => {
   assert.equal(seen.init.headers.Urgency, 'high');
   assert.match(seen.init.headers.Authorization, /^vapid t=/);
 });
+
+test('함수 호출 확인: 앱 공개 키의 짝인 비공개 키만 통과', async () => {
+  const k = createECDH('prime256v1'); k.generateKeys();
+  const other = createECDH('prime256v1'); other.generateKeys();
+  const pub = k.getPublicKey().toString('base64url');
+  assert.equal(await fn.keyMatches(k.getPrivateKey().toString('base64url'), pub), true);
+  assert.equal(await fn.keyMatches(other.getPrivateKey().toString('base64url'), pub), false);
+  assert.equal(await fn.keyMatches('', pub), false);
+});
