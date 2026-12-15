@@ -190,24 +190,41 @@ export function render(root, st) {
   if (st.draft) { root.innerHTML = editor(st); return; }
   const days = byDate(st.sessions);
   // 홈·운동 화면과 같은 흰 바탕·빨강 테마 (.wp 팔레트, body.pick-white)
-  // 휴대폰: 맨 위 달력 → 바로 아래 고른 날의 기록 → 그 아래 전체 일지(검색·삭제). PC: 달력|날짜별 기록, 아래 전체 일지
-  root.innerHTML = `<div class="wp wh h-wrap">
+  // 휴대폰: 한 화면씩 넘기는 두 쪽 (2026-12-15 사용자 요청 「가능하면 다 Full page scroll」)
+  //   1쪽 달력 + 고른 날의 기록 · 2쪽 전체 일지(검색·삭제, 길면 그 안에서 스크롤). PC: 달력|날짜별 기록, 아래 전체 일지
+  const keep = root.querySelector('.h-pages')?.scrollTop || 0;
+  root.innerHTML = `<div class="wp wh h-wrap h-fps">
   <div class="page-head"><h1>운동일지</h1></div>
-  <div class="history-grid">
-    <section class="h-left" aria-label="달력">${calendar(st, days)}</section>
-    <section class="h-right" aria-label="날짜별 기록">${dayPanel(st, days)}${journalHint()}</section>
-    <section class="h-full" id="h-journal" aria-label="전체 일지">${journal(st)}</section>
+  <div class="history-grid h-pages">
+    <div class="h-page h-page-1">
+      <section class="h-left" aria-label="달력">${calendar(st, days)}</section>
+      <section class="h-right" aria-label="날짜별 기록">${dayPanel(st, days)}${journalHint()}</section>
+    </div>
+    <div class="h-page h-page-2">
+      <section class="h-full" id="h-journal" aria-label="전체 일지">${journal(st)}</section>
+    </div>
   </div></div>`;
-  if (goJournal) {
-    goJournal = false;
-    const to = root.querySelector('#h-journal');
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (to) requestAnimationFrame(() => to.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' }));
+  const box = root.querySelector('.h-pages');
+  if (box) box.scrollTop = keep;
+  if (goPage != null) {
+    const n = goPage;
+    goPage = null;
+    requestAnimationFrame(() => toPage(root, n));
   }
 }
 
-/** 다시 그린 뒤 전체 일지로 내려갈지 */
-let goJournal = false;
+/** 쪽 이동: 휴대폰은 두 쪽 상자 안에서, PC는 화면 자체를 */
+function toPage(root, n) {
+  const box = root.querySelector('.h-pages');
+  const el = box?.querySelector(`.h-page-${n + 1}`);
+  if (!el) return;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (box.scrollHeight > box.clientHeight + 4 && getComputedStyle(box).overflowY !== 'visible') box.scrollTo({ top: el.offsetTop - box.offsetTop, behavior });
+  else (n ? root.querySelector('#h-journal') : root).scrollIntoView({ block: 'start', behavior });
+}
+
+/** 다시 그린 뒤 넘어갈 쪽 (0 달력, 1 전체 일지) */
+let goPage = null;
 
 export function onAction(action, el, root, st) {
   if (st.draft && loggerAction(action, el, 'draft', st.draft.session)) return false;
@@ -228,11 +245,11 @@ export function onAction(action, el, root, st) {
       if (ui.mode === 'month' && ui.selected.slice(0, 7) !== ui.cursor.slice(0, 7)) ui.cursor = ui.selected;
       return true; // 고른 날의 기록은 달력 바로 아래 카드에 보인다
     }
-    case 'h-page': goJournal = true; return true;
+    case 'h-page': toPage(root, 1); return false;
     case 'toggle': ui.openId = ui.openId === id ? null : id; return true;
     case 'goto': {
       const s = st.sessions.find(x => x.id === id);
-      if (s) { ui.selected = ui.cursor = sessionDay(s) || ui.selected; ui.openId = s.id; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (s) { ui.selected = ui.cursor = sessionDay(s) || ui.selected; ui.openId = s.id; goPage = 0; window.scrollTo({ top: 0, behavior: 'smooth' }); }
       return true;
     }
     case 'edit': drafts.edit(id); window.scrollTo(0, 0); return false;

@@ -1584,3 +1584,23 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 }
 @media (min-width: 960px) { .cc-pages { display: grid; gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { .cc-pages { scroll-behavior: auto; } }
+/* ---------- 운동일지: 한 화면씩 넘기는 2쪽 (휴대폰) — ① 달력 + 고른 날의 기록 ② 전체 일지 ---------- */
+@media (min-width: 960px) { .h-fps .h-page { display: contents; } }
+@media (max-width: 959px) {
+  body[data-route="history"] .view:has(.h-fps) { padding: 0; max-width: none; }
+  .h-fps > .page-head { display: none; }
+  .h-fps .h-pages {
+    display: block; height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b));
+    overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  body.has-install .h-fps .h-pages { height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b) - 64px); }
+  .h-fps .h-pages::-webkit-scrollbar { display: none; }
+  .h-fps .h-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-height: 100%; padding: 10px calc(14px + var(--safe-r)) 12px calc(14px + var(--safe-l)); scroll-snap-align: start; scroll-snap-stop: always; }
+  .h-fps .h-page-1 .h-right { flex: 1; align-content: start; }
+  .h-fps .h-page-1 .h-next { margin-top: auto; }
+  /* 1쪽이 한 화면에 들어오도록 달력을 조금 촘촘하게 */
+  .h-fps .cal.month .cal-cell { min-height: 40px; padding: 3px 0 2px; }
+  .h-fps .h-month { margin: 8px 0 2px; }
+  .h-fps .h-month span { padding: 7px 4px; }
+  .h-fps .panel { margin: 0; }
+}
