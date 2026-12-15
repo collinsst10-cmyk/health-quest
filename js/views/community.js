@@ -32,7 +32,7 @@ const VIS_ICON = { public: 'community', friends: 'community', private: 'lock' };
 
 const blank = () => ({
   uid: null,
-  tab: 'feed',
+  tab: 'cal', // 크루 탭은 달력 → 멤버 두 칸 (2026-12-15 사용자 요청: 피드·함께 목표는 뺌)
   feed: { items: null, loading: false, more: true, err: '' },
   crew: { members: null, checkins: [], summary: true, loading: false, err: '', p: null },
   goals: { data: null, checkins: [], loading: false, err: '' },
@@ -267,12 +267,35 @@ function crewCalendar() {
 const volOf = rows => rows.reduce((n, c) => n + (+c.summary?.volume_kg || 0), 0);
 const isHidden = p => p.share_workouts === 'private' && p.id !== social.user.id;
 
+/**
+ * 크루 멤버 목록 (2026-12-15 사용자 요청: 크루 탭은 달력 다음 멤버 목록) — 최근 7일 운동한 날이 많은 순.
+ * 누르면 그 멤버 화면(기록·콕 찌르기)으로 간다. 숨김 멤버는 기록 없이 이름만.
+ */
+function memberList(c) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(thisWeek()[0], i)); // 최근 7일(오늘 포함)
+  const me = social.user.id;
+  const rows = c.members.map(m => {
+    const mine = (c.checkins || []).filter(x => x.user_id === m.id);
+    const on = new Set(mine.map(x => x.workout_date));
+    const hide = isHidden(m);
+    return { m, hide, week: hide ? 0 : days.filter(d => on.has(d)).length, last: hide ? null : [...on].sort().pop() || null, dots: days.map(d => !hide && on.has(d)) };
+  }).sort((a, b) => (b.m.id === me) - (a.m.id === me) || b.week - a.week || String(b.last || '').localeCompare(String(a.last || '')));
+  const today = todayKey();
+  const lastTxt = d => (!d ? '최근 4주 기록 없음' : d === today ? '오늘 운동' : d === addDays(today, -1) ? '어제 운동' : `마지막 ${shortDate(d)}`);
+  return `<section class="cm-activity cm-mlist" aria-label="크루 멤버">
+    <h2 class="cm-sec-title">${icon('community')} 크루 멤버 <small>${c.members.length}명</small></h2>
+    <ul>${rows.map(({ m, hide, week, last, dots }) => `<li><a href="#/community?user=${encodeURIComponent(m.id)}">${ava(m, m.id === me ? 'mine' : '')}
+      <span class="cm-ml-main"><b>${esc(m.nickname)}${m.id === me ? ' <i class="cm-me">나</i>' : ''}</b><small>${hide ? '기록 숨김' : `최근 7일 ${week}일 · ${lastTxt(last)}`}</small></span>
+      <span class="cm-ml-dots" aria-hidden="true">${dots.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>${icon('chevron', 'cc-go')}</a></li>`).join('')}</ul>
+  </section>`;
+}
+
 function membersTab() {
   const c = ui.crew;
   if (!c.members && !c.loading && !c.err) loadCrew();
   // 크루 랭킹(이달의 왕·출석왕·증량왕·상체왕·하체왕·부위별) — 멤버 피드백(2026-12-05)으로 예전 「운동 빈도·총 무게」 순위를 바꿨다
   return `${c.err ? `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
-    ${!c.members ? '<div class="loading">불러오는 중…</div>' : rankSection({ members: c.members, ava })}
+    ${!c.members ? '<div class="loading">불러오는 중…</div>' : `${memberList(c)}${rankSection({ members: c.members, ava })}`}
     ${c.members && !c.summary ? '<p class="muted sm">총 무게·운동 이름은 서버 설정을 마치면 보여요.</p>' : ''}
     <button type="button" class="cm-link-btn cm-applink" data-action="invite">${icon('link')} 앱 링크 보내기</button>`;
 }
@@ -447,7 +470,7 @@ export function render(root, st, params) {
     root.innerHTML = `${head}<div class="community wp cm">${detailView()}</div>`;
     return;
   }
-  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['feed', '피드'], ['cal', '달력'], ['members', '멤버'], ['goals', '함께 목표']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['cal', '달력'], ['members', '멤버']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>`;
   const local = `<details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>`;
   if (ui.tab === 'cal') {
     // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력+꾸준왕(한 화면에 다 들어오게) · 2쪽 내 정보·지금 운동 중
@@ -477,10 +500,10 @@ export function render(root, st, params) {
   }
   root.innerHTML = `${head}<div class="community wp cm">
     ${social.recovery ? recoveryForm() : ''}
+    ${tabs}
+    ${membersTab()}
     ${meBar()}
     ${liveStrip()}
-    ${tabs}
-    ${ui.tab === 'members' ? membersTab() : ui.tab === 'goals' ? goalsTab() : feedTab()}
     ${local}
   </div>`;
 }
@@ -505,7 +528,7 @@ export function onEnter(params) {
     }).catch(e => toast(errText(e), 'warn')).finally(() => { history.replaceState(null, '', '#/community'); notify(); });
   }
   const t = params.get('tab');
-  if (t) ui.tab = t === 'friends' ? 'members' : t;
+  if (t) ui.tab = t === 'friends' || t === 'members' ? 'members' : 'cal'; // 예전 피드·함께 목표 링크는 달력으로
   // 다른 화면에서 공유·수정했을 수 있으므로 들어올 때마다 새로 불러온다
   if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); resetRank(); }
   if (params.get('user')) ui.detail.id = null;
@@ -533,7 +556,7 @@ export function onAction(action, el, root, st) {
       });
       return false;
     case 'reload': location.reload(); return false;
-    case 'tab': ui.tab = el.dataset.v; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
+    case 'tab': ui.tab = el.dataset.v === 'members' ? 'members' : 'cal'; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'more': loadFeed(false); return true;
     case 'poke': if (ui.detail.profile?.id === id) openPoke(ui.detail.profile); return false;
     case 'refresh': S.syncAll().catch(() => {}); refreshTab(); return true;

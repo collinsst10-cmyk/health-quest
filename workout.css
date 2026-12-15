@@ -846,7 +846,7 @@ img.wp-sub-ico { object-fit: cover; }
 .cm .friend .cm-dots small { display: none; }
 .cm .fr-stat { display: grid; justify-items: end; gap: 4px; }
 .cm .fr-stat small { color: #8b9199; font-size: .7rem; }
-.cm-tabs { grid-template-columns: repeat(4, 1fr); margin: 0; position: sticky; top: calc(var(--top-h) + 6px); z-index: 5; background: rgba(241, 242, 244, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.cm-tabs { grid-template-columns: repeat(2, 1fr); margin: 0; position: sticky; top: calc(var(--top-h) + 6px); z-index: 5; background: rgba(241, 242, 244, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .cm-tabs button.on { background: #fff; color: var(--wp-ink); box-shadow: 0 2px 8px -4px rgba(20, 24, 30, .3); }
 .cm-tabs .badge { vertical-align: 1px; }
 .cm-share { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1.5px var(--wp-red), var(--wp-shadow); }
@@ -1730,3 +1730,18 @@ body:not([data-mode="admin"]) .sheet .input { background: #f1f2f4; border-color:
 .cc-cheer span { font-size: 1.3rem; line-height: 1; }
 .cc-cheer:active { transform: scale(.94); }
 .cc-cheer.sent { background: #f1f2f4; color: #8b9199; }
+
+/* 크루 멤버 목록 (멤버 탭 맨 위) */
+.cm-mlist .cm-sec-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 1.05rem; font-weight: 900; }
+.cm-mlist .cm-sec-title .ico { width: 20px; height: 20px; color: var(--wp-red); }
+.cm-mlist .cm-sec-title small { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.cm-mlist ul { margin: 0; padding: 0; list-style: none; }
+.cm-mlist li + li { border-top: 1px solid #f0f1f3; }
+.cm-mlist a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 2px; color: var(--wp-ink); text-decoration: none; }
+.cm-mlist .ava.mine { background: var(--wp-red); color: #fff; }
+.cm-ml-main { display: grid; min-width: 0; }
+.cm-ml-main b { overflow: hidden; font-size: .95rem; font-weight: 900; white-space: nowrap; text-overflow: ellipsis; }
+.cm-ml-main small { color: #8b9199; font-size: .74rem; font-weight: 700; }
+.cm-ml-dots { display: flex; gap: 3px; }
+.cm-ml-dots i { width: 7px; height: 7px; border-radius: 50%; background: #e4e6e9; }
+.cm-ml-dots i.on { background: var(--wp-red); }
