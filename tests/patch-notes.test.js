@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_VERSION } from '../js/version.js';
-import { PATCH_NOTES, compareVersion, unseenNotes } from '../js/data/patchNotes.js';
+import { PATCH_NOTES, compareVersion, unseenNotes, groupByDay } from '../js/data/patchNotes.js';
 
 test('맨 위 소식이 지금 버전(APP_VERSION)이다 — 버전을 올렸으면 patchNotes.js 맨 위에 한 덩어리 추가', () => {
   assert.equal(PATCH_NOTES[0].v, APP_VERSION);
@@ -31,4 +31,22 @@ test('안 본 소식: 마지막으로 본 버전 다음부터 지금 버전까�
   assert.deepEqual(unseenNotes(null, '1.3.0', notes).map(n => n.v), ['1.3.0']);
   // 아직 배포 전인 미래 버전 소식은 보이지 않는다
   assert.deepEqual(unseenNotes('1.1.0', '1.2.0', notes).map(n => n.v), ['1.2.0']);
+});
+
+test('같은 날 버전은 한 장으로 묶고, 주요(major)와 작은 개선을 나눈다', () => {
+  const notes = [
+    { v: '1.3.1', date: '2026-12-16', title: 'c' },
+    { v: '1.3.0', date: '2026-12-16', title: 'b', major: true },
+    { v: '1.2.0', date: '2026-12-15', title: 'a', major: true },
+  ];
+  const days = groupByDay(notes);
+  assert.equal(days.length, 2);
+  assert.equal(days[0].date, '2026-12-16');
+  assert.equal(`${days[0].from}–${days[0].to}`, '1.3.0–1.3.1');
+  assert.deepEqual(days[0].major.map(n => n.v), ['1.3.0']);
+  assert.deepEqual(days[0].minor.map(n => n.v), ['1.3.1']);
+});
+
+test('소식은 짧게: 버전마다 항목 2줄 이하 (사용자 요청)', () => {
+  PATCH_NOTES.forEach(n => assert.ok(n.items.length <= 2, `${n.v} 항목은 2줄 이하로`));
 });

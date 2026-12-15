@@ -229,9 +229,19 @@
 .upd-card { padding: 14px 16px 12px; border: 1px solid #eceef1; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(20, 24, 30, .04), 0 8px 22px -16px rgba(20, 24, 30, .22); }
 .upd-card.latest { border-color: rgba(229, 30, 42, .35); }
 .upd-card header { display: flex; align-items: center; gap: 6px; }
-.upd-v { font: italic 800 .8rem var(--num); color: #e51e2a; letter-spacing: .02em; }
-.upd-card time { margin-left: auto; color: #8a9097; font-size: .76rem; }
-.upd-card h2 { margin: 4px 0 6px; color: #17191d; font-size: 1.02rem; font-weight: 800; letter-spacing: -.02em; word-break: keep-all; }
-.upd-card ul { display: grid; gap: 5px; margin: 0; padding: 0 0 0 16px; color: #3d424a; font-size: .88rem; line-height: 1.5; word-break: keep-all; }
+.upd-card h2 { margin: 0; color: #17191d; font-size: 1.02rem; font-weight: 800; letter-spacing: -.02em; }
+.upd-v { margin-left: auto; font: italic 700 .74rem var(--num); color: #8a9097; letter-spacing: .02em; }
+.upd-card ul { display: grid; gap: 8px; margin: 10px 0 0; padding: 0 0 0 16px; color: #3d424a; font-size: .88rem; line-height: 1.45; word-break: keep-all; }
+.upd-card li b { display: block; color: #17191d; font-size: .92rem; font-weight: 800; }
+.upd-card li span { display: block; }
+.upd-minor { margin-top: 10px; padding-top: 8px; border-top: 1px solid #f0f1f3; }
+.upd-minor summary { color: #6b7078; font-size: .82rem; font-weight: 700; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.upd-minor ul { gap: 6px; margin-top: 4px; font-size: .82rem; color: #6b7078; }
+.upd-minor li b { font-size: .84rem; color: #3d424a; }
 .upd-card li::marker { color: #e51e2a; }
 @media (prefers-reduced-motion: reduce) { .upd-banner { transition: none; } }
+.upd-card header + .upd-minor { border-top: 0; padding-top: 0; }
+.upd-minor summary { list-style: none; gap: 4px; }
+.upd-minor summary::-webkit-details-marker { display: none; }
+.upd-minor summary::after { content: "▾"; font-size: .8rem; transition: transform .2s; }
+.upd-minor[open] summary::after { transform: rotate(180deg); }

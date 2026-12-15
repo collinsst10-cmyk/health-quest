@@ -1,7 +1,7 @@
-// 업데이트 소식 — 버전별로 무엇이 바뀌었는지 회원이 알아듣는 말로 보여 준다. 내용은 js/data/patchNotes.js 한곳에서.
-// 들어오면 「본 버전」을 지금 버전으로 기억하고, 이번에 처음 보는 소식에는 NEW를 붙인다.
+// 업데이트 소식 — 날짜마다 한 장: 주요 소식은 크게, 작은 개선은 「작은 개선 n개」 아래 접어 둔다. 내용은 js/data/patchNotes.js 한곳에서.
+// 들어오면 「본 버전」을 지금 버전으로 기억하고, 이번에 처음 보는 주요 소식이 있는 날에는 NEW를 붙인다.
 import { APP_VERSION } from '../version.js';
-import { PATCH_NOTES, compareVersion } from '../data/patchNotes.js';
+import { PATCH_NOTES, compareVersion, groupByDay } from '../data/patchNotes.js';
 import { pendingNotes, markSeen } from '../ui/updates.js';
 import { esc } from '../utils/dom.js';
 
@@ -13,14 +13,16 @@ export function onEnter() {
   markSeen();
 }
 
+const itemList = notes => notes.map(n => `<li><b>${esc(n.title)}</b>${n.items.map(t => `<span>${esc(t)}</span>`).join('')}</li>`).join('');
+
 export function render(root) {
-  const list = PATCH_NOTES.filter(n => compareVersion(n.v, APP_VERSION) <= 0);
+  const days = groupByDay(PATCH_NOTES.filter(n => compareVersion(n.v, APP_VERSION) <= 0));
   root.innerHTML = `<div class="wp upd" data-top-title="업데이트 소식">
     <div class="wp-head upd-head"><h1>업데이트 <em>소식</em></h1><button type="button" class="upd-close" data-action="upd-close" aria-label="업데이트 소식 닫기">×</button><p>지금 버전 v${esc(APP_VERSION)}</p></div>
-    ${list.map((n, i) => `<article class="upd-card${i === 0 ? ' latest' : ''}">
-      <header><span class="upd-v">v${esc(n.v)}</span>${fresh.has(n.v) ? '<span class="upd-new">NEW</span>' : ''}<time datetime="${esc(n.date)}">${koDate(n.date)}</time></header>
-      <h2>${esc(n.title)}</h2>
-      <ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    ${days.map((d, i) => `<article class="upd-card${i === 0 ? ' latest' : ''}">
+      <header><h2>${koDate(d.date)} 업데이트</h2>${d.major.some(n => fresh.has(n.v)) ? '<span class="upd-new">NEW</span>' : ''}<span class="upd-v">v${esc(d.from === d.to ? d.to : `${d.from}–${d.to}`)}</span></header>
+      ${d.major.length ? `<ul class="upd-major">${itemList(d.major)}</ul>` : ''}
+      ${d.minor.length ? `<details class="upd-minor"${d.major.length ? '' : ' open'}><summary>작은 개선 ${d.minor.length}개</summary><ul>${itemList(d.minor)}</ul></details>` : ''}
     </article>`).join('')}
   </div>`;
 }
