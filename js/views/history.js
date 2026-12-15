@@ -5,7 +5,7 @@ import { confirmSheet } from '../ui/sheet.js';
 import { loggerHtml, loggerAction, loggerInput, loggerSort } from './logger.js';
 import { sessionRow, sessionDetail, summaryStats } from './shared.js';
 import { shareSummary } from './training.js';
-import { getState, drafts, sessions as Sx, workout, toggleRestDay, sessionActions as A, exById } from '../workout/state.js';
+import { getState, drafts, sessions as Sx, workout, toggleRestDay, sessionActions as A, exById, canReopen } from '../workout/state.js';
 import { byDate, doneSessions, sessionDay } from '../workout/calc.js';
 import { addDays, weekStart, todayKey, dateKey, parseKey, DOW, pad } from '../utils/date.js';
 import { dur } from '../ui/format.js';
@@ -91,6 +91,7 @@ function dayPanel(st, days) {
           <b>${esc(s.name)}</b><small>${new Date(s.startedAt).toTimeString().slice(0, 5)}</small>${icon('chevron')}
         </button>
         ${summaryStats(s)}
+        ${canReopen(s) ? `<button type="button" class="ds-reopen" data-action="reopen" data-id="${esc(s.id)}">${icon('play')} 아직 안 끝났어요 · 이어서 운동하기</button>` : ''}
         ${ui.openId === s.id ? `${sessionDetail(s)}
           <div class="ds-actions">
             <button type="button" class="btn ghost sm" data-action="edit" data-id="${esc(s.id)}">${icon('edit')} 수정</button>
@@ -246,6 +247,13 @@ export function onAction(action, el, root, st) {
       return true; // 고른 날의 기록은 달력 바로 아래 카드에 보인다
     }
     case 'h-page': toPage(root, 1); return false;
+    case 'reopen': {
+      // 실수로 끝낸 운동을 다시 진행 중으로 (끝낸 지 12시간 안)
+      const r = workout.reopen(id);
+      if (r.ok) { toast('운동을 이어서 기록해요'); location.hash = '#/training'; return false; }
+      toast(r.reason === 'active' ? '진행 중인 운동이 있어요' : '끝낸 지 오래된 기록은 「수정」으로 고쳐 주세요', 'warn');
+      return true;
+    }
     case 'toggle': ui.openId = ui.openId === id ? null : id; return true;
     case 'goto': {
       const s = st.sessions.find(x => x.id === id);

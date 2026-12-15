@@ -463,7 +463,7 @@ function focusHtml0(session, focusId) {
         <button type="button" class="btn ghost" data-action="add-set">${icon('plus')} 세트 추가</button>
         <a href="#/training?pick=1" class="btn ghost">${icon('plus')} 다음 운동 추가</a>
 
-        ${list.some((x, i) => i !== idx && x.sets.some(s => !s.done)) ? `<button type="button" class="btn primary" data-action="focus-go" data-v="${list.findIndex((x, i) => i !== idx && x.sets.some(s => !s.done))}">다음 운동 ${icon('chevron')}</button>` : `<button type="button" class="btn primary" data-action="finish">운동 완료</button>`}
+        ${list.some((x, i) => i !== idx && x.sets.some(s => !s.done)) ? `<button type="button" class="btn primary" data-action="focus-go" data-v="${list.findIndex((x, i) => i !== idx && x.sets.some(s => !s.done))}">다음 운동 ${icon('chevron')}</button>` : `<button type="button" class="btn ghost" data-action="finish">운동 끝내기</button>`}
       </div>`}
   </section>`;
 }
@@ -673,9 +673,11 @@ function exercisePage0(session, focusId, { tab = 'log', clockText = '', paused =
       ${tab === 'log' && padSet ? padHtml(session, we, padSet, cur) : ''}
       <div class="wl-btns" data-we="${we.id}" ${cur ? `data-set="${cur.id}"` : ''}>
       ${cur ? `<button type="button" class="btn primary big wl-go" data-action="wl-done">${chain ? `세트 완료 · ${esc(chain.name)} ${icon('chevron')}` : `${icon(rest > 0 && !lastOfAll ? 'timer' : 'check')} ${lastOfAll ? '마지막 세트 완료' : rest > 0 ? '세트 완료하고 휴식하기' : '세트 완료'}`}</button>`
-        : `<a href="${back}" class="btn ghost big wl-more">${icon('plus')} 운동 추가</a>
-          ${nextIdx >= 0 ? `<button type="button" class="btn primary big wl-go" data-action="focus-go" data-v="${nextIdx}">다음 운동 ${icon('chevron')}</button>`
-            : `<button type="button" class="btn primary big wl-go" data-action="finish">${icon('check')} 운동 완료</button>`}`}
+        : nextIdx >= 0 ? `<a href="${back}" class="btn ghost big wl-more">${icon('plus')} 운동 추가</a>
+          <button type="button" class="btn primary big wl-go" data-action="focus-go" data-v="${nextIdx}">다음 운동 ${icon('chevron')}</button>`
+          // 마지막 종목까지 끝났을 때: 「다음 운동 추가」가 주 버튼, 끝내기는 작게 (실수로 운동을 끝내지 않게, 2026-12-15 사용자 요청)
+          : `<button type="button" class="btn ghost wl-end" data-action="finish">운동 끝내기</button>
+          <a href="${back}" class="btn primary big wl-go wl-add">${icon('plus')} 다음 운동 추가</a>`}
       </div>
     </div>`;
 }

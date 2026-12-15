@@ -385,7 +385,29 @@ export const workout = {
     return { ok: true, session: done };
   },
   discard() { commit('active', null, { discarded: true }); },
+  /**
+   * 실수로 끝낸 운동 이어하기 (2026-12-15 사용자 요청): 끝낸 지 12시간 안의 기록을 다시 진행 중으로.
+   * 끝낸 뒤 흐른 시간은 운동 시간에 넣지 않는다(멈춘 시간으로 처리). 진행 중인 운동이 있으면 하지 않는다.
+   */
+  reopen(sessionId) {
+    if (S.active) return { ok: false, reason: 'active' };
+    const s = S.sessions.find(x => x.id === sessionId);
+    if (!canReopen(s)) return { ok: false, reason: 'old' };
+    const now = Date.now();
+    const gap = Math.max(0, now - s.endedAt);
+    const active = { ...s, status: 'active', pausedAt: null, pausedMs: (s.pausedMs || 0) + gap, rest: null };
+    delete active.endedAt;
+    if (!commit('active', active, false)) return { ok: false, reason: 'storage' };
+    if (!commit('sessions', S.sessions.filter(x => x.id !== s.id), { reopened: s.id })) return { ok: false, reason: 'storage' };
+    return { ok: true, session: active };
+  },
 };
+
+/** 끝낸 지 12시간 안이고 진행 중인 운동이 없으면 이어할 수 있다 */
+export const REOPEN_MS = 12 * 3600 * 1000;
+export function canReopen(s, now = Date.now()) {
+  return !!s && s.status === 'done' && s.source !== 'manual' && +s.endedAt > 0 && now - s.endedAt < REOPEN_MS && !S.active;
+}
 
 const upsert = (list, item) => (list.some(x => x.id === item.id) ? list.map(x => (x.id === item.id ? item : x)) : [...list, item]);
 

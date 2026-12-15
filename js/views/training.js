@@ -6,7 +6,7 @@ import { openLibrary } from './library.js';
 import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js';
 import { groupOf, nextInRound, roundStart } from '../workout/superset.js';
 import { prLabel } from './shared.js';
-import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById, updateSettings } from '../workout/state.js';
+import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById, updateSettings, canReopen } from '../workout/state.js';
 import { sessionSummary, estimateMinutes, isFilled, doneSessions, workSets } from '../workout/calc.js';
 import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, withUnit, exUnit, setName, setNo } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
@@ -148,6 +148,7 @@ function resultView(st) {
     ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>개인 최고 기록!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
     <button type="button" class="btn primary big rs-save" data-action="close-result">기록 저장하기</button>
+    ${canReopen(s) ? `<button type="button" class="rs-reopen" data-action="reopen" data-id="${esc(s.id)}">${icon('back')} 아직 안 끝났어요 · 이어서 운동하기</button>` : ''}
     <div class="rs-links">
       <button type="button" data-action="share">${icon('share')} 공유</button>
       ${fromRoutine ? '' : `<button type="button" data-action="save-routine">${icon('routine')} 루틴으로 저장</button>`}
@@ -361,6 +362,12 @@ export function onAction(action, el, root, st) {
     case 'rest-start': workout.startRest(+el.dataset.v); return false;
     case 'rest-ready-start': workout.startRest(); return false;
     case 'rest-ready-close': workout.dismissRestReady(); return false;
+    case 'reopen': {
+      const r = workout.reopen(el.dataset.id);
+      if (r.ok) { ui.resultId = null; toast('운동을 이어서 기록해요'); window.scrollTo(0, 0); return true; }
+      toast(r.reason === 'active' ? '진행 중인 운동이 있어요' : '끝낸 지 오래된 기록은 「수정」으로 고쳐 주세요', 'warn');
+      return true;
+    }
     case 'close-result': ui.resultId = null; toast('운동 기록을 저장했어요'); window.scrollTo(0, 0); return true;
     case 'result-note': {
       const sess = st.sessions.find(x => x.id === ui.resultId);

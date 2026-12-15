@@ -58,3 +58,24 @@ test('크루 달력 보상: 주 3일이면 불꽃, 이달 최다(4일 이상)는
   assert.deepEqual(r.kings, ['a']);
   assert.equal(r.kingDays, 4);
 });
+
+test('실수로 끝낸 운동 이어하기: 12시간 안이면 다시 진행 중, 끝낸 뒤 시간은 빼고', async () => {
+  const { initState, getState, workout, sessionActions: A, canReopen, elapsedSec } = await import('../js/workout/state.js');
+  const mem = new Map();
+  initState({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) });
+  workout.start({ exIds: ['bench-press'] });
+  const we = getState().active.exercises[0];
+  A.toggleDone('active', we.id, we.sets[0].id, { kg: 60, reps: 8 });
+  const done = workout.finish().session;
+  assert.ok(canReopen(getState().sessions.find(x => x.id === done.id)));
+  const real = Date.now;
+  Date.now = () => real() + 30 * 60 * 1000; // 30분 뒤 이어하기
+  try {
+    const r = workout.reopen(done.id);
+    assert.ok(r.ok);
+    assert.equal(getState().active.id, done.id);
+    assert.ok(!getState().sessions.some(x => x.id === done.id));
+    assert.ok(elapsedSec(getState().active) < done.durationSec + 5, '끝낸 뒤 30분은 운동 시간에 안 들어감');
+    assert.equal(workout.reopen(done.id).ok, false);
+  } finally { Date.now = real; }
+});
