@@ -15,3 +15,20 @@
 .pk-note.warn { color: #c2410c; }
 .pk-send { width: 100%; min-height: 52px; background: #e51e2a !important; border-color: #e51e2a !important; color: #fff !important; font-weight: 900; }
 .pk-send:disabled { opacity: .4; }
+
+/* 크루 → 멤버 목록: 줄마다 작은 「콕」 버튼 (줄을 누르면 멤버 화면, 버튼을 누르면 바로 콕) */
+.cm-mlist li.pk { display: flex; align-items: center; gap: 8px; }
+.cm-mlist li.pk > a { flex: 1; min-width: 0; }
+.cm-mlist li.pk .cc-go { display: none; }
+.pk-btn.sm { min-height: 34px; padding: 0 11px; gap: 3px; font-size: .8rem; box-shadow: 0 4px 10px -6px rgba(229, 30, 42, .8); }
+.pk-btn.sm span { font-size: .92rem; }
+
+/* 멤버 목록 위 「🔔 크루 알림 받기」 스위치 */
+.pk-recv { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; padding: 10px 12px; border-radius: 16px; background: #f6f7f8; cursor: pointer; }
+.pk-recv.on { background: #fff1f2; }
+.pk-recv-ico { font-size: 1.1rem; }
+.pk-recv-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.pk-recv-txt b { color: #17191d; font-size: .88rem; font-weight: 900; }
+.pk-recv-txt small { color: #6b7078; font-size: .72rem; font-weight: 700; }
+.pk-recv .switch { background: #dfe2e6; }
+.pk-recv .switch:checked { background: #e51e2a; }

@@ -22,7 +22,7 @@ import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
 import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js';
 import { rankSection, rankAction, resetRank } from './crewRank.js';
-import { pokeButton, openPoke } from './poke.js';
+import { pokeButton, openPoke, crewPushRow, toggleCrewPush } from './poke.js';
 
 const { social, notify, errText } = S;
 // 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
@@ -284,9 +284,10 @@ function memberList(c) {
   const lastTxt = d => (!d ? '최근 4주 기록 없음' : d === today ? '오늘 운동' : d === addDays(today, -1) ? '어제 운동' : `마지막 ${shortDate(d)}`);
   return `<section class="cm-activity cm-mlist" aria-label="크루 멤버">
     <h2 class="cm-sec-title">${icon('community')} 크루 멤버 <small>${c.members.length}명</small></h2>
-    <ul>${rows.map(({ m, hide, week, last, dots }) => `<li><a href="#/community?user=${encodeURIComponent(m.id)}">${ava(m, m.id === me ? 'mine' : '')}
+    ${crewPushRow(getState().settings)}
+    <ul>${rows.map(({ m, hide, week, last, dots }) => `<li class="${m.id === me ? '' : 'pk'}"><a href="#/community?user=${encodeURIComponent(m.id)}">${ava(m, m.id === me ? 'mine' : '')}
       <span class="cm-ml-main"><b>${esc(m.nickname)}${m.id === me ? ' <i class="cm-me">나</i>' : ''}</b><small>${hide ? '기록 숨김' : `최근 7일 ${week}일 · ${lastTxt(last)}`}</small></span>
-      <span class="cm-ml-dots" aria-hidden="true">${dots.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>${icon('chevron', 'cc-go')}</a></li>`).join('')}</ul>
+      <span class="cm-ml-dots" aria-hidden="true">${dots.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>${icon('chevron', 'cc-go')}</a>${m.id === me ? '' : pokeButton(m, true)}</li>`).join('')}</ul>
   </section>`;
 }
 
@@ -558,7 +559,11 @@ export function onAction(action, el, root, st) {
     case 'reload': location.reload(); return false;
     case 'tab': ui.tab = el.dataset.v === 'members' ? 'members' : 'cal'; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'more': loadFeed(false); return true;
-    case 'poke': if (ui.detail.profile?.id === id) openPoke(ui.detail.profile); return false;
+    case 'poke': { // 멤버 목록 줄의 「콕」 또는 멤버 화면의 「콕」
+      const p = ui.detail.profile?.id === id ? ui.detail.profile : ui.crew.members?.find(m => m.id === id);
+      if (p) openPoke(p);
+      return false;
+    }
     case 'refresh': S.syncAll().catch(() => {}); refreshTab(); return true;
     case 'account':
       choose('계정', [
@@ -725,6 +730,12 @@ function openGoalSheet() {
       return false;
     },
   });
+}
+
+/** 멤버 탭 「크루 알림 받기」 스위치 */
+export function onChange(kind, el) {
+  if (kind === 'crew-push') return toggleCrewPush(el);
+  return false;
 }
 
 export function onSubmit(form, root, st) {

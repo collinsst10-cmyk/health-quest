@@ -5,6 +5,9 @@ import { esc } from '../utils/dom.js';
 import { toast } from '../ui/components.js';
 import { openSheet, renderSheet, closeSheet } from '../ui/sheet.js';
 import * as S from '../social/social.js';
+import { ensurePush, pushSupported } from '../workout/restPush.js';
+import { updateSettings } from '../workout/state.js';
+import { installEnv } from '../ui/install.js';
 
 export const POKE_MAX = 40;
 export const POKE_PRESETS = ['운동하러 가자!', '오늘 같이 운동해요 🔥', '쉬는 날 아니지? 👀', '오늘 하체 어때? 🦵'];
@@ -14,7 +17,7 @@ export function pokeReason(reason, name = '이 멤버') {
   switch (reason) {
     case null: case undefined: case '': return null;
     case 'off': return `${name}님은 크루 알림 받기를 꺼 두었어요`;
-    case 'no_device': return `${name}님은 아직 알림을 켜지 않아 못 받아요. 홈 화면 앱에서 MY → 「크루 알림 받기」를 켜 달라고 해 주세요`;
+    case 'no_device': return `${name}님은 아직 알림을 켜지 않아 못 받아요. 홈 화면 앱의 크루 → 멤버에서 「크루 알림 받기」를 켜 달라고 해 주세요`;
     case 'limit': return `오늘은 ${name}님에게 3번 다 보냈어요. 내일 다시 찔러 주세요`;
     case 'daily': return '오늘 보낼 수 있는 크루 알림(30번)을 다 썼어요';
     case 'wait': return '방금 보냈어요. 1분 뒤에 다시 보낼 수 있어요';
@@ -29,7 +32,7 @@ export function pokeText(v) {
   return [...(t || POKE_PRESETS[0])].slice(0, POKE_MAX).join('');
 }
 
-export const pokeButton = p => `<button type="button" class="pk-btn" data-action="poke" data-id="${esc(p.id)}" aria-label="${esc(p.nickname)}님 콕 찌르기"><span aria-hidden="true">💪</span>콕</button>`;
+export const pokeButton = (p, small = false) => `<button type="button" class="pk-btn${small ? ' sm' : ''}" data-action="poke" data-id="${esc(p.id)}" aria-label="${esc(p.nickname)}님 콕 찌르기"><span aria-hidden="true">💪</span>콕</button>`;
 
 /** 멤버(profile)에게 콕 찌르기 시트 열기 */
 export function openPoke(p) {
@@ -65,4 +68,39 @@ export function openPoke(p) {
       return true;
     },
   });
+}
+
+// ---------- 받는 쪽: 「크루 알림 받기」 켜기/끄기 (크루 → 멤버 탭 맨 위, 2026-12-15 사용자 요청으로 MY에서 옮김) ----------
+/** 지금 이 기기에서 크루 알림을 받는 중인지 (설정 + 알림 권한) */
+export const crewPushOn = s => pushSupported() && s?.crewPush !== false && globalThis.Notification?.permission === 'granted';
+
+function crewPushHint(on) {
+  if (!pushSupported()) return installEnv().ios && !installEnv().standalone ? '홈 화면에 추가한 앱에서 켜야 받을 수 있어요' : '이 브라우저에서는 받을 수 없어요';
+  return on ? '크루가 보낸 💪 콕·👏 박수가 잠금 화면에 와요' : '켜면 크루가 보낸 💪 콕·👏 박수를 받아요';
+}
+
+/** 멤버 탭 맨 위 한 줄: 🔔 크루 알림 받기 [스위치] */
+export function crewPushRow(s) {
+  const on = crewPushOn(s);
+  return `<label class="pk-recv ${on ? 'on' : ''}"><span class="pk-recv-ico" aria-hidden="true">🔔</span>
+    <span class="pk-recv-txt"><b>크루 알림 받기</b><small>${esc(crewPushHint(on))}</small></span>
+    <input type="checkbox" class="switch" data-change="crew-push" ${on ? 'checked' : ''} ${pushSupported() ? '' : 'disabled'}></label>`;
+}
+
+/** 스위치를 바꿨을 때: 켜기 = 알림 권한 → 이 기기 서버 등록 → 서버 「받기」, 끄기 = 서버 「받지 않기」 (기기 등록은 휴식 알림이 함께 쓰므로 그대로) */
+export async function toggleCrewPush(el) {
+  if (el.checked) {
+    if (!globalThis.Notification) { toast('이 브라우저는 알림을 지원하지 않습니다', 'warn'); el.checked = false; return true; }
+    const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+    if (perm !== 'granted') { toast('알림 권한이 허용되지 않았어요. 설정에서 이 앱의 알림을 허용해 주세요', 'warn'); el.checked = false; return true; }
+    try {
+      if (!(await ensurePush({ force: true }))) throw Error('push');
+      await S.setCrewPushOff(false);
+      updateSettings({ crewPush: true });
+      toast('이제 크루가 보낸 콕·박수가 잠금 화면에 와요');
+    } catch { toast('크루 알림 등록에 실패했어요. 홈 화면 앱에서 다시 켜 주세요', 'warn'); el.checked = false; }
+    return true;
+  }
+  try { await S.setCrewPushOff(true); updateSettings({ crewPush: false }); toast('크루 알림을 받지 않아요'); } catch (e) { toast(S.errText(e), 'warn'); el.checked = true; }
+  return true;
 }
