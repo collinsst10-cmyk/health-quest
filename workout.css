@@ -686,6 +686,9 @@ dialog.rest-dock.full.expired .rest-go { background: linear-gradient(180deg, #f2
 .wh .day-session .stat-row { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; }
 .wh .day-session .stat-row > div { padding: 8px 4px; background: var(--wp-gray); }
 .wh .day-session .stat-row b { font-size: 1rem; font-weight: 800; white-space: nowrap; }
+/* 칸 너비에 맞춰 숫자 크기를 줄인다 (「2시간 49분」·「12,250lb」가 칸을 넘치지 않게) */
+.wh .day-session .stat-row > div { container-type: inline-size; min-width: 0; overflow: hidden; }
+.wh .day-session .stat-row b { display: block; font-size: clamp(.74rem, 16.5cqi, 1rem); letter-spacing: -.02em; }
 .wh .day-panel .empty { padding: 14px 10px; border-radius: 14px; background: var(--wp-gray); text-align: center; color: #6b7078; font-weight: 600; }
 .wh .day-panel .btn-row { display: flex; gap: 8px; margin-top: 10px; }
 .wh .day-panel .btn-row .btn { flex: 1 1 0; min-width: 0; min-height: 42px; }
@@ -1410,3 +1413,114 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .wb-tl span { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .wb-tl em { padding: 3px 7px; border-radius: 7px; background: #ffe3e5; color: #c8141f; font: normal 800 .7rem var(--font); }
 .wb-tl em.g { background: var(--wp-gray); color: #4b5058; }
+/* ---------- 나의 현황: 한 화면씩 넘기는 5쪽 (휴대폰) + 성취 ---------- */
+.st-kick { margin: 0; color: #8b9199; font-size: .78rem; font-weight: 800; letter-spacing: .02em; }
+.st-kick b { margin-right: 4px; color: var(--wp-red); font: italic 900 .9rem/1 var(--num); }
+.st-dots { display: none; }
+.st-next { display: inline-flex; align-items: center; gap: 2px; align-self: center; margin-top: auto; padding: 8px 14px; border: 0; border-radius: 99px; background: none; color: #8b9199; font: 700 .8rem var(--font); cursor: pointer; }
+.st-next .ico { width: 14px; height: 14px; transform: rotate(90deg); }
+@media (max-width: 959px) {
+  body[data-route="status"] .view { padding: 0; max-width: none; }
+  .st-fps { display: block; max-width: none; }
+  .st-pages {
+    height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b));
+    overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  body.has-install .st-pages { height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b) - 64px); }
+  .st-pages::-webkit-scrollbar { display: none; }
+  .st-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; min-height: 100%; padding: 14px calc(26px + var(--safe-r)) 12px calc(14px + var(--safe-l)); scroll-snap-align: start; scroll-snap-stop: always; }
+  .st-dots { position: fixed; z-index: 6; right: calc(6px + var(--safe-r)); top: 50%; transform: translateY(-50%); display: grid; gap: 2px; }
+  .st-dots button { display: grid; place-items: center; width: 18px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .st-dots i { width: 6px; height: 6px; border-radius: 99px; background: #d3d6db; transition: height .25s, background .25s; }
+  .st-dots [aria-current] i { height: 18px; background: var(--wp-red); }
+}
+@media (min-width: 960px) { .st-pages { display: grid; gap: 22px; } .st-page { display: grid; gap: 12px; } .st-next { display: none; } }
+@media (prefers-reduced-motion: reduce) { .st-pages { scroll-behavior: auto; } .st-dots i { transition: none; } }
+
+/* 1쪽: 이번 주 목표 링 */
+.st-hero { display: grid; justify-items: center; gap: 4px; padding: 18px 16px 16px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); text-align: center; }
+.st-hero.met { box-shadow: 0 0 0 1.5px var(--wp-red), 0 14px 30px -18px rgba(229, 30, 42, .6); }
+.st-ring-box { position: relative; width: min(46vw, 176px); aspect-ratio: 1; }
+.st-ring { width: 100%; height: 100%; }
+.st-ring circle { fill: none; stroke-width: 12; }
+.st-ring .bg { stroke: #eef0f2; }
+.st-ring .fg { stroke: var(--wp-red); stroke-linecap: round; transition: stroke-dasharray .8s cubic-bezier(.16, 1, .3, 1); }
+.st-ring-txt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; }
+.st-ring-txt b { font: italic 900 2.6rem/1 var(--num); color: var(--wp-ink); }
+.st-ring-txt b i { font-style: italic; font-size: .5em; color: #a3a8af; }
+.st-ring-txt small { color: #8b9199; font-size: .74rem; font-weight: 700; }
+.st-hero h2 { margin: 8px 0 0; font-size: 1.3rem; font-weight: 900; letter-spacing: -.04em; color: var(--wp-ink); }
+.st-hero.met h2 { color: var(--wp-red); }
+.st-hero p { margin: 0; color: #6b717a; font-size: .86rem; }
+.st-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st-badges > div { display: grid; justify-items: center; gap: 3px; padding: 12px 6px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); text-align: center; min-width: 0; }
+.st-badges span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff1f2; color: var(--wp-red); }
+.st-badges .ico { width: 18px; height: 18px; }
+.st-badges b { font: italic 900 1.35rem/1.1 var(--num); color: var(--wp-ink); }
+.st-badges b i { margin-left: 1px; font: 800 .6em var(--font); font-style: normal; }
+.st-badges small { color: #8b9199; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+.st-mile { display: grid; gap: 6px; padding: 14px 16px; border-radius: 18px; background: var(--wp-gray); }
+.st-mile p { margin: 0; font-size: .86rem; color: #3a3f46; }
+.st-mile p b { color: var(--wp-ink); font-weight: 900; }
+.st-mile > i { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--wp-red) var(--p), #dfe2e6 var(--p)); }
+.st-mile small { color: #8b9199; font-size: .72rem; }
+
+/* 2쪽: 운동 달력 — 운동한 날 도장, 기록 갱신 별, 목표 채운 주 트로피 */
+.st-cal { padding: 14px 12px; }
+.st-cal-head { display: flex; align-items: center; justify-content: space-between; }
+.st-cal-head h2 { margin: 0; font-size: 1.15rem; }
+.st-cal-nav { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--wp-gray); color: var(--wp-ink); cursor: pointer; }
+.st-cal-nav .ico { width: 18px; height: 18px; }
+.st-cal-nav:disabled { opacity: .35; cursor: default; }
+.st-cal-msg { margin: 6px 0 10px; text-align: center; color: #4a5058; font-size: .86rem; }
+.st-cal-msg b { color: var(--wp-red); font-weight: 900; }
+.st-cal-dow, .st-cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 26px; gap: 4px; align-items: center; }
+.st-cal-dow span { text-align: center; color: #a3a8af; font-size: .68rem; font-weight: 800; padding-bottom: 4px; }
+.st-cal-row { margin-top: 4px; padding: 2px; border-radius: 14px; }
+.st-cal-row.met { background: #fff1f2; }
+.st-cal-row .d { position: relative; display: grid; place-items: center; aspect-ratio: 1; max-height: 44px; border-radius: 50%; color: #4a5058; font: 700 .84rem/1 var(--num); }
+.st-cal-row .d.out { color: #c9ccd1; }
+.st-cal-row .d.future { color: #c9ccd1; }
+.st-cal-row .d.on { background: var(--wp-red); color: #fff; font-weight: 900; box-shadow: 0 4px 10px -4px rgba(229, 30, 42, .7); animation: st-stamp .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.st-cal-row .d.on.out { opacity: .45; box-shadow: none; }
+.st-cal-row .d.today:not(.on) { box-shadow: 0 0 0 2px var(--wp-ink) inset; color: var(--wp-ink); }
+.st-cal-row .d.today.on { box-shadow: 0 0 0 2px #fff inset, 0 0 0 2px var(--wp-red); }
+.st-cal-row .d .pr { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #ffb800; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.st-cal-row .d .pr .ico { width: 11px; height: 11px; fill: currentColor; }
+.st-cal-row .wkm { display: grid; place-items: center; color: var(--wp-red); }
+.st-cal-row .wkm .ico { width: 18px; height: 18px; }
+.st-cal-row .wkm small { color: #a3a8af; font: 800 .7rem/1 var(--num); }
+.st-cal-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 10px; color: #8b9199; font-size: .68rem; font-weight: 700; }
+.st-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.st-cal-legend i { display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; }
+.st-cal-legend i.on { background: var(--wp-red); }
+.st-cal-legend i.pr { background: #ffb800; color: #fff; }
+.st-cal-legend i.wkm { color: var(--wp-red); }
+.st-cal-legend .ico { width: 9px; height: 9px; }
+.st-cal-legend i.wkm .ico { width: 12px; height: 12px; }
+.st-cal-legend i.pr .ico { fill: currentColor; }
+.st-cal-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st-cal-sum > div { display: grid; justify-items: center; gap: 3px; padding: 10px 6px; border-radius: 16px; background: var(--wp-gray); }
+.st-cal-sum b { font: italic 900 1.25rem/1.1 var(--num); color: var(--wp-ink); }
+.st-cal-sum b i { margin-left: 1px; font: 800 .6em var(--font); font-style: normal; }
+.st-cal-sum small { color: #8b9199; font-size: .7rem; font-weight: 700; }
+@keyframes st-stamp { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .st-cal-row .d.on { animation: none; } }
+
+/* 4쪽: 가장 많이 오른 종목 */
+.st-win { position: relative; display: grid; gap: 4px; padding: 18px 18px 16px; border-radius: 24px; background: linear-gradient(150deg, #fff 55%, #fff1f2); box-shadow: 0 0 0 1.5px var(--wp-red), var(--wp-shadow); overflow: hidden; }
+.st-win > .ico { position: absolute; right: -10px; top: -6px; width: 96px; height: 96px; color: rgba(229, 30, 42, .1); }
+.st-win small { color: var(--wp-red); font-size: .74rem; font-weight: 800; }
+.st-win b { font-size: 1.15rem; font-weight: 900; color: var(--wp-ink); letter-spacing: -.03em; }
+.st-win strong { font: italic 900 2.4rem/1.05 var(--num); color: var(--wp-red); }
+.st-win p { margin: 0; color: #6b717a; font-size: .82rem; }
+.st-win p b { font-size: inherit; }
+.st-win.quiet { background: var(--wp-gray); box-shadow: none; }
+.st-win.quiet small { color: #8b9199; }
+
+/* 5쪽: 지금까지 들어 올린 무게 */
+.st-lifted { display: grid; gap: 2px; padding: 16px 18px; border-radius: 22px; background: #fff1f2; color: var(--wp-ink); }
+.st-lifted small { color: var(--wp-red); font-size: .74rem; font-weight: 700; }
+.st-lifted b { font: italic 900 2rem/1.1 var(--num); }
+.st-lifted p { margin: 0; color: #4a5058; font-size: .84rem; }
+.st-lifted p b { font: 900 1em var(--font); color: var(--wp-red); }

@@ -27,3 +27,23 @@ test('분석 엔진 꾸준함: 시작 전 주는 평균·달성률에서 뺀다'
   assert.equal(c.weeks, 2);
   assert.equal(c.metRate, 0.5);
 });
+
+test('나의 현황 성취: 연속 달성 주·누적 일·기록 갱신 날', async () => {
+  const { achievements, monthGrid } = await import('../js/views/status.js');
+  const set = (kg, reps) => ({ kind: 'N', kg, reps, done: true });
+  const s = (date, kg) => ({ id: date, date, startedAt: Date.parse(date), status: 'done', durationSec: 3600,
+    exercises: [{ exId: 'row', name: '로우', part: '등', track: 'wr', sets: [set(kg, 10)] }] });
+  const days = ['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-09', '2026-12-11', '2026-12-13'];
+  const st = { sessions: days.map((d, i) => s(d, 50 + (i === 4 ? 10 : 0))), settings: { weeklyGoal: 3 }, body: [] };
+  const ac = achievements(st, '2026-12-14');
+  assert.equal(ac.total, 6);
+  assert.equal(ac.week, 3);
+  assert.equal(ac.streak, 2);
+  assert.deepEqual([...ac.prs.keys()], ['2026-12-11']);
+  assert.equal(ac.next, 10);
+  const g = monthGrid('2026-12', ac.has, ac.prs, 3, '2026-12-14');
+  assert.equal(g.days, 6);
+  assert.equal(g.prs, 1);
+  assert.equal(g.rows[0].days[0].k, '2026-11-30'); // 월요일 시작
+  assert.equal(g.metWeeks, 2);
+});
