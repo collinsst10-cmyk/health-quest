@@ -80,10 +80,10 @@ test('HOME and TRAIN follow the saved session and timestamp-based rest flow', ()
   assert.equal(sessionSummary(complete.session).sets, 1);
   assert.equal(sessionSummary(complete.session).volume, 480);
   assert.match(page('home'), /오늘 운동 완료/);
-  // 나의 현황(한 화면씩 넘기는 5쪽): 이번 주 링·운동 달력·결론·부위 균형, 인바디가 없으면 기록 안내
+  // 나의 현황(한 화면씩 넘기는 5쪽): 이번 주 링·운동 달력·결론·부위 균형
   const status = page('status');
   assert.match(status, /이번 주[\s\S]*운동 달력[\s\S]*한눈에 보는 결론[\s\S]*부위 균형/);
-  assert.match(status, /인바디 기록하기/);
+  assert.doesNotMatch(status, /인바디 · 신체 변화|신체 성장 · 레벨/, '5쪽은 운동량·부위 균형까지만 (12-15 사용자 요청)');
   assert.match(page('history'), /벤치|자유 운동/);
   assert.match(page('analytics'), /MUSCLE|근육 지도/);
 });

@@ -192,26 +192,7 @@ function delta(cur, prev) {
   return `<em class="st-d ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '▲' : p < 0 ? '▼' : ''}${Math.abs(p)}%</em>`;
 }
 
-function bodyCard(a) {
-  const M = [['weight', '체중', 'kg'], ['muscle', '골격근량', 'kg'], ['fatPct', '체지방률', '%']];
-  if (!a.bLast) {
-    return `<section class="st-card" aria-labelledby="st-body"><h2 id="st-body">인바디 · 신체 변화</h2>
-      <p class="st-empty">인바디 결과(체중·골격근량·체지방률)를 기록하면 운동 기록과 함께 분석해 드려요.</p>
-      <a href="#/body" class="st-link">인바디 기록하기 ${icon('chevron')}</a></section>`;
-  }
-  return `<section class="st-card" aria-labelledby="st-body"><h2 id="st-body">인바디 · 신체 변화</h2>
-    <p class="st-sub">${a.bLast.date} 측정${a.bBase ? ` · ${a.bBase.date}와 비교` : ''}</p>
-    <div class="st-body">${M.map(([k, l, u]) => {
-      const d = a.bodyDiff(k);
-      // 근육은 늘면, 체지방률은 줄면 좋은 쪽
-      const good = d == null || d === 0 || k === 'weight' ? '' : (k === 'fatPct' ? d < 0 : d > 0) ? 'up' : 'down';
-      return `<div><small>${l}</small><b>${a.bLast[k] > 0 ? `${a.bLast[k]}<i>${u}</i>` : '–'}</b>${d != null ? `<em class="st-d ${good}">${signed(d, k === 'fatPct' ? '%p' : u)}</em>` : ''}</div>`;
-    }).join('')}</div>
-    ${a.body.length < 2 ? '<p class="st-empty sm">한 번 더 측정하면 변화를 비교해 드려요.</p>' : ''}
-    <a href="#/body" class="st-link">몸 기록 · 진행 사진 ${icon('chevron')}</a></section>`;
-}
-
-const PAGES = [['week', '이번 주'], ['cal', '운동 달력'], ['why', '분석 결론'], ['grow', '근력 성장'], ['load', '운동량 · 몸']];
+const PAGES = [['week', '이번 주'], ['cal', '운동 달력'], ['why', '분석 결론'], ['grow', '근력 성장'], ['load', '운동량']];
 const kicker = (i, title) => `<p class="st-kick"><b>${String(i + 1).padStart(2, '0')}</b> ${title}</p>`;
 const nextHint = i => (i < PAGES.length - 1 ? `<button type="button" class="st-next" data-action="st-page" data-v="${i + 1}" aria-label="다음: ${PAGES[i + 1][1]}">${PAGES[i + 1][1]} ${icon('chevron')}</button>` : '');
 
@@ -310,8 +291,8 @@ function pageGrow(a, ac) {
 function pageLoad(a, ac) {
   const maxSets = Math.max(1, ...a.parts.map(p => p.sets));
   const like = liftedLike(ac.volume);
-  return `<section class="st-page st-p-load" id="st-p4" aria-label="운동량과 몸">
-    ${kicker(4, '운동량 · 몸')}
+  return `<section class="st-page st-p-load" id="st-p4" aria-label="운동량">
+    ${kicker(4, '운동량')}
     ${ac.volume ? `<div class="st-lifted"><small>지금까지 들어 올린 무게</small><b>${volU(ac.volume)}</b>${like ? `<p>${like} 무게예요</p>` : ''}</div>` : ''}
     <section class="st-card" aria-labelledby="st-vol">
       <h2 id="st-vol">운동량 <small>최근 4주 · 그 전 4주와 비교</small></h2>
@@ -325,9 +306,6 @@ function pageLoad(a, ac) {
       <h2 id="st-parts">부위 균형 <small>최근 4주 세트</small></h2>
       <ul class="st-parts">${a.parts.map(p => `<li class="${p.sets ? '' : 'zero'} ${a.missing.includes(p.part) ? 'miss' : ''}"><span>${p.part}</span><i style="--w:${(p.sets / maxSets * 100).toFixed(0)}%"></i><b>${p.sets}</b></li>`).join('')}</ul>
     </section>
-    ${bodyCard(a)}
-    <a href="#/analytics" class="st-link st-more">기간별 자세한 운동 분석 ${icon('chevron')}</a>
-    <a href="#/growth" class="st-link st-more">신체 성장 · 레벨 ${icon('chevron')}</a>
   </section>`;
 }
 
