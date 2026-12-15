@@ -1,7 +1,30 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-05T00:10:19.916Z",
+  "updatedAt": "2026-12-15T14:23:16.155Z",
   "images": {
+    "assisted-pull-up": {
+      "category": "back",
+      "slug": "assisted-pull-up",
+      "name": "어시스트 풀업",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:23:07.371Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d367e3785647739e4992fa0c297129f71517b61564e67eaf8a966a3d9d63a936",
+            "thumbnail": "2481398e4a5490c5e0c8ccb7f68ef946f6ca669810f106522d77d19205099967"
+          }
+        }
+      ]
+    },
     "barbell-row": {
       "category": "back",
       "slug": "barbell-row",
@@ -67,6 +90,52 @@
           "hashes": {
             "original": "bc89c73426c88d75a6ae8b0f8a28b37524fb542ad912641b4961aea7dd9a20fe",
             "thumbnail": "3e63776c3008651fe498519574aa0a79e4dcae5d9a3978b49075917984749add"
+          }
+        }
+      ]
+    },
+    "close-grip-pulldown": {
+      "category": "back",
+      "slug": "close-grip-pulldown",
+      "name": "클로즈그립 랫풀다운",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:23:16.154Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "519993114a03d7797dd2773ca80897169f0e54234661bff001d831e5ea5bb628",
+            "thumbnail": "3d6c305f71d1ddd8f8aec055f34f0a2a9f58241a5b583c97c7d9febd75352ee9"
+          }
+        }
+      ]
+    },
+    "db-row": {
+      "category": "back",
+      "slug": "db-row",
+      "name": "원암 덤벨 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:23:13.567Z",
+          "status": "approved",
+          "prompt": "One-arm Dumbbell Row (원암 덤벨 로우) 운동 시범 그림. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 나란히 서서 동작을 보여 줌. 인물: 20대 한국인 남성, 짧은 검은 머리, 탄탄한 근육질, 몸에 붙는 검정 반팔 티셔츠·검정 반바지·흰 운동화. 반실사 3D 렌더 일러스트, 부드러운 스튜디오 조명, 순백 배경, 발밑 옅은 그림자. 장비는 실제 헬스장 기구 그대로(검정 원판·크롬 바). 정확한 자세, 전신이 잘리지 않게. 글자·숫자·로고·워터마크·화살표 없음. 가로 2:1.",
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7e6ede9d2d6217f2e8c42f5b0df4f2eae19f72864b2d7fc1e0f69f3e24c3b7d9",
+            "thumbnail": "3f3f08823a1a744c6a093d5ec25a1e3b3896ca33164f5c4f7429828643c86016"
           }
         }
       ]
@@ -165,6 +234,29 @@
         }
       ]
     },
+    "iso-lateral-row": {
+      "category": "back",
+      "slug": "iso-lateral-row",
+      "name": "해머 아이소래터럴 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:22:50.501Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "5eff3ec9e8e37a9bb995083a17280d3fb584ac6b38ea4b4cc7d2828e725512fe",
+            "thumbnail": "0c7fc307a418ea73ef77e5d2131f1a3e26311351341576a21fb9af027cb22998"
+          }
+        }
+      ]
+    },
     "lat-pulldown": {
       "category": "back",
       "slug": "lat-pulldown",
@@ -212,6 +304,52 @@
         }
       ]
     },
+    "machine-row": {
+      "category": "back",
+      "slug": "machine-row",
+      "name": "머신 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:22:42.930Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "2e4da4f522c42fef9be409a7c6fa5f2cbe90abaeb9e91505a9be34917fdc17e5",
+            "thumbnail": "f98521510766a02bf2e70d2b5ec587086d441c1968e8ec9610d97eb3e49acc77"
+          }
+        }
+      ]
+    },
+    "meadows-row": {
+      "category": "back",
+      "slug": "meadows-row",
+      "name": "메도우스 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:22:58.421Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "a94b23e289a0c36b79d45693600c8338b406c3eede975c1a2a5b69c3f6ad5ccf",
+            "thumbnail": "1c89226f2c5f13829ca77bf69ac212632065ea1df73dc903422fcc6957002673"
+          }
+        }
+      ]
+    },
     "pull-up": {
       "category": "back",
       "slug": "pull-up",
@@ -231,6 +369,52 @@
           "hashes": {
             "original": "04e0b795bbea19fe4e5bdde01204b50b4072578ad8dfb43ccafeb31a095c8e8f",
             "thumbnail": "fc63ce55dc6e0b6f1ecb5b28dff9992f64e1226ca5c3215ae91f15a7f464e836"
+          }
+        }
+      ]
+    },
+    "seal-row": {
+      "category": "back",
+      "slug": "seal-row",
+      "name": "실 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:23:03.765Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "2eddd860f3f90ee1f2c7099c55396bbd137dcc1d431f48408bb824484b0da8b3",
+            "thumbnail": "8f8e800e7450443cf294b49ddb2a5708bb175b8169b5eb595a7281c4fc5e7633"
+          }
+        }
+      ]
+    },
+    "seated-row": {
+      "category": "back",
+      "slug": "seated-row",
+      "name": "시티드 케이블 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:22:46.485Z",
+          "status": "approved",
+          "prompt": "Seated Cable Row (시티드 케이블 로우) 운동 시범 그림. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 나란히 서서 동작을 보여 줌. 인물: 20대 한국인 남성, 짧은 검은 머리, 탄탄한 근육질, 몸에 붙는 검정 반팔 티셔츠·검정 반바지·흰 운동화. 반실사 3D 렌더 일러스트, 부드러운 스튜디오 조명, 순백 배경, 발밑 옅은 그림자. 장비는 실제 헬스장 기구 그대로(검정 원판·크롬 바). 정확한 자세, 전신이 잘리지 않게. 글자·숫자·로고·워터마크·화살표 없음. 가로 2:1.",
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "c09219b1bd351be1e13d5d5fcd066035ae4d152d1f284fe8f02a3e03d098b926",
+            "thumbnail": "72afa0e7bc3c46e228b689a36aead911550b0e8c045f34fcb1886802c2c375c3"
           }
         }
       ]
@@ -278,6 +462,52 @@
           "hashes": {
             "original": "22687c1feb0bb64bfd624b94f109e2ea4e505c9b40027cbe1a9a0b11904da892",
             "thumbnail": "5c4eeb58ea390ab4c650e2f1893eaa2e381215bbc6cc6859c591b5dca3ed384a"
+          }
+        }
+      ]
+    },
+    "straight-arm-pulldown": {
+      "category": "back",
+      "slug": "straight-arm-pulldown",
+      "name": "스트레이트암 풀다운",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:22:54.193Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3549cb4d5ba3e39bf116c842de19dcbf666952a9cccc781c30b72bd290cfa5fe",
+            "thumbnail": "cd75005bbc1abc0bcde7a8d0d38930252a8ca44fbe935cde30ee899454670d1c"
+          }
+        }
+      ]
+    },
+    "t-bar-row": {
+      "category": "back",
+      "slug": "t-bar-row",
+      "name": "티바 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-15T14:23:11.257Z",
+          "status": "approved",
+          "prompt": "T-Bar Row (티바 로우) 운동 시범 그림. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 나란히 서서 동작을 보여 줌. 인물: 20대 한국인 남성, 짧은 검은 머리, 탄탄한 근육질, 몸에 붙는 검정 반팔 티셔츠·검정 반바지·흰 운동화. 반실사 3D 렌더 일러스트, 부드러운 스튜디오 조명, 순백 배경, 발밑 옅은 그림자. 장비는 실제 헬스장 기구 그대로(검정 원판·크롬 바). 정확한 자세, 전신이 잘리지 않게. 글자·숫자·로고·워터마크·화살표 없음. 가로 2:1.",
+          "source": "사용자 제작 (ChatGPT 이미지 생성 · 기준 그림 lat-pulldown, barbell-row · 2026-12-15)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d1044841a07c75d1c178b236c67d8d1035e39a7732d217b9fd99b9db22f8ca23",
+            "thumbnail": "0039211f0e30e760092fe1f9df83325ea9b3ae53327662f6990e0010b64a4f8a"
           }
         }
       ]
@@ -509,11 +739,11 @@
       "name": "원암 덤벨 로우",
       "category": "back",
       "prompt": "One-arm Dumbbell Row (원암 덤벨 로우) 운동 시범 그림. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 나란히 서서 동작을 보여 줌. 인물: 20대 한국인 남성, 짧은 검은 머리, 탄탄한 근육질, 몸에 붙는 검정 반팔 티셔츠·검정 반바지·흰 운동화. 반실사 3D 렌더 일러스트, 부드러운 스튜디오 조명, 순백 배경, 발밑 옅은 그림자. 장비는 실제 헬스장 기구 그대로(검정 원판·크롬 바). 정확한 자세, 전신이 잘리지 않게. 글자·숫자·로고·워터마크·화살표 없음. 가로 2:1.",
-      "status": "pending",
+      "status": "done",
       "attempts": 0,
       "error": null,
       "requestedAt": "2026-12-04T16:40:13.987Z",
-      "updatedAt": "2026-12-04T16:40:13.987Z"
+      "updatedAt": "2026-12-15T14:23:13.568Z"
     },
     "db-shoulder-press": {
       "reason": "missing",
@@ -850,11 +1080,11 @@
       "name": "시티드 케이블 로우",
       "category": "back",
       "prompt": "Seated Cable Row (시티드 케이블 로우) 운동 시범 그림. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 나란히 서서 동작을 보여 줌. 인물: 20대 한국인 남성, 짧은 검은 머리, 탄탄한 근육질, 몸에 붙는 검정 반팔 티셔츠·검정 반바지·흰 운동화. 반실사 3D 렌더 일러스트, 부드러운 스튜디오 조명, 순백 배경, 발밑 옅은 그림자. 장비는 실제 헬스장 기구 그대로(검정 원판·크롬 바). 정확한 자세, 전신이 잘리지 않게. 글자·숫자·로고·워터마크·화살표 없음. 가로 2:1.",
-      "status": "pending",
+      "status": "done",
       "attempts": 0,
       "error": null,
       "requestedAt": "2026-12-04T16:40:13.987Z",
-      "updatedAt": "2026-12-04T16:40:13.987Z"
+      "updatedAt": "2026-12-15T14:22:46.485Z"
     },
     "shoulder-press-machine": {
       "reason": "missing",
@@ -916,11 +1146,11 @@
       "name": "티바 로우",
       "category": "back",
       "prompt": "T-Bar Row (티바 로우) 운동 시범 그림. 같은 인물이 시작 자세부터 끝 자세까지 2~4단계로 왼쪽에서 오른쪽으로 나란히 서서 동작을 보여 줌. 인물: 20대 한국인 남성, 짧은 검은 머리, 탄탄한 근육질, 몸에 붙는 검정 반팔 티셔츠·검정 반바지·흰 운동화. 반실사 3D 렌더 일러스트, 부드러운 스튜디오 조명, 순백 배경, 발밑 옅은 그림자. 장비는 실제 헬스장 기구 그대로(검정 원판·크롬 바). 정확한 자세, 전신이 잘리지 않게. 글자·숫자·로고·워터마크·화살표 없음. 가로 2:1.",
-      "status": "pending",
+      "status": "done",
       "attempts": 0,
       "error": null,
       "requestedAt": "2026-12-04T16:40:13.987Z",
-      "updatedAt": "2026-12-04T16:40:13.987Z"
+      "updatedAt": "2026-12-15T14:23:11.257Z"
     },
     "thruster": {
       "reason": "missing",
