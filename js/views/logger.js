@@ -676,7 +676,7 @@ function exercisePage0(session, focusId, { tab = 'log', clockText = '', paused =
         : nextIdx >= 0 ? `<a href="${back}" class="btn ghost big wl-more">${icon('plus')} 운동 추가</a>
           <button type="button" class="btn primary big wl-go" data-action="focus-go" data-v="${nextIdx}">다음 운동 ${icon('chevron')}</button>`
           // 마지막 종목까지 끝났을 때: 「다음 운동 추가」가 주 버튼, 끝내기는 작게 (실수로 운동을 끝내지 않게, 2026-12-15 사용자 요청)
-          : `<button type="button" class="btn ghost wl-end" data-action="finish">운동 끝내기</button>
+          : `<button type="button" class="btn wl-finish" data-action="finish">${icon('check')} 운동 끝내기</button>
           <a href="${back}" class="btn primary big wl-go wl-add">${icon('plus')} 다음 운동 추가</a>`}
       </div>
     </div>`;

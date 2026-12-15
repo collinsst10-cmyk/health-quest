@@ -1617,3 +1617,31 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
   .h-fps .h-month span { padding: 7px 4px; }
   .h-fps .panel { margin: 0; }
 }
+/* ---------- 실수로 운동 끝내지 않게 · 이어하기 (2026-12-15) ---------- */
+/* 마지막 종목까지 끝나면 「다음 운동 추가」가 주 버튼, 「운동 끝내기」는 옆의 작은 회색 버튼 */
+.wl-btns:has(> .wl-finish) { grid-template-columns: 1fr 1.25fr; }
+/* 끝내기: 빨간 주 버튼보다 한 단계 아래지만 분명히 보이게 — 흰 바탕·검정 테두리 (12-15 「너무 미비」 피드백) */
+.wl-btns .wl-finish, .focus-allset .btn.ghost[data-action="finish"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 58px; padding: 0 12px; border: 2px solid var(--wp-ink); border-radius: 16px; background: #fff; color: var(--wp-ink); font: 900 1rem var(--font); }
+.wl-btns .wl-finish .ico { width: 20px; height: 20px; }
+.rs-reopen, .ds-reopen { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; border: 1.5px dashed #d3d6db; border-radius: 14px; background: #fff; color: var(--wp-ink); font: 800 .88rem var(--font); cursor: pointer; }
+.rs-reopen .ico, .ds-reopen .ico { width: 16px; height: 16px; color: var(--wp-red); }
+.ds-reopen { margin: 2px 0 8px; }
+
+/* ---------- 아래에서 올라오는 창(시트)도 흰 디자인 (관리자 화면 제외) ---------- */
+body:not([data-mode="admin"]) .sheet {
+  --c-text: #17191d; --c-muted: #6b7078; --c-dim: #a3a8ae;
+  --c-line: rgba(23, 25, 29, .08); --c-line-2: rgba(23, 25, 29, .14); --c-soft: rgba(23, 25, 29, .05);
+  --c-primary: #17191d; --c-primary-2: #2a2d33; --c-primary-ink: #17191d; --c-primary-soft: rgba(23, 25, 29, .07); --c-on-primary: #fff;
+  --s-text: #17191d; --s-muted: #6b7078; --s-dim: #a3a8ae;
+  --s-line: rgba(23, 25, 29, .08); --s-line-2: rgba(23, 25, 29, .14); --s-soft: rgba(23, 25, 29, .05);
+  --s-primary: #17191d; --s-primary-2: #2a2d33; --s-primary-ink: #17191d; --s-primary-soft: rgba(23, 25, 29, .07); --s-on-primary: #fff;
+  --text: #17191d; --muted: #6b7078; --dim: #a3a8ae;
+  --line: rgba(23, 25, 29, .08); --line-2: rgba(23, 25, 29, .14); --mint-soft: rgba(23, 25, 29, .05); --mint: #f1f2f4;
+  --primary: #17191d; --primary-2: #2a2d33; --primary-ink: #17191d; --primary-soft: rgba(23, 25, 29, .07); --on-primary: #fff;
+  --surface: #fff; --surface-2: #f1f2f4; --surface-solid: #fff; --frame: #fff; --glass-line: transparent;
+  background: #fff; color: #17191d; box-shadow: 0 -12px 40px -14px rgba(20, 24, 30, .35);
+}
+body:not([data-mode="admin"]) .sheet-backdrop { background: rgba(20, 24, 30, .4); }
+body:not([data-mode="admin"]) .sheet .sheet-grip { background: #dfe2e6; }
+body:not([data-mode="admin"]) .sheet .btn.ghost { border-color: #e3e5e8; color: #17191d; }
+body:not([data-mode="admin"]) .sheet .input { background: #f1f2f4; border-color: transparent; color: #17191d; }
