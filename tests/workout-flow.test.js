@@ -158,7 +158,8 @@ test('운동일지: 맨 위 달력 → 고른 날의 기록 → 전체 일지, �
   const history = ROUTES.find(r => r.id === 'history').view;
   const html = () => { const root = { innerHTML: '', querySelector: () => null }; history.render(root, getState()); return root.innerHTML; };
   assert.match(html(), /class="h-left"[\s\S]*class="cal month"[\s\S]*class="h-right"[\s\S]*day-panel[\s\S]*class="h-full" id="h-journal"/, '달력 → 날짜 카드 → 전체 일지 순서');
-  assert.doesNotMatch(html(), /h-pages/, '안쪽 스크롤 상자(쪽 넘김) 없이 한 흐름');
+  // 2026-12-15 사용자 요청으로 휴대폰은 한 화면씩 넘기는 2쪽: 1쪽 맨 위에 달력(+고른 날), 2쪽 전체 일지
+  assert.match(html(), /class="h-page h-page-1">\s*<section class="h-left"[\s\S]*class="h-page h-page-2">\s*<section class="h-full"/, '1쪽 맨 위 달력, 2쪽 전체 일지');
   assert.match(html(), /class="h-filters"[\s\S]*모든 종목[\s\S]*모든 부위[\s\S]*모든 루틴/, '필터 세 칸 한 줄');
   assert.match(html(), /운동한 날/);
   const el = (dataset = {}) => ({ dataset });
