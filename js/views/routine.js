@@ -5,7 +5,7 @@ import { choose, confirmSheet, promptSheet } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
 import { getState, routines as R, workout, exById, ROUTINE_COLORS } from '../workout/state.js';
 import { estimateMinutes, doneSessions } from '../workout/calc.js';
-import { partTag, secText, toW, fromW, unit, distUnit } from '../ui/format.js';
+import { partTag, secText, toW, fromW, unit, withUnit, exUnit, distUnit } from '../ui/format.js';
 import { shareText } from '../ui/share.js';
 import { DOW, shortDate, parseKey } from '../utils/date.js';
 
@@ -77,7 +77,8 @@ function listView(st) {
   </div>`;
 }
 
-function itemRow(it, i) {
+function itemRow(it, i) { return withUnit(exUnit(it.exId), () => itemRow0(it, i)); }
+function itemRow0(it, i) {
   const ex = exById(it.exId);
   if (!ex) return '';
   const tr = ex.track;
@@ -240,7 +241,7 @@ export function onInput(el) {
   if (k) {
     const it = r.items[+el.closest('[data-i]').dataset.i];
     const v = el.value === '' ? null : Math.max(0, +el.value);
-    if (k === 'kg') it.kg = v == null ? null : fromW(v);
+    if (k === 'kg') it.kg = v == null ? null : withUnit(exUnit(it.exId), () => fromW(v));
     else if (k === 'sets') it.sets = v == null ? null : Math.min(20, Math.round(v));
     else it[k] = v;
   }

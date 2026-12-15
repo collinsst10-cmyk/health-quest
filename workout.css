@@ -325,6 +325,12 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
 .wl-pad-h em { color: var(--muted); font-style: normal; font-weight: 700; }
 .wl-pad-h em.edit { color: #3b49e6; }
 .wl-pad-x { margin-left: auto; min-height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--wp-ink); color: #fff; font: 800 .8rem var(--font); cursor: pointer; }
+/* 종목별 kg | lb 고르기 (기록 화면 입력 패드 머리줄 · 지난 기록 편집 카드 아래) */
+.wl-unit { margin-left: auto; display: inline-flex; padding: 2px; border-radius: 999px; background: var(--wp-gray, #f1f2f4); }
+.wl-unit button { min-width: 40px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted, #6b7078); font: 800 .78rem var(--font); cursor: pointer; }
+.wl-unit button.on { background: var(--wp-ink, #17191d); color: #fff; }
+.wl-unit + .wl-pad-x { margin-left: 6px; }
+.wex-foot .wl-unit { margin-left: 0; }
 .wl-pad-fs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .wl-pad.f1 .wl-pad-fs { grid-template-columns: 1fr; }
 .wl-pf { display: grid; gap: 6px; min-width: 0; padding: 6px; border-radius: 16px; background: var(--wp-gray); }

@@ -7,7 +7,7 @@ import { openLibrary } from './library.js';
 import { getState, sessionActions as A, records, exById, exerciseRest, updateSettings } from '../workout/state.js';
 import { lastPerformance, isFilled, e1rm, exerciseSeries, doneSessions, repMaxTable, prHistory, weightForReps } from '../workout/calc.js';
 import { exerciseArt } from '../ui/exerciseArt.js';
-import { toW, fromW, toD, fromD, unit, distUnit, setText, partTag, SET_KINDS, setBadge, setName, setNo, secText, w } from '../ui/format.js';
+import { toW, fromW, toD, fromD, unit, withUnit, exUnit, distUnit, setText, partTag, SET_KINDS, setBadge, setName, setNo, secText, w } from '../ui/format.js';
 import { groupOf, nextInRound, groupLetter } from '../workout/superset.js';
 import { warmupPlan } from '../workout/warmup.js';
 import { platesFor, platesOf, barOf, sideText, totalOf, groupPlates, plateColor, BARS } from '../workout/plates.js';
@@ -28,11 +28,21 @@ const FIELDS = {
   cardio: we => cardioFields(we?.exId).map(f => [f, CARDIO_UNITS[f]()]),
 };
 
+/** 이 종목의 무게 단위(kg/lb)로 fn을 그린다·처리한다 */
+const inEx = (we, fn) => (we ? withUnit(exUnit(we.exId), fn) : fn());
+
+/** kg | lb 고르기 — 헬스장 기구 표기에 맞춰 종목마다 바꾼다 (저장은 kg) */
+function unitToggle(we) {
+  if (!['wr', 'bw', 'assist'].includes(we.track)) return '';
+  const u = exUnit(we.exId);
+  return `<span class="wl-unit" role="group" aria-label="${esc(we.name)} 무게 단위">${['kg', 'lb'].map(x => `<button type="button" class="${u === x ? 'on' : ''}" data-action="we-unit" data-v="${x}" aria-pressed="${u === x}">${x}</button>`).join('')}</span>`;
+}
+
 /** 저장값 → 입력칸 표시값 */
 function shown(set, f) {
   if (!set) return '';
   switch (f) {
-    case 'kg': return set.kg == null ? '' : toW(set.kg);
+    case 'kg': return set.kg == null ? '' : Math.round(toW(set.kg) * 10) / 10; // 다른 단위로 바꿔 보면 132.3lb처럼 소수 한 자리
     case 'reps': return set.reps ?? '';
     case 'sec': return set.sec ?? '';
     case 'min': return set.sec == null ? '' : Math.round((set.sec / 60) * 10) / 10;
@@ -95,7 +105,8 @@ function setRow(we, s, i, prev, t, best, label) {
   </div>`;
 }
 
-function exerciseCard(we, idx, session, t) {
+function exerciseCard(we, idx, session, t) { return inEx(we, () => exerciseCard0(we, idx, session, t)); }
+function exerciseCard0(we, idx, session, t) {
   const st = getState();
   const prev = lastPerformance(st.sessions, we.exId, session.id, session.startedAt);
   const best = records().best.get(we.exId);
@@ -119,6 +130,7 @@ function exerciseCard(we, idx, session, t) {
     </div>
     <footer class="wex-foot">
       <button type="button" class="btn ghost sm" data-action="add-set">${icon('plus')} 세트 추가</button>
+      ${unitToggle(we)}
       ${t === 'active' ? `<button type="button" class="rest-chip" data-action="we-rest">${icon('timer')} ${exerciseRest(we) ? secText(exerciseRest(we)) : '휴식 끔'}</button>` : ''}
     </footer>
   </article>`;
@@ -135,6 +147,10 @@ export function loggerHtml(session, t, group = null) {
 
 /** 클릭 처리. 상태 변경은 저장소 이벤트로 화면이 다시 그려진다. */
 export function loggerAction(action, el, t, session) {
+  const we = session.exercises.find(x => x.id === el.closest('[data-we]')?.dataset.we);
+  return inEx(we, () => loggerAction0(action, el, t, session));
+}
+function loggerAction0(action, el, t, session) {
   const weEl = el.closest('[data-we]');
   const setEl = el.closest('[data-set]');
   const weId = weEl?.dataset.we;
@@ -153,9 +169,13 @@ export function loggerAction(action, el, t, session) {
       const ref = reference(we, we.sets.indexOf(set), lastPerformance(getState().sessions, we.exId, session.id, session.startedAt));
       const start = +(shown(set, f) || shown(ref?.set, f) || 0);
       const by = el.dataset.by != null ? +el.dataset.by : +el.dataset.sign * stepOf(f, we);
-      // 바벨 첫 무게는 빈 봉(20kg)부터
-      const bar = f === 'kg' && !start && by > 0 && exById(we.exId)?.equip === '바벨' && unit() === 'kg';
-      A.updateSet(t, weId, setId, parse(f, bar ? barOf(getState().settings, 'kg') : Math.max(0, round2(start + by))), false);
+      // 바벨 첫 무게는 빈 봉(20kg / 45lb)부터
+      const bar = f === 'kg' && !start && by > 0 && exById(we.exId)?.equip === '바벨';
+      // kg 기록을 lb로 보면(60kg = 132.3lb) 간격에 안 맞으니, 첫 −/+ 에서 간격 눈금(130·135)으로 맞춘다
+      const step = stepOf(f, we);
+      const odd = f === 'kg' && start && Math.abs(start * 4 - Math.round(start * 4)) > 1e-6;
+      const base = odd ? (by > 0 ? Math.floor(start / step) : Math.ceil(start / step)) * step : start;
+      A.updateSet(t, weId, setId, parse(f, bar ? barOf(getState().settings, unit()) : Math.max(0, round2(base + by))), false);
       if (getState().settings.vibrate) navigator.vibrate?.(8);
       return true;
     }
@@ -164,6 +184,14 @@ export function loggerAction(action, el, t, session) {
       if (getState().settings.vibrate) navigator.vibrate?.(8);
       return true;
     case 'add-set': A.addSet(t, weId); return true;
+    case 'we-unit': {
+      const u = el.dataset.v;
+      if (u !== 'kg' && u !== 'lb' || u === exUnit(we.exId)) return true;
+      const st = getState().settings;
+      updateSettings({ exUnit: { ...(st.exUnit || {}), [we.exId]: u } });
+      toast(`「${we.name}」 무게를 ${u}로 기록해요 · 다음에도 ${u}로 열려요`);
+      return true;
+    }
     case 'add-warmup': addWarmups(t, we, session); return true;
     case 'toggle-done': {
       const i = we.sets.indexOf(set);
@@ -202,6 +230,11 @@ export function loggerInput(el, t) {
   const weId = el.closest('[data-we]')?.dataset.we;
   const setId = el.closest('[data-set]')?.dataset.set;
   if (!f || !weId || !setId) return false;
+  const st = getState();
+  const we = (t === 'active' ? st.active : st.draft?.session)?.exercises.find(x => x.id === weId);
+  return inEx(we, () => loggerInput0(el, t, f, weId, setId));
+}
+function loggerInput0(el, t, f, weId, setId) {
   A.updateSet(t, weId, setId, parse(f, el.value), true);
   // 아래 입력 패드에서 고치면 위 세트 표의 숫자도 바로 따라 바뀐다 (다시 그리지 않음)
   const cellEl = el.closest('.wl')?.querySelector(`.wl-set[data-set="${setId}"] [data-show="${f}"]`);
@@ -304,6 +337,10 @@ async function addWarmups(t, we, session) {
     target = +String(v).replace(',', '.');
     if (!(target > 0)) { toast('무게를 숫자로 넣어 주세요', 'warn'); return; }
   }
+  const u = exUnit(we.exId);
+  withUnit(u, () => warmupPut(t, we, target));
+}
+function warmupPut(t, we, target) {
   const barbell = exById(we.exId)?.equip === '바벨';
   const plan = warmupPlan(target, { step: stepOf('kg', we), bar: barbell ? barOf(getState().settings, unit()) : 0 });
   if (!plan.length) { toast(`${target}${unit()}는 가벼워서 웜업 없이 바로 해도 돼요`); return; }
@@ -375,6 +412,10 @@ function bestText(we, best) {
 }
 
 export function focusHtml(session, focusId) {
+  const we = session.exercises[focusIndex(session, focusId)];
+  return inEx(we, () => focusHtml0(session, focusId));
+}
+function focusHtml0(session, focusId) {
   const list = session.exercises;
   if (!list.length) return '';
   const idx = focusIndex(session, focusId);
@@ -439,7 +480,8 @@ function topSet(sets, track) {
 /** 입력칸 하나를 누르거나 −/+ 할 때 한 번에 바뀌는 크기 */
 function stepOf(f, we) {
   const st = getState().settings;
-  if (f === 'kg') return st.equipmentSteps?.[exById(we.exId)?.equip] || st.weightStep || 2.5;
+  // 기록 설정과 다른 단위를 고른 종목은 그 단위의 흔한 간격 (lb 5 · kg 2.5)
+  if (f === 'kg') return unit() !== st.unit ? (unit() === 'lb' ? 5 : 2.5) : st.equipmentSteps?.[exById(we.exId)?.equip] || st.weightStep || 2.5;
   return { reps: st.repStep || 1, sec: 5, min: 1, km: 0.1, kmh: 0.5, incline: 0.5 }[f] || 1;
 }
 const round2 = v => Math.round(v * 100) / 100;
@@ -477,7 +519,7 @@ function padHtml(session, we, set, cur) {
   const hint = set !== cur ? '<em class="edit">완료한 세트 수정 중</em>'
     : fromRef ? `<em>${ref.from === 'prev' ? '지난 운동' : '앞 세트'}와 같게 채움</em>` : '';
   return `<div class="wl-pad f${fields.length}" data-we="${we.id}" data-set="${set.id}">
-    <div class="wl-pad-h"><b>${label}</b>${hint}${set !== cur ? `<button type="button" class="wl-pad-x" data-action="wl-sel" data-set="${cur ? cur.id : ''}">확인</button>` : ''}</div>
+    <div class="wl-pad-h"><b>${label}</b>${hint}${unitToggle(we)}${set !== cur ? `<button type="button" class="wl-pad-x" data-action="wl-sel" data-set="${cur ? cur.id : ''}">확인</button>` : ''}</div>
     <div class="wl-pad-fs">${fields.map(([f, u]) => {
       const own = shown(set, f);
       const value = own !== '' ? own : ref ? shown(ref.set, f) : '';
@@ -584,7 +626,10 @@ function sessionBar(clockText, paused) {
  * 진행 중 운동의 기록 화면. 머리줄·운동 바꾸기·탭·아래 고정 버튼까지 그린다.
  * @param {{tab: 'log'|'info'|'trend', clockText: string, paused: boolean, backHref: string}} o
  */
-export function exercisePage(session, focusId, { tab = 'log', clockText = '', paused = false, sel = null, bestReps = 8 } = {}) {
+export function exercisePage(session, focusId, o = {}) {
+  return inEx(session.exercises[focusIndex(session, focusId)], () => exercisePage0(session, focusId, o));
+}
+function exercisePage0(session, focusId, { tab = 'log', clockText = '', paused = false, sel = null, bestReps = 8 } = {}) {
   const list = session.exercises;
   if (!list.length) {
     return `<header class="wl-top ${paused ? 'paused' : ''}"><a href="#/training?pick=1" class="wl-back" aria-label="운동 고르기">${icon('back')}<span>운동 고르기</span></a>
@@ -681,10 +726,11 @@ function openPlates(t, we, set, session) {
     return +(shown(ref?.set, 'kg') || 0);
   };
   const label = set ? setName(set.kind, setNo(we.sets, we.sets.indexOf(set))) : '';
-  const put = kg => { if (set) A.updateSet(t, we.id, set.id, parse('kg', kg), false); };
+  const U = exUnit(we.exId);
+  const put = kg => { if (set) withUnit(U, () => A.updateSet(t, we.id, set.id, parse('kg', kg), false)); };
   openSheet({
     title: `원판 · ${we.name}`,
-    render: () => {
+    render: () => withUnit(U, () => {
       const { u, bar, plates } = plateCfg();
       const seg = `<div class="pl-seg" role="tablist">${[['calc', '무게 → 원판'], ['build', '원판 → 무게']].map(([k, l]) => `<button type="button" role="tab" class="${ui.mode === k ? 'on' : ''}" aria-selected="${ui.mode === k}" data-action="pl-mode" data-v="${k}">${l}</button>`).join('')}</div>`;
       const bars = `<div class="pl-bars">${BARS[u].map(([v, l]) => `<button type="button" class="chip sm ${Math.abs(v - bar) < 1e-9 ? 'active' : ''}" data-action="pl-bar" data-v="${v}">${l} ${v}${u}</button>`).join('')}<button type="button" class="chip sm ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : 'active'}" data-action="pl-bar-own">직접 ${BARS[u].some(([v]) => Math.abs(v - bar) < 1e-9) ? '' : `${fmtN(bar)}${u}`}</button></div>`;
@@ -708,8 +754,8 @@ function openPlates(t, we, set, session) {
         <div class="pl-grid">${plates.map(p => `<button type="button" class="pl-tile" data-action="pl-add" data-v="${p}">${plateEl(p, u, false)}<b>${fmtN(p)}</b>${counts.get(p) ? `<em>${counts.get(p)}</em>` : ''}</button>`).join('')}
           <button type="button" class="pl-tile txt" data-action="pl-undo" ${ui.side.length ? '' : 'disabled'}>하나<br>빼기</button><button type="button" class="pl-tile txt" data-action="pl-clear" ${ui.side.length ? '' : 'disabled'}>모두<br>빼기</button></div>
         <div class="sheet-foot pl-foot">${set ? `<button type="button" class="btn primary big" data-action="pl-put">${esc(label)}에 ${fmtN(total)}${u} 넣기</button>` : ''}</div>`;
-    },
-    onAction: (a, el) => {
+    }),
+    onAction: (a, el) => withUnit(U, () => {
       const { u } = plateCfg();
       const st = getState().settings;
       switch (a) {
@@ -727,21 +773,21 @@ function openPlates(t, we, set, session) {
         case 'pl-undo': { const i = ui.side.lastIndexOf(Math.min(...ui.side)); ui.side.splice(i, 1); return true; }
         case 'pl-clear': ui.side = []; return true;
         case 'pl-put': put(totalOf(plateCfg().bar, ui.side)); toast(`${label}에 ${fmtN(totalOf(plateCfg().bar, ui.side))}${u}를 넣었어요`); return 'close';
-        case 'pl-settings': openPlateSettings(); return false;
+        case 'pl-settings': openPlateSettings(U); return false;
         case 'pl-close': return 'close';
         default: return false;
       }
-    },
+    }),
   });
 }
 
 /** 원판·봉 설정 (MY에서도 연다) */
-export function openPlateSettings() {
+export function openPlateSettings(U = null) {
   openSheet({
-    title: '원판 · 봉 설정',
+    title: `원판 · 봉 설정${U && U !== getState().settings.unit ? ` (${U})` : ''}`,
     render: () => {
       const st = getState().settings;
-      const u = unit();
+      const u = U || unit();
       const bar = barOf(st, u);
       const off = new Set((st.plateOff?.[u] || []).map(Number));
       return `<div class="field">기본 빈 봉<div class="chips wrap">${BARS[u].map(([v, l]) => `<button type="button" class="chip sm ${Math.abs(v - bar) < 1e-9 ? 'active' : ''}" data-action="bar" data-v="${v}">${l} ${v}${u}</button>`).join('')}</div></div>
@@ -751,7 +797,7 @@ export function openPlateSettings() {
     },
     onAction: (a, el) => {
       const st = getState().settings;
-      const u = unit();
+      const u = U || unit();
       if (a === 'bar') { updateSettings({ plateBar: { ...(st.plateBar || {}), [u]: +el.dataset.v } }); return true; }
       if (a === 'plate') {
         const cur = new Set((st.plateOff?.[u] || []).map(Number));

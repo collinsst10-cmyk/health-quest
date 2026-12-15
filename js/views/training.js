@@ -8,7 +8,7 @@ import { groupOf, nextInRound, roundStart } from '../workout/superset.js';
 import { prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById, updateSettings } from '../workout/state.js';
 import { sessionSummary, estimateMinutes, isFilled, doneSessions, workSets } from '../workout/calc.js';
-import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, setName, setNo } from '../ui/format.js';
+import { clock, dur, w, partTag, secText, dist, setText, toW, unit, vol, inKg, withUnit, exUnit, setName, setNo } from '../ui/format.js';
 import { openShare } from './shareSheet.js';
 import { pickerHtml, pickerAction, pickerInput } from './picker.js';
 
@@ -91,7 +91,7 @@ function liveView(st) {
         <span data-clock="rest">${ended ? `+${clock(overtime)}` : clock(left)}</span>
         <button type="button" class="rest-total ${ui.restPick ? 'on' : ''}" aria-expanded="${!!ui.restPick}" data-action="rest-set" aria-label="휴식 시간 바꾸기 (지금 ${secText(s.rest.total)})">설정 ${clock(s.rest.total)} ${icon('chevron')}</button>
       </div>
-      <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(setText(nextSet, nextExercise.track)) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
+      <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(withUnit(exUnit(nextExercise.exId), () => setText(nextSet, nextExercise.track))) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
       ${ui.restPick && !ui.restMini ? `<div class="rest-presets" role="group" aria-label="휴식 시간 고르기">${REST_PRESETS.map(x => `<button type="button" class="rest-chip ${s.rest.total === x ? 'on' : ''}" data-action="rest-preset" data-v="${x}">${clock(x)}</button>`).join('')}</div>` : ''}
       <div class="rest-adj" role="group" aria-label="휴식 시간 조절">
         ${[-30, -10, 10, 30].map(d => `<button type="button" class="rest-chip" ${d === -30 ? 'id="rest-less"' : d === 30 ? 'id="rest-add"' : ''} data-action="rest-adj" data-v="${d}" ${d < 0 && ended ? 'disabled' : ''} aria-label="${d < 0 ? `${-d}초 줄이기` : `${d}초 늘리기`}">${d < 0 ? '−' : '+'}${Math.abs(d)}<i>초</i></button>`).join('')}

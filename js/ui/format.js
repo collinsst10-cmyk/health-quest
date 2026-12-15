@@ -8,11 +8,22 @@ const MI = 1.609344;
 let forced = null;
 /** 기록 화면은 설정 단위(kg/lb), 크루·공유 화면은 서로 바로 비교하도록 항상 kg (2026-12-05 사용자 결정) */
 export const unit = () => forced || getState().settings.unit;
-/** fn 안에서는 설정과 상관없이 kg로 표시한다 */
-export function inKg(fn) {
-  const prev = forced; forced = 'kg';
+/** fn 안에서는 설정과 상관없이 u(kg/lb)로 표시·입력한다 */
+export function withUnit(u, fn) {
+  const prev = forced; forced = u === 'kg' || u === 'lb' ? u : prev;
   try { return fn(); } finally { forced = prev; }
 }
+/** fn 안에서는 설정과 상관없이 kg로 표시한다 */
+export const inKg = fn => withUnit('kg', fn);
+/**
+ * 종목별 무게 단위 — 헬스장 기구마다 kg/lb 표기가 달라서 기록 화면에서 종목마다 고른다 (2026-12-15).
+ * 고른 적 없으면 기록 설정 단위. 저장은 늘 kg라 합계·PR·분석·크루는 그대로다.
+ */
+export const exUnit = exId => {
+  const s = getState().settings;
+  const u = s.exUnit?.[exId];
+  return u === 'kg' || u === 'lb' ? u : s.unit;
+};
 export const distUnit = () => getState().settings.distUnit;
 
 const round = (v, d = 1) => { const p = 10 ** d; return Math.round(v * p) / p; };
