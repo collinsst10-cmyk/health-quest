@@ -109,7 +109,7 @@ export function analyze(st, today = todayKey()) {
 const fmtVol = kg => volU(kg);
 
 // ---------- 성취 (한 화면씩 넘기는 나의 현황) ----------
-const MILESTONES = [1, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 365, 500, 750, 1000];
+export const MILESTONES = [1, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 365, 500, 750, 1000];
 
 /** 기록 갱신(추정 1RM이 그 종목의 이전 최고를 넘은 날) → Map(date → [종목 이름]) */
 export function prDays(sessions) {
@@ -246,9 +246,9 @@ function pageCal(a, ac, today) {
         <button type="button" class="st-cal-nav" data-action="st-month" data-v="1" aria-label="다음 달" ${isNow ? 'disabled' : ''}>${icon('chevron')}</button></div>
       <p class="st-cal-msg">${msg}</p>
       <div class="st-cal-dow">${'월화수목금토일'.split('').map(d => `<span>${d}</span>`).join('')}<span aria-hidden="true"></span></div>
-      ${g.rows.map(r => `<div class="st-cal-row ${r.met ? 'met' : ''}">${r.days.map(x => `<span class="d ${x.out ? 'out' : ''} ${x.on ? 'on' : ''} ${x.today ? 'today' : ''} ${x.future ? 'future' : ''}" ${x.on ? `aria-label="${x.n}일 운동${x.pr ? `, 기록 갱신 ${x.pr.length}개` : ''}"` : ''}>${x.n}${x.pr ? `<i class="pr" aria-hidden="true">${icon('star')}</i>` : ''}</span>`).join('')}
+      ${g.rows.map(r => `<div class="st-cal-row ${r.met ? 'met' : ''}">${r.days.map((x, i) => `<span class="d ${x.out ? 'out' : ''} ${x.on ? 'on' : ''} ${x.on && r.days[i + 1]?.on ? 'cr' : ''} ${x.today ? 'today' : ''} ${x.future ? 'future' : ''}" ${x.on ? `aria-label="${x.n}일 운동${x.pr ? `, 기록 갱신 ${x.pr.length}개` : ''}"` : ''}>${x.n}${x.pr ? `<i class="pr" aria-hidden="true">${icon('star')}</i>` : ''}</span>`).join('')}
         <span class="wkm" ${r.met ? 'aria-label="이 주 목표 달성"' : 'aria-hidden="true"'}>${r.met ? icon('trophy') : r.n ? `<small>${r.n}</small>` : ''}</span></div>`).join('')}
-      <div class="st-cal-legend"><span><i class="on"></i>운동한 날</span><span><i class="pr">${icon('star')}</i>기록 갱신</span><span><i class="wkm">${icon('trophy')}</i>주 ${ac.goal}회 달성</span></div>
+      <div class="st-cal-legend"><span><i class="on"></i>운동한 날</span><span><i class="pr">${icon('star')}</i>기록 갱신</span><span><i class="chain"></i>연속</span><span><i class="wkm">${icon('trophy')}</i>주 ${ac.goal}회 달성</span></div>
     </div>
     <div class="st-cal-sum">
       <div><b>${g.days}<i>일</i></b><small>운동한 날</small></div>

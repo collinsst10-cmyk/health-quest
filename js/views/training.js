@@ -17,7 +17,9 @@ import { pickerHtml, pickerAction, pickerInput } from './picker.js';
 const REST_BG = './assets/workout/rest-bg.webp';
 
 import { parseKey } from '../utils/date.js';
+import { achievements, MILESTONES } from './status.js';
 
+const celebrated = new Set(); // 축하 효과는 운동마다 한 번만 (다시 그려도 반복하지 않게)
 const ui = { resultId: null, focus: null, restMini: false, restKey: null, tab: 'log', sel: null };
 
 // 완료 직후 결과 화면 (상태 이벤트가 화면을 다시 그리기 전에 결과 id를 정한다)
@@ -152,8 +154,12 @@ function resultView(st) {
   const v = volShort(sm.volume);
   const third = sm.volume || !sm.cardioKm ? { ic: 'weight', k: '총 볼륨', n: v.n, u: v.u } : { ic: 'run', k: '총 거리', n: dist(sm.cardioKm).replace(/[a-z]+$/i, ''), u: dist(sm.cardioKm).match(/[a-z]+$/i)?.[0] || '' };
   const minutes = Math.max(1, Math.round(sm.durationSec / 60));
+  const party = !celebrated.has(s.id) && (prs.length > 0 || resultWins(st, s).goalHit);
+  const calm = celebrated.has(s.id);
+  celebrated.add(s.id);
   return `
-  <div class="wp rs">
+  <div class="wp rs ${calm ? 'calm' : ''}">
+    ${party ? `<div class="rs-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}
     <div class="rs-check" aria-hidden="true">${icon('check')}</div>
     <h1>운동을 완료했어요!</h1>
     <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 <span>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span></p>
@@ -162,8 +168,9 @@ function resultView(st) {
       <div>${icon(third.ic)}<small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b></div>
       <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
     </div>
+    ${winHtml(st, s)}
+    ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}${prUp(e)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     ${compareHtml(st, s, sm)}
-    ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>개인 최고 기록!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
     <button type="button" class="btn primary big rs-save" data-action="close-result">기록 저장하기</button>
     ${canReopen(s) ? `<button type="button" class="rs-reopen" data-action="reopen" data-id="${esc(s.id)}">${icon('back')} 아직 안 끝났어요 · 이어서 운동하기</button>` : ''}
@@ -173,6 +180,46 @@ function resultView(st) {
       <a href="#/history?id=${encodeURIComponent(s.id)}">${icon('history')} 자세히 보기</a>
     </div>
   </div>`;
+}
+
+/** 신기록이 얼마나 올랐는지: 「+2.5kg」 */
+function prUp(e) {
+  const d = +e.value - +(e.prev || 0);
+  if (!(e.prev > 0) || !(d > 0)) return '';
+  const t = e.kind === 'e1rm' || e.kind === 'kg' ? `+${w(d)}` : e.kind === 'reps' ? `+${d}회` : e.kind === 'sec' ? `+${secText(d)}` : e.kind === 'km' ? `+${dist(d)}` : '';
+  return t ? ` <em class="rs-up">${esc(t)}</em>` : '';
+}
+
+/**
+ * 운동을 끝낸 순간의 성취 (2026-12-15 사용자 요청: 성취감을 더): 이번 주(최근 7일) 몇 번째인지, 목표를 막 채웠는지,
+ * 몇 주 연속 목표 달성 중인지, 운동한 날 수 이정표(10일·20일…)를 막 넘었는지
+ */
+export function resultWins(st, s) {
+  const a = achievements(st, s.date);
+  const sameDay = doneSessions(st.sessions).filter(x => x.date === s.date && x.id !== s.id && (x.endedAt || 0) < (s.endedAt || Infinity)).length > 0;
+  const before = sameDay ? a.week : a.week - 1; // 이 운동 전 이번 주 운동한 날
+  const goalHit = !sameDay && before < a.goal && a.week >= a.goal;
+  const milestone = !sameDay && MILESTONES.includes(a.total) && a.total > 1 ? a.total : 0;
+  return { ...a, before, goalHit, milestone, sameDay };
+}
+
+function winHtml(st, s) {
+  const r = resultWins(st, s);
+  const { goal, week, before, streak } = r;
+  const C = 2 * Math.PI * 30;
+  const pct = n => Math.min(1, n / goal);
+  const head = r.goalHit ? '이번 주 목표 달성!' : week > goal ? `목표보다 ${week - goal}번 더 했어요` : week === goal ? '이번 주 목표 달성 중' : `목표까지 ${goal - week}번 남았어요`;
+  const chips = [
+    streak >= 2 ? `<span class="rs-chip fire">${icon('fire')}${streak}주 연속 목표 달성</span>` : '',
+    r.milestone ? `<span class="rs-chip gold">${icon('trophy')}운동한 날 ${r.milestone}일 돌파</span>` : '',
+  ].filter(Boolean).join('');
+  return `<section class="rs-win ${week >= goal ? 'met' : ''}" aria-label="이번 주 ${week}번째 운동">
+    <div class="rs-ring" style="--from:${C * (1 - pct(before))};--to:${C * (1 - pct(week))};--c:${C}">
+      <svg viewBox="0 0 72 72" aria-hidden="true"><circle class="bg" cx="36" cy="36" r="30"/><circle class="fg" cx="36" cy="36" r="30"/></svg>
+      <b>${week}<small>/${goal}</small></b>
+    </div>
+    <div class="rs-win-t"><small>이번 주 ${week}번째 운동</small><b>${head}</b>${chips ? `<span class="rs-chips">${chips}</span>` : ''}</div>
+  </section>`;
 }
 
 /**

@@ -1498,7 +1498,14 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .st-cal-dow, .st-cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 26px; gap: 4px; align-items: center; }
 .st-cal-dow span { text-align: center; color: #a3a8af; font-size: .68rem; font-weight: 800; padding-bottom: 4px; }
 .st-cal-row { margin-top: 4px; padding: 2px; border-radius: 14px; }
-.st-cal-row.met { background: #fff1f2; }
+.st-cal-row { isolation: isolate; }
+/* 목표 달성한 주: 줄 전체 금빛 띠 (2026-12-15 사용자 요청: 달력에서 성취감) */
+.st-cal-row.met { background: linear-gradient(90deg, #fff8dc, #ffe9a8); box-shadow: 0 0 0 1px #f5d47a; }
+.st-cal-row.met .wkm { color: #e0a400; }
+/* 이어서 운동한 날끼리 도장을 굵은 선으로 잇는다 */
+.st-cal-row .d.cr::after { content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; width: calc(100% + 4px); height: 12px; transform: translateY(-50%); background: var(--wp-red); }
+.st-cal-row .d.cr.out::after { opacity: .45; }
+.st-cal-legend .chain { display: inline-block; width: 18px; height: 8px; border-radius: 4px; background: var(--wp-red); }
 .st-cal-row .d { position: relative; display: grid; place-items: center; aspect-ratio: 1; max-height: 44px; border-radius: 50%; color: #4a5058; font: 700 .84rem/1 var(--num); }
 .st-cal-row .d.out { color: #c9ccd1; }
 .st-cal-row .d.future { color: #c9ccd1; }
@@ -1676,3 +1683,50 @@ body:not([data-mode="admin"]) .sheet .input { background: #f1f2f4; border-color:
 .cc-pop .cm-me { display: inline-block; padding: 0 5px; border-radius: 5px; background: var(--wp-ink); color: #fff; font-style: normal; font-size: .62rem; font-weight: 900; line-height: 16px; }
 .cc-sheet .cc-fire-note { margin: 12px 0 4px; justify-content: center; }
 .cc-pop-empty { margin: 8px 0 16px; color: var(--muted); text-align: center; font-size: .86rem; }
+
+/* ---------- 운동 끝낸 순간 축하 (이번 주 링 · 연속 주 · 이정표 · 신기록) ---------- */
+.rs { position: relative; }
+.rs-win { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #eceef1; border-radius: 18px; background: #fff; box-shadow: var(--wp-shadow); text-align: left; }
+.rs-win.met { border-color: #f5d47a; background: linear-gradient(120deg, #fffdf3, #fff6d8); }
+.rs-ring { position: relative; flex: none; width: 72px; height: 72px; }
+.rs-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rs-ring circle { fill: none; stroke-width: 7; }
+.rs-ring .bg { stroke: #eef0f2; }
+.rs-ring .fg { stroke: var(--wp-red); stroke-linecap: round; stroke-dasharray: var(--c); stroke-dashoffset: var(--to); animation: rs-ring 1.1s .35s cubic-bezier(.2, .8, .2, 1) both; }
+.rs-win.met .rs-ring .fg { stroke: #e0a400; }
+@keyframes rs-ring { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: var(--to); } }
+.rs-ring b { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 1px; font: italic 900 1.5rem/1 var(--num); }
+.rs-ring b small { font: 800 .78rem var(--font); color: var(--muted); }
+.rs-win-t { display: grid; gap: 3px; min-width: 0; }
+.rs-win-t > small { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.rs-win-t > b { font-size: 1.08rem; font-weight: 900; letter-spacing: -.03em; }
+.rs-win.met .rs-win-t > b { color: #9a6a00; }
+.rs-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.rs-chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; font-size: .72rem; font-weight: 900; white-space: nowrap; animation: rs-pop .5s 1.2s cubic-bezier(.3, 1.6, .5, 1) both; }
+.rs-chip .ico { width: 12px; height: 12px; }
+.rs-chip.fire { background: linear-gradient(135deg, #ffb800, #ff6a00); color: #fff; }
+.rs-chip.gold { background: #fff1c2; color: #9a6a00; }
+.rs-chip.red { background: #fff1f2; color: var(--wp-red); }
+@keyframes rs-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.rs-pr { animation: rs-pop .55s .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.rs-pr .rs-up { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--wp-red); color: #fff; font: italic 900 .76rem var(--num); font-style: italic; }
+.rs-confetti { position: absolute; inset: -40px 0 auto; height: 0; pointer-events: none; z-index: 2; }
+.rs-confetti i { position: absolute; top: 0; left: calc(4% + var(--i) * 5.2%); width: 8px; height: 12px; border-radius: 2px; background: hsl(calc(var(--i) * 47), 85%, 58%); opacity: 0; animation: rs-fall 1.8s calc(var(--i) * 45ms + .3s) cubic-bezier(.25, .6, .4, 1) both; }
+.rs-confetti i:nth-child(3n) { width: 6px; height: 6px; border-radius: 50%; }
+@keyframes rs-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(520px) translateX(calc((var(--i) - 9) * 6px)) rotate(540deg); } }
+.rs.calm .rs-ring .fg, .rs.calm .rs-chip, .rs.calm .rs-pr { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rs-ring .fg, .rs-chip, .rs-pr { animation: none; } .rs-confetti { display: none; } }
+
+/* 크루 달력 전원 출석 날: 금빛 칸 + 반짝임 */
+.cc-cell.all { position: relative; background: linear-gradient(160deg, #fff6d0, #ffe08a); box-shadow: inset 0 0 0 1.5px #f0c04a, 0 0 12px -2px rgba(240, 180, 0, .75); animation: cc-all 2.4s ease-in-out infinite; }
+.cc-cell.all.sel { box-shadow: inset 0 0 0 2px var(--wp-red), 0 0 12px -2px rgba(240, 180, 0, .75); }
+.cc-all { position: absolute; top: 2px; right: 2px; padding: 0 3px; border-radius: 4px; background: #e0a400; color: #fff; font-style: normal; font-size: .5rem; font-weight: 900; line-height: 12px; }
+@keyframes cc-all { 50% { box-shadow: inset 0 0 0 1.5px #f0c04a, 0 0 18px 0 rgba(240, 180, 0, .9); } }
+@media (prefers-reduced-motion: reduce) { .cc-cell.all { animation: none; } }
+/* 날짜 시트의 박수 버튼 (오늘·어제, 나 말고) */
+.cc-pop li.can-cheer { display: flex; gap: 6px; }
+.cc-pop li.can-cheer > .cc-pop-row { flex: 1; min-width: 0; }
+.cc-cheer { flex: none; display: grid; place-content: center; justify-items: center; gap: 1px; width: 58px; border: 0; border-radius: 14px; background: #fff1c2; color: #9a6a00; font: 900 .72rem var(--font); cursor: pointer; }
+.cc-cheer span { font-size: 1.3rem; line-height: 1; }
+.cc-cheer:active { transform: scale(.94); }
+.cc-cheer.sent { background: #f1f2f4; color: #8b9199; }

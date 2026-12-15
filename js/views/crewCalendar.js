@@ -1,15 +1,16 @@
 // 크루 공용 달력 — 날짜마다 그날 운동한 멤버 이름이 뜬다. 날짜를 누르면 아래에 누가 무슨 운동을 했는지 나온다.
 // 멤버의 피드백(2026-12-05)으로 크루 탭 안 「달력」 칸에 넣었다(사용자 결정). 「숨김」 멤버는 빠진다(서버도 돌려주지 않는다).
 import { esc } from '../utils/dom.js';
-import { icon } from '../ui/components.js';
-import { todayKey, parseKey, DOW } from '../utils/date.js';
+import { icon, toast } from '../ui/components.js';
+import { todayKey, parseKey, DOW, addDays } from '../utils/date.js';
 import { dur, vol as volU, inKg } from '../ui/format.js';
 import { monthCells, shiftMonth, monthRange, dayMap, colorOf, crewRewards } from '../utils/crewCal.js';
 import * as S from '../social/social.js';
-import { openSheet } from '../ui/sheet.js';
+import { openSheet, renderSheet } from '../ui/sheet.js';
 
 const vol = kg => inKg(() => volU(kg));
 const cal = { month: null, sel: null, rows: new Map(), loading: false, err: '', last: null };
+const cheered = new Set(); // 이번에 박수 보낸 사람 (「id|날짜」)
 // 왕관 그림 (꾸준왕)
 const CROWN = '<svg class="ico cc-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
 
@@ -52,12 +53,15 @@ export function calendarPages({ members, ava, hidden }) {
     const king = rw.kings.includes(x.m.id), fire = rw.fire.has(`${x.m.id}|${rw.weekOf(d)}`);
     return `<span class="cc-name ${x.m.id === me ? 'mine' : `c${colorOf(x.m.id)}`} ${fire ? 'fire' : ''} ${king ? 'king' : ''}">${king ? CROWN : ''}${esc(x.m.nickname)}</span>`;
   };
+  // 전원 출석: 보이는 멤버(숨김 제외) 모두가 운동한 날은 칸이 금빛으로 반짝인다 (2026-12-15 사용자 요청: 달력에서 성취감)
+  const crewN = (members || []).filter(m => !hidden?.(m)).length;
   const cell = d => {
     const list = days.get(d) || [];
+    const all = crewN >= 2 && new Set(list.map(x => x.m.id)).size >= crewN;
     const out = !d.startsWith(cal.month);
-    const label = `${parseKey(d).getMonth() + 1}월 ${parseKey(d).getDate()}일${list.length ? ` ${list.map(x => x.m.nickname).join(', ')} 운동` : ''}`;
-    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
-      <span class="cc-n">${parseKey(d).getDate()}</span>${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
+    const label = `${parseKey(d).getMonth() + 1}월 ${parseKey(d).getDate()}일${list.length ? ` ${list.map(x => x.m.nickname).join(', ')} 운동` : ''}${all ? ', 전원 출석' : ''}`;
+    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''} ${all ? 'all' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
+      <span class="cc-n">${parseKey(d).getDate()}</span>${all ? '<i class="cc-all">전원</i>' : ''}${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
   };
 
   const grid = `<section class="cm-activity cc" aria-label="크루 운동 달력">
@@ -107,12 +111,27 @@ export function dayList(d, { days, rw, ava, me, loaded }, today = todayKey()) {
   return `<ul class="cc-pop">${list.map(({ x, sm }) => {
     const king = rw.kings.includes(x.m.id), fire = rw.fire.has(`${x.m.id}|${rw.weekOf(d)}`);
     const nums = [sm.set_count ? `<b>${sm.set_count}</b>세트` : '', +sm.volume_kg ? `<b>${esc(vol(+sm.volume_kg))}</b>` : '', +sm.cardio_km ? `<b>${+sm.cardio_km}</b>km` : ''].filter(Boolean).join('<i>·</i>');
-    return `<li><a class="cc-pop-row" href="#/community?user=${encodeURIComponent(x.m.id)}" data-sheet-close>${ava(x.m, x.m.id === me ? 'mine' : `c${colorOf(x.m.id)}`)}
+    const canCheer = x.m.id !== me && d >= addDays(today, -1) && d <= today;
+    const sent = cheered.has(`${x.m.id}|${d}`);
+    return `<li class="${canCheer ? 'can-cheer' : ''}"><a class="cc-pop-row" href="#/community?user=${encodeURIComponent(x.m.id)}" data-sheet-close>${ava(x.m, x.m.id === me ? 'mine' : `c${colorOf(x.m.id)}`)}
       <span class="cc-pop-main"><span class="cc-pop-name"><b>${esc(x.m.nickname)}</b>${x.m.id === me ? '<i class="cm-me">나</i>' : ''}${king ? `<i class="cc-badge king">${CROWN}꾸준왕</i>` : ''}${fire ? `<i class="cc-badge fire">${icon('fire')}주 3회</i>` : ''}</span>
         <small>${esc(sm.title || '운동')}</small></span>
       <span class="cc-pop-time">${sm.start ? `<em>${ampm(sm.start)}</em>` : ''}${sm.duration_sec ? `<span>${esc(dur(sm.duration_sec))}</span>` : ''}</span>
-      ${nums ? `<span class="cc-pop-nums">${nums}</span>` : ''}</a></li>`;
+      ${nums ? `<span class="cc-pop-nums">${nums}</span>` : ''}</a>${canCheer ? `<button type="button" class="cc-cheer ${sent ? 'sent' : ''}" data-action="cheer" data-id="${esc(x.m.id)}" data-name="${esc(x.m.nickname)}" ${sent ? 'disabled' : ''} aria-label="${esc(x.m.nickname)}님에게 박수 보내기"><span aria-hidden="true">👏</span>${sent ? '보냄' : '박수'}</button>` : ''}</li>`;
   }).join('')}</ul>`;
+}
+
+// 박수 보내기 — 크루 알림(콕 찌르기와 같은 서버 함수, kind 'cheer')을 쓴다. 하루 횟수 제한·수신 끔은 서버가 판단
+const CHEER_WHY = { self: '나에게는 보낼 수 없어요', no_member: '같은 크루 멤버가 아니에요', off: '크루 알림을 꺼 둔 멤버예요', no_device: '알림을 받을 기기가 없는 멤버예요', limit: '오늘은 이 멤버에게 더 보낼 수 없어요', daily: '오늘 보낼 수 있는 알림을 다 썼어요', wait: '조금 뒤에 다시 보내 주세요' };
+function sendCheer(id, name, d) {
+  const key = `${id}|${d}`;
+  if (cheered.has(key)) return;
+  if (typeof S.sendCrewPush !== 'function') { toast('박수는 곧 열려요'); return; }
+  cheered.add(key);
+  S.sendCrewPush(id, 'cheer').then(r => {
+    if (r?.ok) toast(`👏 ${name}님에게 박수를 보냈어요`);
+    else { if (r?.reason !== 'limit' && r?.reason !== 'daily') cheered.delete(key); toast(CHEER_WHY[r?.reason] || '박수를 보내지 못했어요', 'warn'); }
+  }).catch(e => { cheered.delete(key); toast(S.errText(e), 'warn'); }).finally(() => renderSheet());
 }
 
 function openDay(d) {
@@ -122,6 +141,11 @@ function openDay(d) {
   const n = (ctx.days.get(d) || []).length;
   openSheet({
     title: `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${DOW[dt.getDay()]})${n ? ` · ${n}명 운동` : ''}`,
+    onAction: (a, el) => {
+      if (a !== 'cheer') return false;
+      sendCheer(el.dataset.id, el.dataset.name, d);
+      return true;
+    },
     render: () => `<div class="cc cc-sheet">${dayList(d, cal.last || ctx)}<p class="cc-fire-note">${icon('fire')}<span>한 주 3일 운동하면 그 주 이름표가 <b>불꽃</b></span></p></div>`,
   });
 }

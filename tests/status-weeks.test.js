@@ -105,3 +105,37 @@ test('크루 요약에 시작 시각(HH:MM)이 실리고, 지난 기록 추가(m
   assert.equal(summaryOf(s).start, '07:05');
   assert.equal(summaryOf({ ...s, source: 'manual' }).start, undefined);
 });
+
+test('운동 끝 축하: 이번 주 몇 번째인지, 목표를 막 채웠는지, 이정표', async () => {
+  const { resultWins } = await import('../js/views/training.js');
+  const mk = (date, id = 's' + date) => ({ id, date, name: '운동', startedAt: Date.parse(date + 'T08:00:00'), endedAt: Date.parse(date + 'T09:00:00'), status: 'done', source: 'free', exercises: [] });
+  const sessions = ['2026-12-10', '2026-12-12', '2026-12-15'].map(d => mk(d));
+  const st = { sessions, settings: { weeklyGoal: 3 } };
+  const r = resultWins(st, sessions[2]);
+  assert.equal(r.week, 3);
+  assert.equal(r.before, 2);
+  assert.equal(r.goalHit, true);
+  // 같은 날 두 번째 운동은 「막 달성」이 아니다
+  const again = { ...mk('2026-12-15', 'x2'), startedAt: Date.parse('2026-12-15T18:00:00'), endedAt: Date.parse('2026-12-15T19:00:00') };
+  const r2 = resultWins({ ...st, sessions: [...sessions, again] }, again);
+  assert.equal(r2.goalHit, false);
+  assert.equal(r2.before, 3);
+  // 운동한 날 5일째 → 이정표
+  const five = ['2026-12-01', '2026-12-03', '2026-12-10', '2026-12-12', '2026-12-15'].map(d => mk(d));
+  assert.equal(resultWins({ sessions: five, settings: { weeklyGoal: 3 } }, five[4]).milestone, 5);
+});
+
+test('크루 달력: 보이는 멤버 모두 운동한 날은 전원 출석, 날짜 시트는 오늘·어제 남에게만 박수 버튼', async () => {
+  const { dayList } = await import('../js/views/crewCalendar.js');
+  const m = (id, nickname) => ({ id, nickname });
+  const days = new Map([['2026-12-15', [
+    { m: m('u1', '나'), rows: [{ summary: { start: '07:00' } }] },
+    { m: m('u2', '친구'), rows: [{ summary: { start: '08:00' } }] },
+  ]], ['2026-12-10', [{ m: m('u2', '친구'), rows: [{ summary: {} }] }]]]);
+  const rw = { kings: [], fire: new Set(), weekOf: () => '' };
+  const ctx = { days, rw, ava: () => '', me: 'u1', loaded: true };
+  const today = dayList('2026-12-15', ctx, '2026-12-15');
+  assert.equal((today.match(/data-action="cheer"/g) || []).length, 1, '나에게는 박수 버튼이 없다');
+  assert.match(today, /data-id="u2"/);
+  assert.doesNotMatch(dayList('2026-12-10', ctx, '2026-12-15'), /data-action="cheer"/, '지난 날에는 박수 없음');
+});
