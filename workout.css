@@ -1241,3 +1241,66 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .rp-src { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .rp-src a { padding: 3px 7px; border-radius: 7px; background: var(--wp-gray); color: #5b6068; font-size: .68rem; font-weight: 700; text-decoration: none; }
 .rp-foot { margin: 0; padding: 0 4px; color: #6b717a; font-size: .78rem; line-height: 1.5; }
+
+/* ---------- 운동분석(an-)·신체 성장(gw-) — 예전 검정 화면을 흰 바탕·빨강 포인트로 (나의 현황·MY와 같은 카드) ---------- */
+.an, .gw { max-width: 720px; }
+@media (min-width: 1100px) { .an { max-width: 1040px; } }
+@media (min-width: 900px) { .gw { max-width: 1040px; } }
+.an-head, .gw-head { margin-bottom: 0; }
+.gw-head { display: block; }
+.gw-head p { margin: 4px 0 0; color: #6b717a; font-size: .84rem; }
+.an .panel, .gw .panel {
+  border: 0; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.an .block-title, .gw h3 { color: var(--wp-ink); font-size: 1.05rem; font-weight: 900; letter-spacing: -.03em; }
+.an .muted, .gw .muted { color: #8b9199; }
+.an .empty, .gw .chart-empty { color: #6b717a; }
+.an .link, .gw .link { color: var(--wp-red); }
+
+/* 기간·탭 버튼: 회색 바탕 안 흰 알약 */
+.an .seg, .gw .seg { border: 0; border-radius: 14px; background: var(--wp-gray); padding: 4px; }
+.an .seg button, .gw .seg button { color: #5d636b; font-weight: 800; }
+.an .seg button.active, .gw .seg button[aria-selected="true"], .gw .seg button[aria-pressed="true"] {
+  background: #fff; color: var(--wp-ink); box-shadow: 0 1px 2px rgba(20, 24, 30, .08), 0 4px 12px -6px rgba(20, 24, 30, .2);
+}
+.an-period { margin: -4px 0 2px; }
+.an .period-seg { width: 100%; }
+.an .period-bar > .muted { padding-left: 4px; font-family: var(--num); }
+
+/* 요약 수치 칸 */
+.an .kpi, .an .kv-grid > div, .an .drill, .an .insight { background: var(--wp-gray); }
+.an .kpi small, .an .kv-grid small { color: #6b717a; }
+.an .kpi b, .an .kv-grid b, .an .body-now b { font-style: italic; font-weight: 800; color: var(--wp-ink); }
+.an .kpi b i { color: var(--wp-red); font-weight: 800; }
+.an .insight.warn { background: #fff1f2; color: #b3121c; }
+.an .insight.warn b { color: var(--wp-red); }
+.an .ptable tr.sel td { background: #fff1f2; }
+.an .input { background-color: var(--wp-gray); border-color: transparent; color: var(--wp-ink); }
+.an .chip { background: var(--wp-gray); border-color: transparent; color: #5d636b; font-weight: 700; }
+.an .chip.active { background: var(--wp-ink); color: #fff; }
+.an .body-form-wrap summary { color: var(--wp-red); }
+.an .btn.primary { background: var(--wp-red); color: #fff; box-shadow: none; }
+
+/* 신체 성장: 금색 대신 빨강·검정 */
+.gw .gseg button { min-height: 40px; font-size: .92rem; }
+.gw .anatomy { box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); }
+.gw .hot em { background: var(--wp-ink); color: #fff; }
+.gw .hot.on em { background: var(--wp-red); }
+.gw .mrow { background: #fff; border: 1px solid #eceef1; box-shadow: 0 1px 2px rgba(20, 24, 30, .04); color: var(--wp-ink); }
+.gw .mrow.on { border-color: var(--wp-red); background: #fff1f2; box-shadow: 0 0 0 1px var(--wp-red), 0 6px 14px -8px rgba(229, 30, 42, .5); }
+.gw .mrow-lv { color: #6b717a; }
+.gw .mrow.on .mrow-lv, .gw .md-lv, .gw .md-top li b { color: var(--wp-red); }
+.gw .md-name { color: var(--wp-ink); }
+.gw .md-xp { color: #6b717a; }
+.gw .xp-bar { background: #eceef1; }
+.gw .xp-bar i { background: linear-gradient(90deg, #ff4a55, var(--wp-red)); box-shadow: 0 0 10px rgba(229, 30, 42, .4); }
+.gw .md-top li { background: var(--wp-gray); color: var(--wp-ink); }
+.gw .mdetail .line-p { stroke: var(--wp-red); }
+.gw .mdetail .dot { fill: var(--wp-red); }
+.gw .mdetail #lc-fill stop { stop-color: var(--wp-red); }
+.gw .growth-foot { color: #8b9199; }
+.an .chart { --primary: var(--wp-red); --accent-ink: var(--wp-ink); }
+.an .hm.l0 { fill: #eceef1; }
+.an .map-tabs button, .an .map-parts button { border-color: transparent; background: var(--wp-gray); color: var(--wp-ink); font-weight: 700; }
+.an .map-tabs button[aria-pressed="true"], .an .map-parts button[aria-pressed="true"] { background: var(--wp-red); color: #fff; }

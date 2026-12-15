@@ -33,8 +33,9 @@ export function render(root, st) {
   const trend = muscleTrend(g.days, ui.muscle, todayKey(), ui.weeks);
   const rear = ui.side === 'back';
 
-  root.innerHTML = `<div class="growth-view">
-    <header class="page-head"><h1>신체 성장</h1><p class="muted sm">완료한 세트가 부위별 경험치가 됩니다 · 주동근 세트당 10 EXP, 보조근 4 EXP</p></header>
+  // 흰 바탕 디자인(.wp 팔레트 → body.pick-white) — 나의 현황·MY와 같은 카드·빨강 포인트 (workout.css 「신체 성장 gw-」)
+  root.innerHTML = `<div class="wp gw growth-view" data-top-title="신체 성장">
+    <header class="wp-head gw-head"><h1>신체 <em>성장</em></h1><p>완료한 세트가 부위별 경험치가 됩니다 · 주동근 세트당 10 EXP, 보조근 4 EXP</p></header>
 
     <div class="seg gseg" role="tablist" aria-label="전면 후면">
       <button type="button" role="tab" data-action="g-side" data-v="front" aria-selected="${!rear}">전면</button>

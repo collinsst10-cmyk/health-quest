@@ -180,8 +180,10 @@ export function onEnter(params) {
 export function render(root, st) {
   const [from, to] = range(st);
   const { cur, html } = statsBlock(st, from, to);
-  root.innerHTML = `
-  <div class="page-head"><h1>운동분석</h1>
+  // 흰 바탕 디자인(.wp 팔레트 → body.pick-white) — 나의 현황·MY와 같은 카드·빨강 포인트 (workout.css 「운동분석 an-」)
+  root.innerHTML = `<div class="wp an" data-top-title="운동분석">
+  <div class="wp-head an-head"><h1>운동 <em>분석</em></h1></div>
+  <div class="an-period">
     <div class="period-bar">
       <div class="seg period-seg">${PERIODS.map(([k, l]) => `<button type="button" class="${ui.period === k ? 'active' : ''}" data-action="period" data-v="${k}">${l}</button>`).join('')}</div>
       ${ui.period === 'custom' ? `<div class="custom-range"><input class="input sm" type="date" data-a="from" data-change="a" value="${ui.from}" max="${todayKey()}"><span>~</span><input class="input sm" type="date" data-a="to" data-change="a" value="${ui.to}" max="${todayKey()}"></div>` : `<span class="muted sm">${from} ~ ${to}</span>`}
@@ -191,7 +193,7 @@ export function render(root, st) {
     <div class="a-full">${html}</div>
     <div class="a-main">${trendBlock(st, from, to)}${exerciseBlock(st, from, to)}</div>
     <div class="a-side">${partBlock(st, cur)}${heatBlock(st, from, to)}${bodyBlock(st)}</div>
-  </div>`;
+  </div></div>`;
 }
 
 export function onAction(action, el) {
