@@ -19,8 +19,8 @@ import * as loginView from './js/views/login.js';
 import { APP_VERSION } from './js/version.js';
 import { playSong, stopSong, songPlaying } from './js/workout/restSound.js';
 import { initAccountSync, onAccount } from './js/sync/sync.js';
-import { syncRestPush, restPushArmed, resetPush } from './js/workout/restPush.js';
-import { initUpdates, hasUnseen } from './js/ui/updates.js';
+import { syncRestPush, restPushArmed, resetPush, autoRegisterPush } from './js/workout/restPush.js';
+import { initUpdates, hasUnseen, latestVersion, isNewerVersion } from './js/ui/updates.js';
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
@@ -376,7 +376,7 @@ let missedAlert = false;
 async function restNotify() {
   const { settings } = getState();
   if (!settings.notify || window.Notification?.permission !== 'granted') return;
-  const opts = { body: '다음 세트를 시작하세요', tag: 'zt-rest', renotify: true, requireInteraction: false, vibrate: VIB_DONE, icon: './assets/icons/icon-192.png', badge: './assets/icons/icon-192.png' };
+  const opts = { body: '다음 세트를 시작하세요', tag: 'zt-rest', renotify: true, requireInteraction: false, vibrate: VIB_DONE, icon: './assets/icons/icon-192.png', badge: './assets/icons/badge-96.png' };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) { await reg.showNotification('휴식 끝 · 다음 세트!', opts); return; }
@@ -507,7 +507,7 @@ subscribe(ev => {
   if (!inPreview && !gate) checkLevelUp(getState(), !!ev.remote);
 });
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
-onSocial(() => { if (route) renderView(); if (social.status !== 'in') resetPush(); void syncRestPush(getState().active, { notify: getState().settings.notify }); });
+onSocial(() => { if (route) renderView(); if (social.status !== 'in') resetPush(); else autoRegisterPush(); void syncRestPush(getState().active, { notify: getState().settings.notify }); });
 // 휴식이 시작·조절·종료될 때마다 서버의 「휴식 끝 알림」 예약을 맞춘다 (화면이 꺼져도 알림이 오게)
 subscribe(() => { void syncRestPush(getState().active, { notify: getState().settings.notify }); });
 // 「지금 운동 중」 변화는 크루·홈 화면에만 반영 (운동 기록 중인 화면은 다시 그리지 않는다)
@@ -522,6 +522,18 @@ setInterval(tick, 250);
 if (navigator.serviceWorker) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`./gym-worker.js?v=${APP_VERSION}`).catch(() => {}));
 }
+// 안드로이드는 홈 화면 앱을 닫아도 뒤에 살아 있다가 그대로 다시 열린다 → 옛 버전 그대로라 새 기능·업데이트 소식이 안 떴다.
+// 뒤에 5분 넘게 있다가 돌아오면 서버 버전을 확인하고, 새 버전이면 다시 불러온다(로딩 화면 → 업데이트 알림). 운동 기록 화면에서는 건드리지 않는다.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  const away = hiddenAt ? Date.now() - hiddenAt : 0;
+  hiddenAt = 0;
+  if (inPreview || away < 5 * 60000) return;
+  navigator.serviceWorker?.getRegistration().then(reg => reg?.update()).catch(() => {});
+  const v = await latestVersion();
+  if (v && isNewerVersion(v, APP_VERSION) && !document.hidden && !gate && !document.body.classList.contains('is-training')) location.reload();
+});
 initSocial();
 // 로딩 화면(index.html #splash): 로고는 곧바로 포스터로 바뀌고(약 0.5초), 포스터·로딩 막대를 약 2.5초 보여 준 뒤 홈 사진이 준비되면 막대를 채우고 사라진다 (늦어도 5초)
 {

@@ -88,7 +88,7 @@ const assets = [
   './js/analysis/evidence.js',
   './js/analysis/muscles.js',
   ...['icon-192', 'icon-512', 'maskable-192', 'maskable-512', 'favicon-32'].map(f => './assets/icons/' + f + '.png'),
-  './assets/icons/apple-touch-icon.png?v=2',
+  './assets/icons/apple-touch-icon.png?v=2', './assets/icons/badge-96.png',
   // 앱 안 로딩 화면 첫 장면(아이폰 시작 사진과 같은 그림)
   ...['1206x2622', '1179x2556', '1320x2868', '1290x2796'].map(s => './assets/icons/splash-' + s + '.png'),
   ...['chest', 'back', 'shoulders', 'legs', 'arms', 'abs', 'cardio', 'full-body'].map(f => './assets/workout/body-parts/' + f + '.jpg'),
@@ -166,7 +166,7 @@ self.addEventListener('push', event => {
     body: d.body || '다음 세트를 시작하세요',
     tag: d.tag || 'zt-rest', renotify: true, requireInteraction: true,
     vibrate: [700, 200, 700, 200, 700, 200, 1000],
-    icon: './assets/icons/icon-192.png', badge: './assets/icons/icon-192.png',
+    icon: './assets/icons/icon-192.png', badge: './assets/icons/badge-96.png',
   }));
 });
 

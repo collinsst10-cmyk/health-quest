@@ -93,5 +93,18 @@ export function syncRestPush(active, { notify = true } = {}) {
 /** 서버가 이 휴식의 끝 알림을 보내기로 되어 있으면 true → 기기 안 알림은 겹치지 않게 생략 */
 export const restPushArmed = active => armed != null && armed === active?.rest?.endsAt;
 
+/**
+ * 알림이 이미 허용된 기기는 로그인된 채 앱을 켤 때 이 기기를 조용히 서버에 (다시) 등록한다 — 앱을 켤 때 한 번.
+ * 안드로이드는 휴식 알림 등에서 알림을 허용해 두면 「크루 알림 받기」 스위치가 켜져 보이지만, 스위치를 직접 누르지 않으면
+ * 서버에 기기가 등록되지 않아 콕·박수를 못 받았다. 서버가 지운(만료된) 등록도 이때 되살린다.
+ */
+let autoFor = null;
+export function autoRegisterPush() {
+  if (!pushSupported() || Notification.permission !== 'granted' || social.status !== 'in' || !social.user) return;
+  if (autoFor === social.user.id) return;
+  autoFor = social.user.id;
+  ensurePush({ force: true }).catch(() => { autoFor = null; });
+}
+
 /** 다른 계정으로 바뀌거나 로그아웃하면 다시 등록하게 */
-export function resetPush() { endpoint = null; armed = null; wanted = undefined; failedAt = 0; }
+export function resetPush() { endpoint = null; armed = null; wanted = undefined; failedAt = 0; autoFor = null; }

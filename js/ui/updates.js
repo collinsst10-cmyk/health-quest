@@ -10,6 +10,28 @@ const SHOWN = 'yongwon-gym-update-banner';   // 알림을 이미 띄운 날짜(�
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장 불가 */ } };
 
+/** 버전 번호 비교: a가 b보다 새 버전이면 true ('1.30.0' > '1.29.5') */
+export function isNewerVersion(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+
+/**
+ * 서버에 올라가 있는 최신 버전 번호 (못 읽으면 null). 주소에 시각을 붙여 휴대폰·GitHub Pages 저장본을 건너뛰고 늘 새로 읽는다.
+ * 안드로이드는 홈 화면 앱을 닫아도 뒤에 살아 있다가 그대로 다시 열려서, 앱을 켤 때만 확인하면 새 버전·업데이트 소식을 못 받는다.
+ */
+export async function latestVersion(fetchFn = globalThis.fetch) {
+  try {
+    const res = await fetchFn(`./js/version.js?check=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    return (await res.text()).match(/APP_VERSION\s*=\s*['"]([\d.]+)['"]/)?.[1] || null;
+  } catch { return null; }
+}
+
 /** 아직 안 본 소식 (지금 버전 이하, 작은 개선 포함) */
 export const pendingNotes = () => unseenNotes(get(SEEN), APP_VERSION, PATCH_NOTES);
 /** 아직 안 본 주요 소식이 있는지 — MY NEW·내 사진 빨간 테두리 */
