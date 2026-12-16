@@ -1034,7 +1034,7 @@ div.cm-rec-row { cursor: default; grid-template-columns: 52px 1fr; }
 .rt-sec { margin: 6px 0 18px; }
 .rt-sec h2, .rt-box h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font-size: 1rem; font-weight: 900; letter-spacing: -.03em; }
 .rt-sec h2 small, .rt-box h2 small { color: var(--muted); font-size: .74rem; font-weight: 600; letter-spacing: 0; }
-.rt-tpls { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.rt-tpls { display: flex; gap: 8px; margin: 0 -14px; padding: 2px 14px 6px; overflow-x: auto; scrollbar-width: none; }
 .rt-tpls::-webkit-scrollbar { display: none; }
 .rt-tpl { flex: none; display: grid; gap: 4px; width: 128px; padding: 12px; border: 1px solid #eceef0; border-top: 4px solid var(--rc); border-radius: 16px; background: #fff; color: var(--wp-ink); text-align: left; cursor: pointer; }
 .rt-tpl b { font: italic 900 1rem/1 var(--num); }
