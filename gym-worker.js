@@ -5,7 +5,7 @@ const version = prefix + (new URL(self.location.href).searchParams.get('v') || '
 const mediaCache = 'yongwon-gym-media-v1';
 const isLibraryImage = url => /\/assets\/exercises\/[a-z0-9-]+\/[a-z0-9-]+\/v\d+\/[a-z]+\.(?:png|jpe?g|webp)$/.test(url.pathname);
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/version.js',
   './js/data/exerciseDb.js',
@@ -82,6 +82,8 @@ const assets = [
   './js/utils/crewRank.js',
   './js/views/crewCalendar.js',
   './js/utils/crewCal.js',
+  './js/views/meetup.js',
+  './js/utils/meetup.js',
   // 분석 리포트 (나의 현황 「이번 주 할 일」)
   './js/views/report.js',
   './js/analysis/insights.js',
@@ -164,17 +166,20 @@ self.addEventListener('push', event => {
   // 끝·20초·40초 알림은 서로 다른 이름표(tag)로 띄워 매번 새로 울리고 잠금 화면에 쌓이게 한다
   event.waitUntil(self.registration.showNotification(d.title || '휴식 끝 · 다음 세트!', {
     body: d.body || '다음 세트를 시작하세요',
-    tag: d.tag || 'zt-rest', renotify: true, requireInteraction: true,
+    tag: d.tag || 'zt-rest', renotify: true, requireInteraction: true, data: { url: d.url || '' },
     vibrate: [700, 200, 700, 200, 700, 200, 1000],
     icon: './assets/icons/icon-192.png', badge: './assets/icons/badge-96.png',
   }));
 });
 
-// 휴식 끝 알림을 누르면 열려 있는 앱으로 돌아간다
+// 알림을 누르면 열려 있는 앱으로 돌아간다. 모임 알림처럼 갈 곳(url, 예: #/community?tab=meet)이 실려 오면 그 화면으로
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  const hash = String(event.notification.data?.url || '').startsWith('#/') ? event.notification.data.url : '';
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const win = list.find(c => 'focus' in c);
-    return win ? win.focus() : self.clients.openWindow('./');
+    if (!win) return self.clients.openWindow(`./${hash}`);
+    if (hash) win.postMessage({ type: 'open', hash });
+    return win.focus();
   }));
 });

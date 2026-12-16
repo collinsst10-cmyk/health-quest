@@ -23,6 +23,7 @@ import * as S from '../social/social.js';
 import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js';
 import { rankSection, rankAction, resetRank } from './crewRank.js';
 import { pokeButton, openPoke, crewPushRow, toggleCrewPush } from './poke.js';
+import { meetPages, meetAction, meetTopBar, meetBadge, loadMeetups, resetMeetups } from './meetup.js';
 
 const { social, notify, errText } = S;
 // 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
@@ -32,7 +33,7 @@ const VIS_ICON = { public: 'community', friends: 'community', private: 'lock' };
 
 const blank = () => ({
   uid: null,
-  tab: 'cal', // 크루 탭은 달력 → 멤버 두 칸 (2026-12-15 사용자 요청: 피드·함께 목표는 뺌)
+  tab: 'cal', // 크루 탭은 달력 · 모임 · 멤버 (2026-12-15 피드·함께 목표는 뺌, 2026-12-16 만나는 날 정하기 「모임」 추가)
   feed: { items: null, loading: false, more: true, err: '' },
   crew: { members: null, checkins: [], summary: true, loading: false, err: '', p: null },
   goals: { data: null, checkins: [], loading: false, err: '' },
@@ -115,7 +116,8 @@ function loadDetail(id) {
 function refreshTab() {
   if (ui.tab === 'feed') { loadFeed(); loadCrew(true); }
   if (ui.tab === 'members') { resetRank(); loadCrew(true); }
-  if (ui.tab === 'cal') { resetCalendar(); loadCrew(true); }
+  if (ui.tab === 'cal') { resetCalendar(); loadCrew(true); resetMeetups(); }
+  if (ui.tab === 'meet') { resetMeetups(); loadCrew(true); }
   if (ui.tab === 'goals') loadGoals();
 }
 
@@ -471,20 +473,31 @@ export function render(root, st, params) {
     root.innerHTML = `${head}<div class="community wp cm">${detailView()}</div>`;
     return;
   }
-  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['cal', '달력'], ['members', '멤버']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}</button>`).join('')}</div>`;
+  loadMeetups(); // 「모임」 옆 숫자(내가 아직 안 고른 투표)와 달력 📅 표시에 쓴다
+  const nMeet = meetBadge();
+  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['cal', '달력'], ['meet', '모임'], ['members', '멤버']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}${v === 'meet' && nMeet ? ` <span class="badge" aria-label="안 고른 투표 ${nMeet}개">${nMeet}</span>` : ''}</button>`).join('')}</div>`;
   const local = `<details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>`;
-  if (ui.tab === 'cal') {
+  if (ui.tab === 'cal' || ui.tab === 'meet') {
     // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력+꾸준왕(한 화면에 다 들어오게) · 2쪽 내 정보·지금 운동 중
     // 날짜를 누르면 쪽을 넘기지 않고 그 자리에서 시트로 각자 시작 시각·운동량을 보여 준다 (2026-12-15 사용자 요청)
-    const cc = crewCalendar();
-    const pages = [typeof cc === 'string' ? cc : cc.grid];
-    pages.push(`${social.recovery ? recoveryForm() : ''}${meBar()}${liveStrip()}${local}`);
-    const names = ['달력', '내 정보'];
-    const keep = root.querySelector('.cc-pages')?.scrollTop || 0;
-    root.innerHTML = `${head}<div class="community wp cm cm-fps">
-      ${tabs}
+    // 모임 탭도 같은 방식: 모임 하나가 한 화면 (2026-12-16)
+    let pages, names, top = '';
+    if (ui.tab === 'meet') {
+      if (!ui.crew.members && !ui.crew.loading && !ui.crew.err) loadCrew();
+      const mp = meetPages({ members: ui.crew.members, ava });
+      pages = mp.map(x => x.html); names = mp.map(x => x.name); top = meetTopBar();
+    } else {
+      const cc = crewCalendar();
+      pages = [typeof cc === 'string' ? cc : cc.grid];
+      pages.push(`${social.recovery ? recoveryForm() : ''}${meBar()}${liveStrip()}${local}`);
+      names = ['달력', '내 정보'];
+    }
+    const same = root.querySelector(`.cm-fps[data-tab="${ui.tab}"]`);
+    const keep = same?.querySelector('.cc-pages')?.scrollTop || 0;
+    root.innerHTML = `${head}<div class="community wp cm cm-fps ${ui.tab === 'meet' ? 'mt-fps' : ''}" data-tab="${ui.tab}">
+      ${tabs}${top}
       <div class="cc-pages">${pages.map((h, i) => `<div class="cc-page cc-page-${i + 1}">${h}</div>`).join('')}</div>
-      <nav class="st-dots cc-dots" aria-label="크루 달력 쪽">${names.map((l, i) => `<button type="button" data-action="cc-page" data-v="${i}" aria-label="${i + 1}쪽: ${l}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>
+      ${names.length > 1 ? `<nav class="st-dots cc-dots" aria-label="${ui.tab === 'meet' ? '모임' : '크루 달력'} 쪽">${names.map((l, i) => `<button type="button" data-action="cc-page" data-v="${i}" aria-label="${i + 1}쪽: ${esc(l)}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>` : ''}
     </div>`;
     const box = root.querySelector('.cc-pages');
     if (!box) return;
@@ -529,9 +542,9 @@ export function onEnter(params) {
     }).catch(e => toast(errText(e), 'warn')).finally(() => { history.replaceState(null, '', '#/community'); notify(); });
   }
   const t = params.get('tab');
-  if (t) ui.tab = t === 'friends' || t === 'members' ? 'members' : 'cal'; // 예전 피드·함께 목표 링크는 달력으로
+  if (t) ui.tab = t === 'friends' || t === 'members' ? 'members' : t === 'meet' ? 'meet' : 'cal'; // 예전 피드·함께 목표 링크는 달력으로
   // 다른 화면에서 공유·수정했을 수 있으므로 들어올 때마다 새로 불러온다
-  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); resetRank(); }
+  if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); resetRank(); resetMeetups(); }
   if (params.get('user')) ui.detail.id = null;
 }
 
@@ -545,6 +558,7 @@ export function onAction(action, el, root, st) {
   const id = el.dataset.id;
   if (action === 'cc-page') { ccPage(+el.dataset.v); return false; }
   if (action.startsWith('cal-')) return calendarAction(action, el);
+  if (action.startsWith('mt-')) return meetAction(action, el);
   if (/^rank-(cat|part|month|retry)$/.test(action)) return rankAction(action, el);
   switch (action) {
     case 'toggle-activity': ui.open.has('activity') ? ui.open.delete('activity') : ui.open.add('activity'); notify(); return false;
@@ -557,7 +571,7 @@ export function onAction(action, el, root, st) {
       });
       return false;
     case 'reload': location.reload(); return false;
-    case 'tab': ui.tab = el.dataset.v === 'members' ? 'members' : 'cal'; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
+    case 'tab': ui.tab = ['members', 'meet'].includes(el.dataset.v) ? el.dataset.v : 'cal'; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'more': loadFeed(false); return true;
     case 'poke': { // 멤버 목록 줄의 「콕」 또는 멤버 화면의 「콕」
       const p = ui.detail.profile?.id === id ? ui.detail.profile : ui.crew.members?.find(m => m.id === id);

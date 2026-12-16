@@ -7,6 +7,8 @@ import { dur, vol as volU, inKg } from '../ui/format.js';
 import { monthCells, shiftMonth, monthRange, dayMap, colorOf, crewRewards } from '../utils/crewCal.js';
 import * as S from '../social/social.js';
 import { openSheet, renderSheet } from '../ui/sheet.js';
+import { meetCalendar } from './meetup.js';
+import { whenParts } from '../utils/meetup.js';
 
 const vol = kg => inKg(() => volU(kg));
 const cal = { month: null, sel: null, rows: new Map(), loading: false, err: '', last: null };
@@ -55,13 +57,15 @@ export function calendarPages({ members, ava, hidden }) {
   };
   // 전원 출석: 보이는 멤버(숨김 제외) 모두가 운동한 날은 칸이 금빛으로 반짝인다 (2026-12-15 사용자 요청: 달력에서 성취감)
   const crewN = (members || []).filter(m => !hidden?.(m)).length;
+  const meets = meetCalendar(); // 확정된 크루 모임 날 → 📅 (2026-12-16)
   const cell = d => {
     const list = days.get(d) || [];
+    const mt = meets.get(d);
     const all = crewN >= 2 && new Set(list.map(x => x.m.id)).size >= crewN;
     const out = !d.startsWith(cal.month);
-    const label = `${parseKey(d).getMonth() + 1}월 ${parseKey(d).getDate()}일${list.length ? ` ${list.map(x => x.m.nickname).join(', ')} 운동` : ''}${all ? ', 전원 출석' : ''}`;
-    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''} ${all ? 'all' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
-      <span class="cc-n">${parseKey(d).getDate()}</span>${all ? '<i class="cc-all">전원</i>' : ''}${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
+    const label = `${parseKey(d).getMonth() + 1}월 ${parseKey(d).getDate()}일${list.length ? ` ${list.map(x => x.m.nickname).join(', ')} 운동` : ''}${all ? ', 전원 출석' : ''}${mt ? `, 크루 모임 ${mt.map(x => x.m.title).join(', ')}` : ''}`;
+    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''} ${all ? 'all' : ''} ${mt ? 'meet' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
+      <span class="cc-n">${parseKey(d).getDate()}${mt ? '<i class="cc-mt" aria-hidden="true">📅</i>' : ''}</span>${all ? '<i class="cc-all">전원</i>' : ''}${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
   };
 
   const grid = `<section class="cm-activity cc" aria-label="크루 운동 달력">
@@ -84,7 +88,7 @@ export function calendarPages({ members, ava, hidden }) {
     </div>` : ''}
   </section>`;
 
-  cal.last = { days, rw, ava, me, loaded: !!rows };
+  cal.last = { days, rw, ava, me, loaded: !!rows, meets };
   return { grid };
 }
 
@@ -103,12 +107,20 @@ const ampm = t => {
  * 날짜를 누르면 그 자리에서 작은 시트로: 그날 운동한 멤버마다 몇 시에 시작했고 얼마나 했는지 (2026-12-15 사용자 요청)
  * 예전에는 2쪽 「고른 날」로 넘겨야 보였다.
  */
-export function dayList(d, { days, rw, ava, me, loaded }, today = todayKey()) {
+/** 그날 확정된 크루 모임 줄 (누르면 모임 탭으로) */
+function meetRows(d, meets) {
+  const list = meets?.get(d) || [];
+  return list.length ? `<ul class="cc-meet">${list.map(x => `<li><a href="#/community?tab=meet" data-sheet-close><span aria-hidden="true">📅</span>
+    <span class="cc-meet-main"><b>${esc(x.m.title)}</b><small>${esc(whenParts(x.at).time)} · 🙋 ${x.going.length}명 갈게요</small></span>${icon('chevron', 'cc-go')}</a></li>`).join('')}</ul>` : '';
+}
+
+export function dayList(d, { days, rw, ava, me, loaded, meets }, today = todayKey()) {
   const list = (days.get(d) || []).flatMap(x => x.rows.map(r => ({ x, r, sm: r.summary || {} })))
     .sort((a, b) => String(a.sm.start || '99').localeCompare(String(b.sm.start || '99')));
   if (!loaded) return '<div class="loading">불러오는 중…</div>';
-  if (!list.length) return `<p class="cc-pop-empty">${d > today ? '아직 오지 않은 날이에요.' : '이날 운동한 멤버가 없어요.'}</p>`;
-  return `<ul class="cc-pop">${list.map(({ x, sm }) => {
+  const mt = meetRows(d, meets);
+  if (!list.length) return `${mt}${mt && d > today ? '' : `<p class="cc-pop-empty">${d > today ? '아직 오지 않은 날이에요.' : '이날 운동한 멤버가 없어요.'}</p>`}`;
+  return `${mt}<ul class="cc-pop">${list.map(({ x, sm }) => {
     const king = rw.kings.includes(x.m.id), fire = rw.fire.has(`${x.m.id}|${rw.weekOf(d)}`);
     const nums = [sm.set_count ? `<b>${sm.set_count}</b>세트` : '', +sm.volume_kg ? `<b>${esc(vol(+sm.volume_kg))}</b>` : '', +sm.cardio_km ? `<b>${+sm.cardio_km}</b>km` : ''].filter(Boolean).join('<i>·</i>');
     const canCheer = x.m.id !== me && d >= addDays(today, -1) && d <= today;

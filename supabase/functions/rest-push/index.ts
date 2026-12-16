@@ -73,6 +73,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 export function message({ n = 0, label = null, at = 0, kind = '', title = '', body = '' }) {
   // 크루 알림(콕 찌르기 poke · 박수 cheer, supabase/poke.sql send_crew_push): 제목·한마디가 실려 온다. 종류마다 같은 tag라 여러 번 와도 하나로 바뀌며 다시 울린다
   if (kind === 'poke' || kind === 'cheer') return { title: String(title).slice(0, 60) || '크루 알림', body: String(body).slice(0, 60), tag: `zt-${kind}` };
+  // 크루 모임(supabase/meetup.sql): 누르면 크루 → 모임 화면이 열린다
+  if (kind === 'meet') return { title: String(title).slice(0, 60) || '📅 크루 모임', body: String(body).slice(0, 60), tag: 'zt-meet', url: '#/community?tab=meet' };
   n = Number(n) || 0;
   const what = label || '다음 세트';
   if (n === 0) return { title: '⏰ 휴식 끝! 다음 세트 GO', body: `${what} · 지금 시작하세요`, tag: 'zt-rest', at: Number(at) };

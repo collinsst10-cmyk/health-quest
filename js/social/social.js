@@ -368,6 +368,29 @@ export async function setCrewPushOff(off) {
   if (!sb || !uid()) throw Error('login');
   must(await sb.rpc('set_crew_push_off', { p_off: !!off }));
 }
+// 크루 모임(만나는 날 정하기, supabase/meetup.sql) — 최근 60일 안에 만든 모임과 투표
+export async function loadMeetups() {
+  if (!sb || !uid()) throw Error('login');
+  const since = new Date(Date.now() - 60 * 86400000).toISOString();
+  return must(await sb.from('crew_meetups').select('id,host,title,slots,fixed,created_at,crew_meetup_votes(user_id,slot)')
+    .gte('created_at', since).order('created_at', { ascending: false }).limit(50));
+}
+export async function createMeetup(title, slots) {
+  if (!sb || !uid()) throw Error('login');
+  return must(await sb.rpc('create_meetup', { p_title: title, p_slots: slots }));
+}
+export async function voteMeetup(id, slot, on) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('vote_meetup', { p_id: id, p_slot: slot, p_on: !!on }));
+}
+export async function fixMeetup(id, slot) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('fix_meetup', { p_id: id, p_slot: slot }));
+}
+export async function cancelMeetup(id) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('cancel_meetup', { p_id: id }));
+}
 export async function setAllMyPostsVisibility(visibility) { must(await sb.from('workout_posts').update({ visibility }).eq('user_id', uid())); }
 export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }
 export async function deletePost(id, sessionId) {

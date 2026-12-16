@@ -520,6 +520,8 @@ navigate();
 if (!inPreview) checkLevelUp(getState());
 setInterval(tick, 250);
 if (navigator.serviceWorker) {
+  // 알림을 눌렀을 때 서비스워커가 갈 화면을 알려 준다 (예: 크루 모임 알림 → #/community?tab=meet)
+  navigator.serviceWorker.addEventListener('message', e => { const h = e.data?.type === 'open' && String(e.data.hash || ''); if (h && h.startsWith('#/')) location.hash = h; });
   window.addEventListener('load', () => navigator.serviceWorker.register(`./gym-worker.js?v=${APP_VERSION}`).catch(() => {}));
 }
 // 안드로이드는 홈 화면 앱을 닫아도 뒤에 살아 있다가 그대로 다시 열린다 → 옛 버전 그대로라 새 기능·업데이트 소식이 안 떴다.
