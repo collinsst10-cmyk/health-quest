@@ -110,6 +110,16 @@
 .mt-send:disabled { opacity: .4; }
 .mt-note { margin: -6px 0 0; color: #8b9199; font-size: .72rem; font-weight: 700; text-align: center; }
 
+/* 시간: 줄마다 아침·낮·저녁 + 시각 버튼 6개 */
+.mt-f-label { display: flex; align-items: center; gap: 4px; }
+.mt-half { margin-left: auto; min-height: 30px; padding: 0 12px; border: 1.5px solid #e3e5e8; border-radius: 999px; background: #fff; color: #4a5058; font: 800 .76rem/1 var(--font, inherit); cursor: pointer; }
+.mt-half.on { border-color: #e51e2a; background: #fff1f2; color: #e51e2a; }
+.mt-hours { display: grid; grid-template-columns: 34px repeat(6, 1fr); gap: 5px; align-items: center; }
+.mt-h-name { color: #8b9199; font-size: .7rem; font-weight: 900; }
+.mt-hours button { min-height: 44px; padding: 0; border: 1.5px solid #e3e5e8; border-radius: 13px; background: #fff; color: #17191d; font: 900 .92rem/1 var(--font, inherit); cursor: pointer; }
+.mt-hours button small { font-size: .66rem; font-weight: 800; }
+.mt-hours button.on { border-color: #e51e2a; background: #e51e2a; color: #fff; }
+
 /* 크루 달력: 모임 날 📅 · 날짜 시트 맨 위 모임 줄 */
 .cc-mt { margin-left: 1px; font-size: .6rem; font-style: normal; vertical-align: 1px; }
 .cc-cell.meet .cc-n { color: #e51e2a; font-weight: 900; }

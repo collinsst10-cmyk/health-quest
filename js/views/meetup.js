@@ -9,7 +9,7 @@ import { toast } from '../ui/components.js';
 import { openSheet, renderSheet, closeSheet, choose, confirmSheet } from '../ui/sheet.js';
 import { todayKey, addDays, parseKey, DOW } from '../utils/date.js';
 import * as S from '../social/social.js';
-import { MEET_TITLES, MEET_TIMES, MEET_DAYS, slotStats, goingIds, needsMyVote, sortMeetups, whenParts, timeLabel, dday, buildSlots, meetDays } from '../utils/meetup.js';
+import { MEET_TITLES, MEET_DAYS, HOUR_ROWS, hourLabel, slotStats, goingIds, needsMyVote, sortMeetups, whenParts, dday, buildSlots, meetDays } from '../utils/meetup.js';
 
 export const meet = { list: null, loading: false, err: '', busy: new Set() };
 
@@ -182,28 +182,25 @@ export function meetAction(action, el) {
 function openCreate() {
   const today = todayKey();
   const days = Array.from({ length: MEET_DAYS }, (_, i) => addDays(today, i));
-  const f = { title: 0, custom: '', dates: new Set(), times: new Set(['19:00']), own: '', sending: false };
-  const titleText = () => (f.title < 0 ? f.custom.trim() : MEET_TITLES[f.title]) || MEET_TITLES[0];
-  const allTimes = () => [...f.times, ...(f.own ? [f.own] : [])];
-  const plan = () => buildSlots([...f.dates], allTimes());
+  // 날짜와 시간만 고른다 (2026-12-16 사용자 요청: 모임 이름 고르기는 빼고, 시간은 시각 버튼 한 번에)
+  const f = { dates: new Set(), hours: new Set([19]), half: false, sending: false };
+  const times = () => [...f.hours].map(h => `${String(h).padStart(2, '0')}:${f.half ? '30' : '00'}`);
+  const plan = () => buildSlots([...f.dates], times());
+  const hourBtn = h => `<button type="button" class="${f.hours.has(h) ? 'on' : ''}" aria-pressed="${f.hours.has(h)}" data-action="f-hour" data-v="${h}" aria-label="${esc(hourLabel(h, f.half))}">${h % 12 || 12}${f.half ? '<small>:30</small>' : '시'}</button>`;
   openSheet({
     title: '만날 날 물어보기',
     render: () => {
       const p = plan();
       return `<div class="mt-form">
-        <div class="mt-f-row"><span class="mt-f-label">무엇을</span>
-          <div class="pk-chips mt-chips" role="group" aria-label="모임 이름">${MEET_TITLES.map((t, i) => `<button type="button" class="${f.title === i ? 'on' : ''}" aria-pressed="${f.title === i}" data-action="f-title" data-v="${i}">${esc(t)}</button>`).join('')}
-            <button type="button" class="${f.title < 0 ? 'on' : ''}" aria-pressed="${f.title < 0}" data-action="f-title" data-v="-1">✏️ 직접</button></div>
-          ${f.title < 0 ? `<input id="mt-custom" class="input mt-input" maxlength="30" placeholder="예: 어깨 같이 털어요" value="${esc(f.custom)}" autofocus>` : ''}</div>
         <div class="mt-f-row"><span class="mt-f-label">날짜 <small>여러 개 골라도 돼요</small></span>
           <div class="mt-days" role="group" aria-label="날짜 고르기">${days.map(d => {
             const dt = parseKey(d), dw = dt.getDay();
             return `<button type="button" class="${f.dates.has(d) ? 'on' : ''} ${dw === 0 ? 'sun' : dw === 6 ? 'sat' : ''}" aria-pressed="${f.dates.has(d)}" data-action="f-date" data-v="${d}"
               aria-label="${dt.getMonth() + 1}월 ${dt.getDate()}일 ${DOW[dw]}요일"><small>${d === today ? '오늘' : DOW[dw]}</small><b>${dt.getDate()}</b></button>`;
           }).join('')}</div></div>
-        <div class="mt-f-row"><span class="mt-f-label">시간</span>
-          <div class="pk-chips mt-chips mt-times" role="group" aria-label="시간 고르기">${MEET_TIMES.map(t => `<button type="button" class="${f.times.has(t) ? 'on' : ''}" aria-pressed="${f.times.has(t)}" data-action="f-time" data-v="${t}">${timeLabel(t)}</button>`).join('')}
-            <label class="mt-own ${f.own ? 'on' : ''}">직접 <input id="mt-own" type="time" step="600" value="${esc(f.own)}" aria-label="시간 직접 고르기"></label></div></div>
+        <div class="mt-f-row"><span class="mt-f-label">시간 <small>누르기만 하면 돼요</small>
+            <button type="button" class="mt-half ${f.half ? 'on' : ''}" aria-pressed="${f.half}" data-action="f-half">30분</button></span>
+          <div class="mt-hours" role="group" aria-label="시간 고르기">${HOUR_ROWS.map(([name, hs]) => `<span class="mt-h-name">${name}</span>${hs.map(hourBtn).join('')}`).join('')}</div></div>
         <p class="mt-plan ${p.err && f.dates.size ? 'warn' : ''}">${p.err && f.dates.size ? esc(p.err)
           : p.slots.length ? `후보 <b>${p.slots.length}개</b> · ${p.slots.map(s => { const w = whenParts(s); return `${w.date}(${w.dow}) ${esc(w.time)}`; }).join(', ')}${p.slots.length === 1 ? ' <i>→ 바로 확정</i>' : ''}`
           : '날짜를 고르면 후보가 여기에 보여요'}</p>
@@ -211,23 +208,16 @@ function openCreate() {
         <p class="mt-note">크루 모두에게 알림이 가요 (크루 알림을 켠 멤버)</p>
       </div>`;
     },
-    onInput: (el, _root, changed) => {
-      if (el.id === 'mt-custom') { f.custom = el.value; return false; }
-      // 아이폰 시간 휠은 돌리는 동안 input이 계속 온다 → 다 고른 뒤(change)에만 다시 그린다
-      if (el.id === 'mt-own') { f.own = el.value; return !!changed; }
-      return false;
-    },
     onAction: (a, el) => {
       const v = el.dataset.v;
-      if (a === 'f-title') { f.title = +v; return true; }
       if (a === 'f-date') { if (f.dates.has(v)) f.dates.delete(v); else f.dates.add(v); return true; }
-      if (a === 'f-time') { if (f.times.has(v)) f.times.delete(v); else f.times.add(v); return true; }
+      if (a === 'f-hour') { const h = +v; if (f.hours.has(h)) f.hours.delete(h); else f.hours.add(h); return true; }
+      if (a === 'f-half') { f.half = !f.half; return true; }
       if (a !== 'f-send' || f.sending) return false;
       const p = plan();
       if (p.err) { toast(p.err, 'warn'); return false; }
-      if (f.title < 0 && !f.custom.trim()) { toast('모임 이름을 써 주세요', 'warn'); return false; }
       f.sending = true;
-      S.createMeetup(titleText(), p.slots).then(() => {
+      S.createMeetup(MEET_TITLES[0], p.slots).then(() => {
         closeSheet(true);
         toast(p.slots.length === 1 ? '📅 모임을 올렸어요. 크루에게 알렸어요' : '📅 크루에게 물어봤어요');
         resetMeetups(); loadMeetups();

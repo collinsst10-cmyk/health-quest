@@ -91,3 +91,13 @@ test('서버 SQL: 쓰기는 함수로만, 올린 사람만 확정·취소, 만�
     'revoke all on function public.meetup_notify(text, text) from public, anon, authenticated', "p_slot <> m.fixed",
   ]) assert.ok(sql.includes(s), s);
 });
+
+test('시간 버튼: 아침·낮·저녁 줄, 「오후 7시 30분」 읽기', async () => {
+  const { HOUR_ROWS, hourLabel } = await import('../js/utils/meetup.js');
+  assert.deepEqual(HOUR_ROWS.map(r => r[0]), ['아침', '낮', '저녁']);
+  assert.equal(HOUR_ROWS.flatMap(r => r[1]).length, 18);
+  assert.equal(hourLabel(19), '오후 7시');
+  assert.equal(hourLabel(19, true), '오후 7시 30분');
+  assert.equal(hourLabel(12), '낮 12시');
+  assert.equal(hourLabel(6), '오전 6시');
+});

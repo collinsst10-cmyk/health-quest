@@ -3,8 +3,11 @@
 
 export const MEET_MAX_SLOTS = 4;
 export const MEET_DAYS = 14;               // 만들 때 고를 수 있는 날 (오늘부터 14일)
-export const MEET_TITLES = ['같이 운동해요', '하체 같이 🦵', '등·가슴 같이', '운동 끝나고 밥 🍚'];
-export const MEET_TIMES = ['07:00', '12:00', '18:00', '19:00', '20:00', '21:00'];
+export const MEET_TITLES = ['같이 운동해요']; // 모임 이름은 고르지 않는다(사용자 요청) — 기본 이름 하나
+// 시간 고르기: 헬스장 가는 시간대를 줄마다 버튼으로 (누르기만 하면 됨, 2026-12-16 사용자 요청)
+export const HOUR_ROWS = [['아침', [6, 7, 8, 9, 10, 11]], ['낮', [12, 13, 14, 15, 16, 17]], ['저녁', [18, 19, 20, 21, 22, 23]]];
+/** 19 → 「오후 7시」, 19·30분 → 「오후 7시 30분」 */
+export const hourLabel = (h, half = false) => `${h < 12 ? '오전' : h === 12 ? '낮' : '오후'} ${h % 12 || 12}시${half ? ' 30분' : ''}`;
 const GRACE = 3 * 3600 * 1000;             // 모임 시각이 지나도 3시간은 보인다 (운동하는 동안)
 const DOW = '일월화수목금토';
 const pad = n => String(n).padStart(2, '0');
