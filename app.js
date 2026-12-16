@@ -534,7 +534,9 @@ document.addEventListener('visibilitychange', async () => {
   if (inPreview || away < 5 * 60000) return;
   navigator.serviceWorker?.getRegistration().then(reg => reg?.update()).catch(() => {});
   const v = await latestVersion();
-  if (v && isNewerVersion(v, APP_VERSION) && !document.hidden && !gate && !document.body.classList.contains('is-training')) location.reload();
+  // 글을 쓰는 중(입력 칸에 커서)이거나 아래에서 올라온 창·대화상자가 열려 있으면 쓰던 내용이 날아가므로 미룬다 — 다음에 돌아올 때 다시 확인
+  const busy = /input|textarea|select/i.test(document.activeElement?.tagName || '') || sheetOpen() || !!document.querySelector('dialog[open]');
+  if (v && isNewerVersion(v, APP_VERSION) && !document.hidden && !gate && !busy && !document.body.classList.contains('is-training')) location.reload();
 });
 initSocial();
 // 로딩 화면(index.html #splash): 로고는 곧바로 포스터로 바뀌고(약 0.5초), 포스터·로딩 막대를 약 2.5초 보여 준 뒤 홈 사진이 준비되면 막대를 채우고 사라진다 (늦어도 5초)

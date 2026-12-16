@@ -100,7 +100,18 @@ const assets = [
 
 self.addEventListener('install', event => {
   // 항상 서버 우선이라 새 버전을 기다리지 않고 바로 적용해도 안전하다
-  event.waitUntil(caches.open(version).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
+  // 그림(사진·아이콘)은 이전 버전이 받아 둔 것을 그대로 옮겨 담고, 없는 것만 받는다 — 업데이트마다 그림 2~3MB를 다시 받지 않게
+  // (그림도 화면에 쓰일 때 뒤에서 새로 받아 바뀐 게 있으면 갱신된다)
+  event.waitUntil((async () => {
+    const cache = await caches.open(version);
+    const fresh = [];
+    await Promise.all(assets.map(async file => {
+      const old = /\.(?:png|jpe?g|webp|svg)(?:\?|$)/.test(file) && await caches.match(file).catch(() => null);
+      if (old) await cache.put(file, old); else fresh.push(file);
+    }));
+    await cache.addAll(fresh);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -110,6 +121,8 @@ self.addEventListener('activate', event => {
   })());
 });
 
+// 인터넷이 느리다고 판단한 때까지(이 시각 전에는 서버를 기다리지 않고 저장본을 바로 쓴다)
+let slowUntil = 0;
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
@@ -144,14 +157,25 @@ self.addEventListener('fetch', event => {
   }
   event.respondWith((async () => {
     const cache = await caches.open(version);
+    // GitHub Pages는 파일을 10분 캐시한다. 배포 직후 새 파일과 옛 파일이 섞이지 않도록 매번 서버에 최신인지 확인한다.
+    const net = fetch(request, { cache: 'no-cache' }).then(async live => {
+      if (live.ok) await cache.put(request, live.clone()).catch(() => {});
+      return live;
+    });
+    event.waitUntil(net.catch(() => {}));
     try {
-      // GitHub Pages는 파일을 10분 캐시한다. 배포 직후 새 파일과 옛 파일이 섞이지 않도록 매번 서버에 최신인지 확인한다.
-      const live = await fetch(request, { cache: 'no-cache' });
-      if (live.ok) {
-        await cache.put(request, live.clone()).catch(() => {});
-        return live;
-      }
-      return (await cache.match(request)) || live;
+      // 인터넷이 약해(헬스장 지하 등) 3초 안에 답이 없으면 저장해 둔 파일로 먼저 연다 — 받는 중인 새 파일은 다음에 켤 때 쓰인다
+      // 한 파일이라도 늦었으면 잠깐(15초) 동안은 나머지 파일도 기다리지 않고 저장본으로 — 파일이 줄줄이 불러와져서 3초씩 쌓이지 않게
+      const saved = cache.match(request);
+      const wait = Date.now() < slowUntil ? 0 : 3000;
+      const slow = new Promise(r => setTimeout(r, wait)).then(async () => {
+        const hit = await saved;
+        if (hit && wait) slowUntil = Date.now() + 15000;
+        return hit || net;
+      });
+      const live = await Promise.race([net, slow]);
+      if (live.ok) return live;
+      return (await saved) || live;
     } catch {
       return (await cache.match(request)) || (navigation ? await cache.match('./index.html') : null) || Response.error();
     }
@@ -175,7 +199,9 @@ self.addEventListener('push', event => {
 // 알림을 누르면 열려 있는 앱으로 돌아간다. 모임 알림처럼 갈 곳(url, 예: #/community?tab=meet)이 실려 오면 그 화면으로
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const hash = String(event.notification.data?.url || '').startsWith('#/') ? event.notification.data.url : '';
+  // 콕 찌르기는 크루 멤버 화면, 박수는 크루 달력으로 (서버가 url을 싣지 않는 알림)
+  const byTag = { 'zt-poke': '#/community?tab=members', 'zt-cheer': '#/community?tab=cal' }[event.notification.tag] || '';
+  const hash = String(event.notification.data?.url || '').startsWith('#/') ? event.notification.data.url : byTag;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const win = list.find(c => 'focus' in c);
     if (!win) return self.clients.openWindow(`./${hash}`);

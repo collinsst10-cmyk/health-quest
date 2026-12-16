@@ -475,3 +475,8 @@ dialog.rest-dock.full.expired .rest-ring { animation: rest-shake .5s ease-in-out
   .wl-chips button::after { left: 0; right: 0; }
   .cal-head .icon-btn, .stepper .icon-btn, .wl-chips button { position: relative; }
 }
+
+/* 아이폰은 16px보다 작은 입력·선택 칸을 누르면 화면을 확대한다 → 휴대폰에서는 작은 칸도 16px (기록 필터·MY 설정·루틴 편집·날짜·댓글) */
+@media (pointer: coarse) {
+  select, .input.sm, .rt-edit .ri-fields .input { font-size: 16px !important; }
+}

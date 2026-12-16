@@ -55,7 +55,7 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-card img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease-out, ease); }
 .wp-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 12, 0) 38%, rgba(10, 10, 12, .86) 100%); }
 .wp-card-txt { position: absolute; left: 14px; right: 46px; bottom: 13px; display: grid; gap: 1px; }
-.wp-card-txt small { color: #ff5a63; font: italic 800 .66rem/1.2 var(--num); letter-spacing: .06em; }
+.wp-card-txt small { color: #ff5a63; font: italic 800 .76rem/1.2 var(--num); letter-spacing: .06em; }
 .wp-card-txt b { font-size: 1.4rem; font-weight: 900; letter-spacing: -.03em; line-height: 1.15; }
 .wp-card-txt em { font-style: normal; font-size: .72rem; font-weight: 600; color: rgba(255, 255, 255, .78); }
 .wp-card-go {
@@ -341,7 +341,7 @@ body.is-training .view:has(> .wl) { padding-bottom: 0; }
 }
 .wl-pm:active { background: var(--wp-red); color: #fff; transform: scale(.96); }
 .wl-pv { display: grid; justify-items: center; min-width: 0; cursor: text; }
-.wl-pv small { color: var(--muted); font-size: .68rem; font-weight: 800; line-height: 1; }
+.wl-pv small { color: var(--muted); font-size: .75rem; font-weight: 800; line-height: 1; }
 .wl-pv span { display: flex; width: 100%; }
 .wl-pin {
   width: 100%; min-width: 0; padding: 2px 0 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
@@ -1344,7 +1344,7 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .wl-pl-mini .ico { width: 16px; height: 16px; color: var(--muted); }
 .wl-pl-t { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
 .wl-pl-t b { font-size: .84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wl-pl-t small { color: var(--muted); font-size: .68rem; font-weight: 700; }
+.wl-pl-t small { color: var(--muted); font-size: .75rem; font-weight: 700; }
 .wl-plates em { flex: none; display: inline-flex; align-items: center; color: var(--wp-red); font: normal 800 .74rem var(--font); }
 .wl-plates em .ico { width: 13px; height: 13px; }
 
