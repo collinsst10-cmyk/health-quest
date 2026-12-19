@@ -1,0 +1,66 @@
+/* 크루 → 채팅 (카톡 단톡방처럼, 2026-12-19) — 흰 화면 · 내 말풍선 노랑 오른쪽 · 다른 사람 회색 왼쪽 */
+.cm-tabs { grid-template-columns: repeat(4, 1fr); }
+
+.ch-wrap { position: relative; display: flex; flex-direction: column; gap: 0; max-width: 720px; margin: 0 auto; height: calc(100dvh - var(--top-h, 60px) - var(--nav-h, 0px) - var(--safe-b, 0px) - 24px); min-height: 360px; background: #fff; color: #17191d; }
+.ch-wrap > .cm-tabs { position: static; flex: none; }
+@media (max-width: 959px) {
+  body[data-route="community"] .view:has(.ch-wrap) { padding: 0; max-width: none; }
+  .ch-wrap { max-width: none; height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b)); min-height: 0; }
+  body.has-install .ch-wrap { height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b) - 64px); }
+  .ch-wrap > .cm-tabs { margin: 8px calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l)); }
+  /* 키보드가 올라오면 보이는 영역을 채팅방이 꽉 채운다 (위치·높이는 chat.js가 visualViewport로 맞춘다) */
+  .ch-wrap.kb { position: fixed; left: 0; right: 0; z-index: 60; box-sizing: border-box; padding-top: var(--safe-t, 0px); }
+  .ch-wrap.kb > .cm-tabs { display: none; }
+  .ch-wrap.kb .ch-form { padding-bottom: 8px; }
+}
+
+.ch-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px calc(14px + var(--safe-r, 0px)) 8px calc(14px + var(--safe-l, 0px)); border-bottom: 1px solid #eef0f2; }
+.ch-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+.ch-title b { font-size: 1.02rem; font-weight: 900; }
+.ch-title small { color: #8b9199; font-size: .8rem; font-weight: 800; }
+.ch-bell { flex: none; min-height: 32px; padding: 0 12px; border: 1.5px solid #e3e5e8; border-radius: 999px; background: #fff; color: #4a5058; font: 800 .76rem/1 var(--font, inherit); cursor: pointer; }
+.ch-bell.off { color: #8b9199; background: #f6f7f8; }
+
+.ch-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px calc(12px + var(--safe-r, 0px)) 10px calc(10px + var(--safe-l, 0px)); background: #fff; }
+.ch-more, .ch-start { display: flex; justify-content: center; padding: 8px 0 4px; color: #8b9199; font-size: .74rem; font-weight: 700; }
+.ch-more button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1f2f4; color: #4a5058; font: 800 .76rem/1 var(--font, inherit); cursor: pointer; }
+.ch-date { display: flex; justify-content: center; margin: 14px 0 8px; }
+.ch-date span { padding: 5px 12px; border-radius: 999px; background: #f1f2f4; color: #6b7078; font-size: .72rem; font-weight: 800; }
+.ch-err { margin: 8px 0; color: #e51e2a; font-size: .8rem; text-align: center; }
+.ch-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; color: #8b9199; font-size: .86rem; font-weight: 700; text-align: center; }
+.ch-empty b { color: #17191d; font-size: 1.05rem; font-weight: 900; }
+
+.ch-msg { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; }
+.ch-msg.first { margin-top: 10px; }
+.ch-msg.me { justify-content: flex-end; }
+.ch-ava { flex: none; width: 38px; }
+.ch-ava .ava { width: 38px; height: 38px; border-radius: 15px; font-size: .9rem; }
+.ch-col { min-width: 0; max-width: 76%; display: flex; flex-direction: column; gap: 4px; }
+.ch-msg.me .ch-col { align-items: flex-end; }
+.ch-name { color: #4a5058; font-size: .76rem; font-weight: 800; }
+.ch-line { display: flex; align-items: flex-end; gap: 5px; }
+.ch-msg.me .ch-line { flex-direction: row-reverse; }
+.ch-bubble { min-width: 0; padding: 8px 12px; border: 0; border-radius: 16px; background: #f1f2f4; color: #17191d; font: 500 .95rem/1.42 var(--font, inherit); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; cursor: pointer; -webkit-user-select: text; user-select: text; }
+.ch-msg.you.first .ch-bubble { border-top-left-radius: 5px; }
+.ch-msg.me .ch-bubble { background: #fee500; }
+.ch-msg.me.first .ch-bubble { border-top-right-radius: 5px; }
+.ch-bubble.del { background: #fff; box-shadow: inset 0 0 0 1px #e3e5e8; }
+.ch-del { color: #8b9199; font-style: italic; font-size: .86rem; }
+.ch-meta { flex: none; display: flex; flex-direction: column; gap: 1px; padding-bottom: 1px; }
+.ch-msg.me .ch-meta { align-items: flex-end; }
+.ch-meta time { color: #8b9199; font-size: .66rem; font-weight: 600; white-space: nowrap; }
+.ch-unread { color: #e0a800; font-size: .7rem; font-style: normal; font-weight: 900; line-height: 1; }
+.ch-sending { width: 12px; height: 12px; border: 2px solid #d6d9dd; border-top-color: #8b9199; border-radius: 50%; animation: ch-spin .8s linear infinite; }
+@keyframes ch-spin { to { transform: rotate(360deg); } }
+.ch-retry { border: 0; background: none; color: #e51e2a; font: 800 .7rem/1.2 var(--font, inherit); white-space: nowrap; cursor: pointer; padding: 0; }
+
+.ch-new { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 2; min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: #17191d; color: #fff; font: 800 .8rem/1 var(--font, inherit); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5); cursor: pointer; }
+.ch-new[hidden] { display: none; }
+
+.ch-form { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0; padding: 8px calc(10px + var(--safe-r, 0px)) 8px calc(10px + var(--safe-l, 0px)); border-top: 1px solid #eef0f2; background: #fff; }
+.ch-form textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 42px; max-height: 120px; padding: 10px 14px; border: 1.5px solid #e3e5e8; border-radius: 21px; background: #f6f7f8; color: #17191d; font: 500 16px/1.35 var(--font, inherit); resize: none; outline: none; }
+.ch-form textarea:focus { border-color: #c9ccd1; background: #fff; }
+.ch-send { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fee500; color: #17191d; font: 900 1.2rem/1 var(--font, inherit); cursor: pointer; }
+.ch-send:disabled { background: #f1f2f4; color: #b6bac0; cursor: default; }
+.ch-send:not(:disabled):active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) { .ch-sending { animation: none; } }

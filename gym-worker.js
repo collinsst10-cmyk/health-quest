@@ -5,7 +5,7 @@ const version = prefix + (new URL(self.location.href).searchParams.get('v') || '
 const mediaCache = 'yongwon-gym-media-v1';
 const isLibraryImage = url => /\/assets\/exercises\/[a-z0-9-]+\/[a-z0-9-]+\/v\d+\/[a-z]+\.(?:png|jpe?g|webp)$/.test(url.pathname);
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './chat.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/version.js',
   './js/data/exerciseDb.js',
@@ -84,6 +84,8 @@ const assets = [
   './js/utils/crewCal.js',
   './js/views/meetup.js',
   './js/utils/meetup.js',
+  './js/views/chat.js',
+  './js/utils/chat.js',
   // 분석 리포트 (나의 현황 「이번 주 할 일」)
   './js/views/report.js',
   './js/analysis/insights.js',

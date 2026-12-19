@@ -24,6 +24,7 @@ import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js'
 import { rankSection, rankAction, resetRank } from './crewRank.js';
 import { pokeButton, openPoke, crewPushRow, toggleCrewPush } from './poke.js';
 import { meetPages, meetAction, meetTopBar, meetBadge, loadMeetups, resetMeetups } from './meetup.js';
+import { chatView, chatAction, leaveChat } from './chat.js';
 
 const { social, notify, errText } = S;
 // 회원끼리만 쓰는 앱이라 「친구 공개」와 「전체 공개」는 같다 → 공개 / 숨김 두 가지로 보여 준다
@@ -33,7 +34,7 @@ const VIS_ICON = { public: 'community', friends: 'community', private: 'lock' };
 
 const blank = () => ({
   uid: null,
-  tab: 'cal', // 크루 탭은 달력 · 모임 · 멤버 (2026-12-15 피드·함께 목표는 뺌, 2026-12-16 만나는 날 정하기 「모임」 추가)
+  tab: 'cal', // 크루 탭은 달력 · 채팅 · 모임 · 멤버 (2026-12-15 피드·함께 목표는 뺌, 2026-12-16 「모임」, 2026-12-19 카톡 단톡방 같은 「채팅」 추가)
   feed: { items: null, loading: false, more: true, err: '' },
   crew: { members: null, checkins: [], summary: true, loading: false, err: '', p: null },
   goals: { data: null, checkins: [], loading: false, err: '' },
@@ -119,6 +120,7 @@ function refreshTab() {
   if (ui.tab === 'cal') { resetCalendar(); loadCrew(true); resetMeetups(); }
   if (ui.tab === 'meet') { resetMeetups(); loadCrew(true); }
   if (ui.tab === 'goals') loadGoals();
+  if (ui.tab === 'chat') S.loadChat(true);
 }
 
 // ---------- 서버 미설정 · 로그아웃 ----------
@@ -475,7 +477,12 @@ export function render(root, st, params) {
   }
   loadMeetups(); // 「모임」 옆 숫자(내가 아직 안 고른 투표)와 달력 📅 표시에 쓴다
   const nMeet = meetBadge();
-  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['cal', '달력'], ['meet', '모임'], ['members', '멤버']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}${v === 'meet' && nMeet ? ` <span class="badge" aria-label="안 고른 투표 ${nMeet}개">${nMeet}</span>` : ''}</button>`).join('')}</div>`;
+  const nChat = S.chatUnread();
+  const badge = v => (v === 'meet' && nMeet ? ` <span class="badge" aria-label="안 고른 투표 ${nMeet}개">${nMeet}</span>`
+    : v === 'chat' && nChat && ui.tab !== 'chat' ? ` <span class="badge" aria-label="안 읽은 메시지 ${nChat}개">${nChat > 99 ? '99+' : nChat}</span>` : '');
+  const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['cal', '달력'], ['chat', '채팅'], ['meet', '모임'], ['members', '멤버']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}${badge(v)}</button>`).join('')}</div>`;
+  if (ui.tab === 'chat') { chatView(root, { tabs, ava }); return; }
+  leaveChat();
   const local = `<details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>`;
   if (ui.tab === 'cal' || ui.tab === 'meet') {
     // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력+꾸준왕(한 화면에 다 들어오게) · 2쪽 내 정보·지금 운동 중
@@ -542,7 +549,7 @@ export function onEnter(params) {
     }).catch(e => toast(errText(e), 'warn')).finally(() => { history.replaceState(null, '', '#/community'); notify(); });
   }
   const t = params.get('tab');
-  if (t) ui.tab = t === 'friends' || t === 'members' ? 'members' : t === 'meet' ? 'meet' : 'cal'; // 예전 피드·함께 목표 링크는 달력으로
+  if (t) ui.tab = t === 'friends' || t === 'members' ? 'members' : t === 'meet' || t === 'chat' ? t : 'cal'; // 예전 피드·함께 목표 링크는 달력으로
   // 다른 화면에서 공유·수정했을 수 있으므로 들어올 때마다 새로 불러온다
   if (social.status === 'in' && !params.get('user')) { ui.feed.items = null; ui.crew.members = null; ui.goals.data = null; resetCalendar(); resetRank(); resetMeetups(); }
   if (params.get('user')) ui.detail.id = null;
@@ -559,6 +566,7 @@ export function onAction(action, el, root, st) {
   if (action === 'cc-page') { ccPage(+el.dataset.v); return false; }
   if (action.startsWith('cal-')) return calendarAction(action, el);
   if (action.startsWith('mt-')) return meetAction(action, el);
+  if (action.startsWith('ch-')) return chatAction(action, el);
   if (/^rank-(cat|part|month|retry)$/.test(action)) return rankAction(action, el);
   switch (action) {
     case 'toggle-activity': ui.open.has('activity') ? ui.open.delete('activity') : ui.open.add('activity'); notify(); return false;
@@ -571,7 +579,7 @@ export function onAction(action, el, root, st) {
       });
       return false;
     case 'reload': location.reload(); return false;
-    case 'tab': ui.tab = ['members', 'meet'].includes(el.dataset.v) ? el.dataset.v : 'cal'; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
+    case 'tab': ui.tab = ['members', 'meet', 'chat'].includes(el.dataset.v) ? el.dataset.v : 'cal'; history.replaceState(null, '', `#/community?tab=${ui.tab}`); return true;
     case 'more': loadFeed(false); return true;
     case 'poke': { // 멤버 목록 줄의 「콕」 또는 멤버 화면의 「콕」
       const p = ui.detail.profile?.id === id ? ui.detail.profile : ui.crew.members?.find(m => m.id === id);

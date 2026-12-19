@@ -10,7 +10,7 @@ import { initSheet, sheetOpen } from './js/ui/sheet.js';
 import { initSortable } from './js/ui/sortable.js';
 import { clock } from './js/ui/format.js';
 import { esc } from './js/utils/dom.js';
-import { initSocial, onSocial, onLive, social } from './js/social/social.js';
+import { initSocial, onSocial, onLive, social, chatUnread } from './js/social/social.js';
 import { checkLevelUp } from './js/views/game.js';
 import { initInstall, refresh as refreshInstall, installEnv } from './js/ui/install.js';
 import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersist } from './js/workout/backup.js';
@@ -37,11 +37,17 @@ const view = () => (gate ? loginView : route.view);
 // 관리자모드의 모바일 미리보기(iframe) 안에서는 회원 화면만 보여준다
 const inPreview = window.self !== window.top;
 
+// 크루 메뉴 숫자: 받은 친구 요청, 없으면 안 읽은 크루 채팅 수 (99+)
+function navCrewBadge() {
+  if (social.incoming) return `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>`;
+  const n = chatUnread();
+  return n ? `<i class="nav-badge" aria-label="안 읽은 크루 채팅 ${n}개">${n > 99 ? '99+' : n}</i>` : '';
+}
 function renderNav() {
   navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
     <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
       ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>${r.tab ? `<span class="nav-tab">${r.tab}</span>` : ''}
-      ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' && social.incoming ? `<i class="nav-badge" aria-label="받은 친구 요청 ${social.incoming}건">${social.incoming}</i>` : ''}
+      ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' ? navCrewBadge() : ''}
     </a>`).join('');
   const { profile } = getState();
   // 휴대폰 상단: 홈은 로고, 다른 화면은 제목(+특정 항목을 연 경우 뒤로가기)

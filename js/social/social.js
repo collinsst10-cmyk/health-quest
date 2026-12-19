@@ -5,6 +5,7 @@ import { replaceCatalog } from '../data/catalog.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { getState, subscribe, updateProfile, records, routines as R } from '../workout/state.js';
 import { addDays, todayKey } from '../utils/date.js';
+import { mergeMessages, myUnread, CHAT_PAGE } from '../utils/chat.js';
 import { checkinsFrom, diffCheckins, postFromSession, postStats, statsChanged, liveFromActive, mergeLive, LIVE_GRACE_MS } from './payload.js';
 import { startAccountSync, stopAccountSync, flushBeforeLogout, forgetDevice } from '../sync/sync.js';
 import { openSheet, choose } from '../ui/sheet.js';
@@ -93,7 +94,7 @@ async function onAuth(event, session) {
   if (social.user?.id !== user?.id) social.admin = false;
   social.user = user;
   social.status = user ? 'in' : 'out';
-  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; stopAccountSync(); stopPresence(); notify(); return; }
+  if (!user) { social.me = null; social.incoming = 0; social.posted = new Set(); lastUid = null; stopAccountSync(); stopPresence(); stopChat(); notify(); return; }
   if (lastUid === user.id && event !== 'USER_UPDATED') { notify(); return; }
   lastUid = user.id;
   notify();
@@ -111,6 +112,7 @@ async function onAuth(event, session) {
     await loadMe();
     await pushProfile(true);
     startPresence();
+    startChat();
     await acceptPendingInvite();
     await refreshIncoming();
     await syncAll();
@@ -391,6 +393,128 @@ export async function cancelMeetup(id) {
   if (!sb || !uid()) throw Error('login');
   must(await sb.rpc('cancel_meetup', { p_id: id }));
 }
+// ---------- 크루 채팅 (supabase/crew_chat.sql) — 카톡 단톡방처럼 크루 모두가 한 방 ----------
+// 메시지와 「어디까지 읽었나」를 Supabase Realtime으로 받아 바로 보여 준다.
+// 연결이 끊겼다 돌아오면(아이폰 앱이 뒤로 갔다 오면) 마지막 메시지 다음부터 다시 받아 빈틈을 메운다.
+export const chat = { list: null, reads: new Map(), members: [], more: true, loading: false, err: '', pushOff: null, live: false };
+let chatCh = null, chatPoll = 0;
+const chatTop = () => chat.list?.filter(x => !x.pending).pop()?.id || 0;
+/** 크루 탭 「채팅」 옆 숫자 · 아래 메뉴 크루 점: 내가 안 읽은 메시지 수 */
+export const chatUnread = () => (chat.list && uid() ? myUnread(chat.list, uid(), chat.reads.get(uid())) : 0);
+
+async function loadChatReads() {
+  const rows = must(await sb.from('crew_chat_reads').select('user_id,last_read'));
+  chat.reads = new Map(rows.map(r => [r.user_id, Number(r.last_read) || 0]));
+}
+/** 처음 불러오기: 최근 메시지 + 크루 명단 + 읽음 */
+export async function loadChat(force = false) {
+  if (!sb || !uid() || chat.loading || (chat.list && !force)) return;
+  chat.loading = true; chat.err = '';
+  try {
+    const [rows, members] = await Promise.all([
+      sb.from('crew_chat').select('id,user_id,body,deleted,created_at').order('id', { ascending: false }).limit(CHAT_PAGE).then(must),
+      sb.from('profiles').select(PROFILE_SEL).limit(500).then(must),
+      loadChatReads(),
+    ]);
+    chat.members = members;
+    chat.list = mergeMessages(force ? (chat.list || []).filter(x => x.pending) : [], rows.map(r => ({ ...r, id: Number(r.id) })));
+    chat.more = rows.length === CHAT_PAGE;
+  } catch (e) {
+    chat.err = /crew_chat|42P01|PGRST20/.test(`${e?.code} ${e?.message}`) ? 'soon' : errText(e);
+    if (!chat.list) chat.list = [];
+  } finally { chat.loading = false; notify(); }
+}
+/** 위로 올리면: 더 오래된 메시지 */
+export async function loadOlderChat() {
+  if (!sb || !chat.list?.length || !chat.more || chat.loading) return;
+  chat.loading = true;
+  try {
+    const first = chat.list.find(x => !x.pending)?.id || 0;
+    const rows = must(await sb.from('crew_chat').select('id,user_id,body,deleted,created_at').lt('id', first).order('id', { ascending: false }).limit(CHAT_PAGE));
+    chat.list = mergeMessages(chat.list, rows.map(r => ({ ...r, id: Number(r.id) })));
+    chat.more = rows.length === CHAT_PAGE;
+  } catch (e) { toast(errText(e), 'warn'); } finally { chat.loading = false; notify(); }
+}
+/** 놓친 메시지 채우기 (다시 연결됐을 때·앱으로 돌아왔을 때) */
+export async function catchUpChat() {
+  if (!sb || !uid() || !chat.list) return;
+  try {
+    const top = chatTop();
+    const rows = must(await sb.from('crew_chat').select('id,user_id,body,deleted,created_at').gt('id', top).order('id').limit(200));
+    await loadChatReads();
+    if (rows.length) chat.list = mergeMessages(chat.list, rows.map(r => ({ ...r, id: Number(r.id) })));
+    notify();
+  } catch (e) { console.warn('[chat]', e); }
+}
+export async function sendChat(body) {
+  if (!sb || !uid()) throw Error('login');
+  const id = Number(must(await sb.rpc('send_crew_chat', { p_body: body })));
+  chat.reads.set(uid(), Math.max(chat.reads.get(uid()) || 0, id));
+  return id;
+}
+let readBusy = false;
+/** 여기까지 읽음 (화면에 채팅이 보일 때) */
+export async function markChatRead() {
+  const top = chat.list?.filter(x => !x.pending).pop()?.id || 0;
+  const me = uid();
+  if (!sb || !me || !top || readBusy || (chat.reads.get(me) || 0) >= top) return;
+  readBusy = true;
+  chat.reads.set(me, top);
+  try { must(await sb.rpc('read_crew_chat', { p_last: top })); } catch (e) { console.warn('[chat] read', e); } finally { readBusy = false; }
+}
+export async function deleteChat(id) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('delete_crew_chat', { p_id: id }));
+  chat.list = mergeMessages(chat.list || [], [{ id, deleted: true, body: '-' }]);
+  notify();
+}
+export async function loadChatPushOff() {
+  if (!sb || !uid()) return;
+  try { chat.pushOff = !!must(await sb.rpc('my_chat_push_off')); } catch { chat.pushOff = null; }
+  notify();
+}
+export async function setChatPushOff(off) {
+  if (!sb || !uid()) throw Error('login');
+  must(await sb.rpc('set_chat_push_off', { p_off: !!off }));
+  chat.pushOff = !!off;
+  notify();
+}
+let chatNotifyT = 0;
+const chatNotify = () => { clearTimeout(chatNotifyT); chatNotifyT = setTimeout(notify, 60); }; // 한꺼번에 온 변화는 한 번만 다시 그린다
+function startChat() {
+  if (chatCh || !sb || social.status !== 'in') return;
+  loadChat();
+  chatCh = sb.channel('crew-chat')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_chat' }, ({ new: r }) => {
+      if (!r?.id || !chat.list) return;
+      chat.list = mergeMessages(chat.list, [{ ...r, id: Number(r.id) }]);
+      chatNotify();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_chat_reads' }, ({ new: r }) => {
+      if (!r?.user_id) return;
+      chat.reads.set(r.user_id, Math.max(chat.reads.get(r.user_id) || 0, Number(r.last_read) || 0));
+      chatNotify();
+    })
+    .subscribe(status => {
+      const was = chat.live;
+      chat.live = status === 'SUBSCRIBED';
+      if (chat.live && !was) catchUpChat();
+    });
+  // 실시간 연결이 안 될 때를 대비해 20초마다 한 번 확인 (연결돼 있으면 건너뜀)
+  clearInterval(chatPoll);
+  chatPoll = setInterval(() => { if (!chat.live && !document.hidden) catchUpChat(); }, 20000);
+  document.addEventListener('visibilitychange', onChatVisible);
+}
+function onChatVisible() { if (!document.hidden) catchUpChat(); }
+function stopChat() {
+  const ch = chatCh;
+  chatCh = null; chat.live = false;
+  clearInterval(chatPoll);
+  document.removeEventListener('visibilitychange', onChatVisible);
+  if (ch) sb?.removeChannel(ch).catch(() => {});
+  Object.assign(chat, { list: null, reads: new Map(), members: [], more: true, loading: false, err: '', pushOff: null });
+}
+
 export async function setAllMyPostsVisibility(visibility) { must(await sb.from('workout_posts').update({ visibility }).eq('user_id', uid())); }
 export async function updatePost(id, patch) { must(await sb.from('workout_posts').update(patch).eq('id', id).eq('user_id', uid())); }
 export async function deletePost(id, sessionId) {
