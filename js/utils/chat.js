@@ -67,3 +67,29 @@ export function chatRows(list, me, memberIds = [], reads = new Map()) {
 export function cleanBody(s) {
   return String(s || '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, CHAT_MAX);
 }
+
+// ---------- 헬스 크루다운 것 (2026-12-19 사용자 요청: 헬스라는 특징을 살리기) ----------
+/** 「+」 → 한 번에 보내는 말 */
+export const QUICK_PHRASES = ['🔥 오늘 출석!', '💪 오늘 같이 운동해요?', '⏰ 몇 시에 와요?', '🏃 지금 헬스장 가는 중', '👏 오늘도 수고했어요!', '😮‍💨 오늘은 쉬어요'];
+
+export const CARD_HEAD = '🏋️ 운동 인증';
+/** 이 메시지가 운동 인증 카드인지 (첫 줄로 안다) */
+export const isWorkoutCard = body => typeof body === 'string' && body.startsWith(CARD_HEAD);
+
+const durText = sec => { const m = Math.round((sec || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`; };
+
+/**
+ * 운동 인증 카드 글: 첫 줄 「🏋️ 운동 인증 · 12/19(토)」, 둘째 줄 부위, 셋째 줄 숫자, 신기록이 있으면 넷째 줄.
+ * s: { date:'YYYY-MM-DD', parts:[], durationSec, exercises, sets, volume(kg), prs:[문구] }
+ */
+export function workoutCardText(s) {
+  const [y, m, d] = String(s.date).split('-').map(Number);
+  const dow = DOW[new Date(y, m - 1, d).getDay()];
+  const nums = [s.durationSec ? durText(s.durationSec) : '', s.exercises ? `${s.exercises}종목` : '', s.sets ? `${s.sets}세트` : '', s.volume ? `${Math.round(s.volume).toLocaleString('ko-KR')}kg` : ''].filter(Boolean).join(' · ');
+  return [
+    `${CARD_HEAD} · ${m}/${d}(${dow})`,
+    (s.parts || []).slice(0, 4).join(' · ') || '운동 완료',
+    nums,
+    s.prs?.length ? `🏆 ${s.prs.slice(0, 2).join(', ')}${s.prs.length > 2 ? ` 외 ${s.prs.length - 2}개` : ''}` : '',
+  ].filter(Boolean).join('\n').slice(0, CHAT_MAX);
+}

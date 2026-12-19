@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chatRows, mergeMessages, unreadCount, myUnread, cleanBody, timeLabel, dateLabel, CHAT_MAX } from '../js/utils/chat.js';
+import { chatRows, mergeMessages, unreadCount, myUnread, cleanBody, timeLabel, dateLabel, CHAT_MAX, workoutCardText, isWorkoutCard, QUICK_PHRASES } from '../js/utils/chat.js';
 
 const src = readFileSync(new URL('../supabase/functions/rest-push/index.ts', import.meta.url), 'utf8');
 const fn = await import('data:text/javascript,' + encodeURIComponent(src));
@@ -80,4 +80,13 @@ test('서버 SQL: 쓰기는 함수로만, 실시간 등록, 보내기 제한, �
   assert.match(sql, /interval '5 minutes'/, '안 읽은 채로는 5분에 한 번만 알림');
   assert.match(sql, /revoke all on function public\.chat_notify\(text, text\) from public, anon, authenticated/);
   assert.match(sql, /update public\.crew_chat set deleted = true, body = '-' where id = p_id and user_id = auth\.uid\(\)/, '지우기는 내 글만');
+});
+
+test('운동 인증 카드: 날짜·부위·숫자·신기록 줄, 첫 줄로 카드인지 안다', () => {
+  const t = workoutCardText({ date: '2026-12-19', parts: ['가슴', '삼두'], durationSec: 3900, exercises: 6, sets: 18, volume: 6240.4, prs: ['벤치프레스 신기록', '딥스 신기록', '플라이 신기록'] });
+  assert.equal(t, '🏋️ 운동 인증 · 12/19(토)\n가슴 · 삼두\n1시간 5분 · 6종목 · 18세트 · 6,240kg\n🏆 벤치프레스 신기록, 딥스 신기록 외 1개');
+  assert.ok(isWorkoutCard(t));
+  assert.ok(!isWorkoutCard('운동 인증 해요'));
+  assert.equal(workoutCardText({ date: '2026-12-21', parts: [], durationSec: 2700 }), '🏋️ 운동 인증 · 12/21(월)\n운동 완료\n45분');
+  assert.ok(QUICK_PHRASES.every(q => q.length <= CHAT_MAX));
 });

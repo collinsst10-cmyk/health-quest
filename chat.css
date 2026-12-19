@@ -8,10 +8,13 @@
   .ch-wrap { max-width: none; height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b)); min-height: 0; }
   body.has-install .ch-wrap { height: calc(100dvh - var(--top-h) - var(--nav-h) - var(--safe-b) - 64px); }
   .ch-wrap > .cm-tabs { margin: 8px calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l)); }
-  /* 키보드가 올라오면 보이는 영역을 채팅방이 꽉 채운다 (위치·높이는 chat.js가 visualViewport로 맞춘다) */
-  .ch-wrap.kb { position: fixed; left: 0; right: 0; z-index: 60; box-sizing: border-box; padding-top: var(--safe-t, 0px); }
+  /* 입력 중(키보드): 채팅방이 보이는 영역을 꽉 채운다 (위치·높이는 chat.js가 visualViewport로 맞춘다) */
+  .ch-wrap.kb { position: fixed; left: 0; right: 0; top: 0; z-index: 1000; box-sizing: border-box; padding-top: var(--safe-t, 0px); }
   .ch-wrap.kb > .cm-tabs { display: none; }
-  .ch-wrap.kb .ch-form { padding-bottom: 8px; }
+  .ch-wrap.kb .ch-new { bottom: 66px; }
+  /* 입력 중엔 아래 메뉴·위 제목줄·설치 안내를 숨긴다 (키보드 위에 떠서 대화를 가리던 것) */
+  body.ch-typing .nav, body.ch-typing .topbar, body.ch-typing .active-bar, body.ch-typing .install-bar { display: none !important; }
+  body.ch-typing { overflow: hidden; }
 }
 
 .ch-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px calc(14px + var(--safe-r, 0px)) 8px calc(14px + var(--safe-l, 0px)); border-bottom: 1px solid #eef0f2; }
@@ -33,14 +36,14 @@
 .ch-msg { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; }
 .ch-msg.first { margin-top: 10px; }
 .ch-msg.me { justify-content: flex-end; }
-.ch-ava { flex: none; width: 38px; }
+.ch-ava { flex: none; display: block; width: 38px; height: 38px; }
 .ch-ava .ava { width: 38px; height: 38px; border-radius: 15px; font-size: .9rem; }
 .ch-col { min-width: 0; max-width: 76%; display: flex; flex-direction: column; gap: 4px; }
 .ch-msg.me .ch-col { align-items: flex-end; }
 .ch-name { color: #4a5058; font-size: .76rem; font-weight: 800; }
 .ch-line { display: flex; align-items: flex-end; gap: 5px; }
 .ch-msg.me .ch-line { flex-direction: row-reverse; }
-.ch-bubble { min-width: 0; padding: 8px 12px; border: 0; border-radius: 16px; background: #f1f2f4; color: #17191d; font: 500 .95rem/1.42 var(--font, inherit); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; cursor: pointer; -webkit-user-select: text; user-select: text; }
+.ch-bubble { min-width: 0; padding: 8px 12px; border: 0; border-radius: 16px; background: #f1f2f4; color: #17191d; font: 500 .95rem/1.42 var(--font, inherit); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; cursor: default; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ch-msg.you.first .ch-bubble { border-top-left-radius: 5px; }
 .ch-msg.me .ch-bubble { background: #fee500; }
 .ch-msg.me.first .ch-bubble { border-top-right-radius: 5px; }
@@ -64,3 +67,19 @@
 .ch-send:disabled { background: #f1f2f4; color: #b6bac0; cursor: default; }
 .ch-send:not(:disabled):active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) { .ch-sending { animation: none; } }
+
+
+/* 헬스 크루다운 것: 운동 인증 카드 · 운동 중 표시 · 「+」 */
+.ch-plus { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #f1f2f4; color: #4a5058; font: 500 1.6rem/1 var(--font, inherit); cursor: pointer; }
+.ch-plus:active { transform: scale(.94); }
+.ch-bubble.card { display: grid; gap: 3px; min-width: 190px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1.5px #ffd0d3; white-space: normal; }
+.ch-msg.me .ch-bubble.card { background: #fffbe0; box-shadow: inset 0 0 0 1.5px #f3d400; }
+.ch-card-head { color: #e51e2a; font-size: .76rem; font-weight: 900; letter-spacing: .01em; }
+.ch-card-l { font-size: .86rem; font-weight: 700; color: #4a5058; }
+.ch-card-l.parts { color: #17191d; font-size: 1.08rem; font-weight: 900; }
+.ch-card-l.pr { color: #b7791f; font-weight: 900; }
+.ch-ava { position: relative; }
+.ch-ava.live::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #22c55e; }
+.ch-gym { margin-left: 4px; color: #16a34a; font-size: .68rem; font-style: normal; font-weight: 900; }
+.ch-gym-n { margin-left: 4px; padding: 3px 8px; border-radius: 999px; background: #ecfdf3; color: #16a34a; font-size: .7rem; font-style: normal; font-weight: 900; white-space: nowrap; }
+.ch-title { flex-wrap: wrap; row-gap: 4px; }
