@@ -69,3 +69,8 @@
   .cm-recent .cm-act-more { margin-top: auto; }
 }
 .cr-kpage .cr-king.gold b, .cr-kpage .cr-king b { color: var(--wp-ink); }
+
+/* ---------- 오른쪽 위 내 계정: 첫 글자 대신 이름 전체 (2026-12-19 사용자 요청: 「ID 자리니까 이름으로」) ---------- */
+body .top-avatar.named { display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 128px; height: 34px; padding: 0 13px; border-radius: 999px; font-size: .86rem; font-weight: 800; white-space: nowrap; }
+body .top-avatar.named span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body .top-avatar.named img { flex: none; width: 24px; height: 24px; margin-left: -8px; border-radius: 50%; }
