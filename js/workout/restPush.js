@@ -36,20 +36,31 @@ let wanted;           // 마지막으로 원한 시각 (undefined = 아직 모�
 let queue = Promise.resolve();
 let failedAt = 0;     // 서버 설정 전·오프라인이면 1분 동안 다시 묻지 않는다
 
+/**
+ * 약속(Promise)이 ms 안에 끝나지 않으면 code 이름의 오류로 끝낸다.
+ * (2026-12-19) 안드로이드 삼성 인터넷에서 알림 허용 창·푸시 구독이 답 없이 멈춰, 「크루 알림 받기」 스위치가 켜진 채
+ * 아무것도 서버에 등록되지 않았다 → 다시 열면 꺼져 보였다. 멈추면 기다리지 말고 실패로 알려 준다.
+ */
+export function withTimeout(p, ms, code) {
+  let t;
+  return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(Error(code), { code })), ms); })])
+    .finally(() => clearTimeout(t));
+}
+
 /** 이 기기의 푸시 구독을 만들고 서버에 등록. 안 되면 null (로그인 안 함·권한 없음·미지원) */
 export async function ensurePush({ force = false } = {}) {
   if (!pushSupported() || Notification.permission !== 'granted' || social.status !== 'in' || !social.user) return null;
-  const reg = await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
+  const reg = await withTimeout(navigator.serviceWorker.ready, 10000, 'sw');
+  let sub = await withTimeout(reg.pushManager.getSubscription(), 10000, 'subscribe');
   if (!sub) {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
+    sub = await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }), 20000, 'subscribe');
     force = true;
   }
   const json = sub.toJSON();
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SAVED)); } catch { /* 무시 */ }
   if (force || saved?.user !== social.user.id || saved?.endpoint !== json.endpoint) {
-    await savePushSub(json.endpoint, json.keys.p256dh, json.keys.auth);
+    await withTimeout(savePushSub(json.endpoint, json.keys.p256dh, json.keys.auth), 15000, 'server');
     try { localStorage.setItem(SAVED, JSON.stringify({ user: social.user.id, endpoint: json.endpoint })); } catch { /* 무시 */ }
   }
   endpoint = json.endpoint;

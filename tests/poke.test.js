@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pokeText, pokeReason, POKE_MAX, POKE_PRESETS } from '../js/views/poke.js';
+import { pokeText, pokeReason, POKE_MAX, POKE_PRESETS, crewPushFail } from '../js/views/poke.js';
+import { withTimeout } from '../js/workout/restPush.js';
 
 const src = readFileSync(new URL('../supabase/functions/rest-push/index.ts', import.meta.url), 'utf8');
 const fn = await import('data:text/javascript,' + encodeURIComponent(src));
@@ -35,4 +36,13 @@ test('서버 SQL: 같은 크루만·하루 횟수·글자 수·받기 끔·기�
   const sql = readFileSync(new URL('../supabase/poke.sql', import.meta.url), 'utf8');
   for (const s of ["when 'poke' then 3", "when 'cheer' then 10", 'sent_all >= 30', "interval '1 minute'", ', 40)', "why := 'off'", "why := 'no_device'", "why := 'self'", 'security definer', 'revoke all on public.crew_pushes from anon, authenticated'])
     assert.ok(sql.includes(s), s);
+});
+
+test('크루 알림 켜기: 멈추면 시간 제한으로 실패하고, 까닭마다 안내가 다르다', async () => {
+  await assert.rejects(withTimeout(new Promise(() => {}), 20, 'subscribe'), e => e.code === 'subscribe');
+  assert.equal(await withTimeout(Promise.resolve(7), 20, 'x'), 7);
+  assert.match(crewPushFail('perm-wait', true), /삼성 인터넷 설정/);
+  assert.match(crewPushFail('denied'), /막혀/);
+  assert.match(crewPushFail('subscribe'), /다시 열고/);
+  assert.ok(crewPushFail(undefined));
 });

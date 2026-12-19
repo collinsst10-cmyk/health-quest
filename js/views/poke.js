@@ -5,7 +5,7 @@ import { esc } from '../utils/dom.js';
 import { toast } from '../ui/components.js';
 import { openSheet, renderSheet, closeSheet } from '../ui/sheet.js';
 import * as S from '../social/social.js';
-import { ensurePush, pushSupported } from '../workout/restPush.js';
+import { ensurePush, pushSupported, withTimeout } from '../workout/restPush.js';
 import { updateSettings } from '../workout/state.js';
 import { installEnv } from '../ui/install.js';
 
@@ -87,18 +87,42 @@ export function crewPushRow(s) {
     <input type="checkbox" class="switch" data-change="crew-push" ${on ? 'checked' : ''} ${pushSupported() ? '' : 'disabled'}></label>`;
 }
 
-/** 스위치를 바꿨을 때: 켜기 = 알림 권한 → 이 기기 서버 등록 → 서버 「받기」, 끄기 = 서버 「받지 않기」 (기기 등록은 휴식 알림이 함께 쓰므로 그대로) */
+/** 켜기가 실패한 까닭 → 사람이 읽는 말 (code: 'perm-wait'|'denied'|'sw'|'subscribe'|'server'|'push') */
+export function crewPushFail(code, samsung = false) {
+  const where = samsung ? '삼성 인터넷 설정 → 사이트 및 다운로드 → 알림' : '휴대폰 설정 → 이 앱(또는 브라우저)의 알림';
+  switch (code) {
+    case 'perm-wait': return `알림 허용 창이 뜨지 않았어요. ${where}에서 이 사이트를 허용한 뒤 다시 켜 주세요`;
+    case 'denied': return `알림이 막혀 있어요. ${where}에서 이 사이트를 허용해 주세요`;
+    case 'sw': case 'subscribe': return '이 폰에서 알림 등록이 멈췄어요. 앱을 완전히 닫았다가 다시 열고 켜 주세요';
+    case 'server': return '인터넷이 약해 등록하지 못했어요. 잠시 뒤 다시 켜 주세요';
+    default: return '크루 알림 등록에 실패했어요. 앱을 다시 열고 켜 주세요';
+  }
+}
+
+/** 스위치를 바꿨을 때: 켜기 = 알림 권한 → 이 기기 서버 등록 → 서버 「받기」, 끄기 = 서버 「받지 않기」 (기기 등록은 휴식 알림이 함께 쓰므로 그대로)
+ *  (2026-12-19) 단계마다 시간 제한 — 멈추면 스위치를 되돌리고 까닭을 알려 준다. 기다리는 동안은 스위치를 잠근다. */
 export async function toggleCrewPush(el) {
   if (el.checked) {
     if (!globalThis.Notification) { toast('이 브라우저는 알림을 지원하지 않습니다', 'warn'); el.checked = false; return true; }
-    const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
-    if (perm !== 'granted') { toast('알림 권한이 허용되지 않았어요. 설정에서 이 앱의 알림을 허용해 주세요', 'warn'); el.checked = false; return true; }
+    const samsung = /SamsungBrowser/i.test(globalThis.navigator?.userAgent || '');
+    const small = el.closest('.pk-recv')?.querySelector('small');
+    const before = small?.textContent;
+    el.disabled = true;
+    if (small) small.textContent = '켜는 중…';
     try {
-      if (!(await ensurePush({ force: true }))) throw Error('push');
-      await S.setCrewPushOff(false);
+      const perm = Notification.permission === 'default'
+        ? await withTimeout(new Promise(ok => { const r = Notification.requestPermission(ok); if (r?.then) r.then(ok); }), 60000, 'perm-wait')
+        : Notification.permission;
+      if (perm !== 'granted') throw Object.assign(Error('perm'), { code: perm === 'denied' ? 'denied' : 'perm-wait' });
+      if (!(await ensurePush({ force: true }))) throw Object.assign(Error('push'), { code: 'push' });
+      await withTimeout(S.setCrewPushOff(false), 15000, 'server');
       updateSettings({ crewPush: true });
       toast('이제 크루가 보낸 콕·박수가 잠금 화면에 와요');
-    } catch { toast('크루 알림 등록에 실패했어요. 홈 화면 앱에서 다시 켜 주세요', 'warn'); el.checked = false; }
+    } catch (e) {
+      el.checked = false;
+      if (small) small.textContent = before;
+      toast(crewPushFail(e?.code, samsung), 'warn');
+    } finally { el.disabled = false; }
     return true;
   }
   try { await S.setCrewPushOff(true); updateSettings({ crewPush: false }); toast('크루 알림을 받지 않아요'); } catch (e) { toast(S.errText(e), 'warn'); el.checked = true; }
