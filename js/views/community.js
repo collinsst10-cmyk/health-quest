@@ -21,7 +21,7 @@ import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
 import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js';
-import { rankSection, rankAction, resetRank } from './crewRank.js';
+import { rankSection, rankPages, rankAction, resetRank } from './crewRank.js';
 import { pokeButton, openPoke, crewPushRow, toggleCrewPush } from './poke.js';
 import { meetPages, meetAction, meetTopBar, meetBadge, loadMeetups, resetMeetups } from './meetup.js';
 import { chatView, chatAction, leaveChat } from './chat.js';
@@ -228,7 +228,7 @@ function feedTab() {
 }
 
 /** 공유 현황: 멤버들이 최근 7일 동안 한 운동 (「숨김」 멤버 제외, 최신순) — 피드 첫 화면에서 바로 보이게 */
-function crewActivity() {
+function crewActivity(max = 0) {
   const c = ui.crew;
   if (!c.members && !c.loading && !c.err) loadCrew();
   const [ws] = thisWeek();
@@ -236,8 +236,8 @@ function crewActivity() {
   const rows = (c.checkins || []).filter(x => x.workout_date >= ws && byId.has(x.user_id) && !isHidden(byId.get(x.user_id)))
     .sort((a, b) => b.workout_date.localeCompare(a.workout_date));
   const people = new Set(rows.map(x => x.user_id)).size;
-  const open = ui.open.has('activity');
-  const list = open ? rows : rows.slice(0, 5);
+  const open = !max && ui.open.has('activity');
+  const list = open ? rows : rows.slice(0, max || 5);
   const tagged = new Set(); // 「운동 중」은 그 사람의 가장 최근 줄에만
   const row = x => {
     const m = byId.get(x.user_id), sm = x.summary || {};
@@ -252,7 +252,7 @@ function crewActivity() {
     <div class="cm-act-head"><h3 id="cm-act-title">${icon('community')} 크루 운동 현황</h3><span>최근 7일 · ${people}명 ${rows.length}회</span></div>
     ${c.err ? `<p class="cm-sec-empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></p>`
       : !c.members ? '<div class="loading">불러오는 중…</div>'
-      : rows.length ? `<ul class="cm-acts">${list.map(row).join('')}</ul>${rows.length > 5 ? `<button type="button" class="cm-act-more" data-action="toggle-activity">${open ? '접기' : `${rows.length - 5}개 더 보기`}</button>` : ''}`
+      : rows.length ? `<ul class="cm-acts">${list.map(row).join('')}</ul>${!max && rows.length > 5 ? `<button type="button" class="cm-act-more" data-action="toggle-activity">${open ? '접기' : `${rows.length - 5}개 더 보기`}</button>` : ''}`
       : '<p class="cm-sec-empty">최근 7일 동안 운동한 멤버가 없어요.</p>'}
     <button type="button" class="cm-act-all" data-action="tab" data-v="members">멤버별 기록·랭킹 보기 ${icon('chevron')}</button>
   </section>`;
@@ -292,17 +292,8 @@ function memberList(c) {
     <ul>${rows.map(({ m, hide, week, last, dots }) => `<li class="${m.id === me ? '' : 'pk'}"><a href="#/community?user=${encodeURIComponent(m.id)}">${ava(m, m.id === me ? 'mine' : '')}
       <span class="cm-ml-main"><b>${esc(m.nickname)}${m.id === me ? ' <i class="cm-me">나</i>' : ''}</b><small>${hide ? '기록 숨김' : `최근 7일 ${week}일 · ${lastTxt(last)}`}</small></span>
       <span class="cm-ml-dots" aria-hidden="true">${dots.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>${icon('chevron', 'cc-go')}</a>${m.id === me ? '' : pokeButton(m, true)}</li>`).join('')}</ul>
+    <button type="button" class="cm-link-btn cm-applink" data-action="invite">${icon('link')} 앱 링크 보내기</button>
   </section>`;
-}
-
-function membersTab() {
-  const c = ui.crew;
-  if (!c.members && !c.loading && !c.err) loadCrew();
-  // 크루 랭킹(이달의 왕·출석왕·증량왕·상체왕·하체왕·부위별) — 멤버 피드백(2026-12-05)으로 예전 「운동 빈도·총 무게」 순위를 바꿨다
-  return `${c.err ? `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : ''}
-    ${!c.members ? '<div class="loading">불러오는 중…</div>' : `${memberList(c)}${rankSection({ members: c.members, ava })}`}
-    ${c.members && !c.summary ? '<p class="muted sm">총 무게·운동 이름은 서버 설정을 마치면 보여요.</p>' : ''}
-    <button type="button" class="cm-link-btn cm-applink" data-action="invite">${icon('link')} 앱 링크 보내기</button>`;
 }
 
 function weeksGrid(rows) {
@@ -338,11 +329,13 @@ function recordRow(c) {
     <ul class="post-ex">${ex.map(x => `<li><span>${esc(x.name)}</span><small>${x.sets}세트${bestText(x) ? ` · ${esc(bestText(x))}` : ''}</small></li>`).join('')}</ul></details></li>`;
 }
 
-function detailView() {
+const REC_N = 6; // 멤버 화면 「최근 운동」 쪽에 바로 보이는 줄 수 (한 화면에 들어오게), 나머지는 「전체 보기」 시트
+
+/** 멤버 화면을 쪽으로 (2026-12-19 사용자 요청: 스크롤 대신 한 화면씩) — ① 프로필·4주 ② 최고 기록 ③ 최근 운동 ④ 공유한 글(있을 때) */
+function detailPages() {
   const d = ui.detail;
-  const back = `<a href="#/community?tab=members" class="back-link">${icon('back')} 멤버</a>`;
-  if (d.err) return `${back}<div class="empty-card">${esc(d.err)}</div>`;
-  if (!d.profile) return `${back}<div class="loading">불러오는 중…</div>`;
+  if (d.err) return { pages: [`<div class="empty-card">${esc(d.err)}</div>`], names: ['멤버'] };
+  if (!d.profile) return { pages: ['<div class="loading">불러오는 중…</div>'], names: ['멤버'] };
   const p = d.profile, me = p.id === social.user.id;
   const [ws, we] = thisWeek();
   const four = d.records.filter(c => c.workout_date >= CREW_SINCE());
@@ -357,15 +350,20 @@ function detailView() {
         <div><b>${hasSummary ? esc(vol(volOf(four))) : '–'}</b><small>4주 총 무게</small></div>
       </div>`}
     </section>`;
-  if (isHidden(p)) return `${back}${head}<div class="empty-card">${icon('lock')} 운동 기록을 숨김으로 둔 멤버예요</div>`;
-  return `${back}${head}
-    <section class="panel"><h2 class="block-title">최근 4주 운동한 날</h2>${weeksGrid(four)}</section>
-    ${lifts.length ? `<section class="panel"><h2 class="block-title">최고 기록 <span class="muted sm">최근 12주 · 추정 1RM 순</span></h2>
-      <ul class="cm-lifts">${lifts.map(l => `<li><span>${esc(l.x.name)}</span><b>${esc(bestText(l.x))}</b><small>${esc(shortDate(l.date))}</small></li>`).join('')}</ul></section>` : ''}
-    <section class="panel"><h2 class="block-title">최근 운동 <span class="muted sm">최근 12주</span></h2>
-      ${d.loading && !d.records.length ? '<div class="loading">불러오는 중…</div>' : d.records.length ? `<ul class="cm-recs">${d.records.slice(0, 30).map(recordRow).join('')}</ul>` : '<div class="empty">최근 12주 동안 기록이 없어요</div>'}
-    </section>
-    ${d.posts?.length ? `<section class="panel"><h2 class="block-title">공유한 글</h2><div class="feed">${d.posts.map(postCard).join('')}</div></section>` : ''}`;
+  if (isHidden(p)) return { pages: [`${head}<div class="empty-card">${icon('lock')} 운동 기록을 숨김으로 둔 멤버예요</div>`], names: ['멤버'] };
+  const pages = [`${head}<section class="panel cm-weeks"><h2 class="block-title">최근 4주 운동한 날</h2>${weeksGrid(four)}</section>`], names = ['프로필'];
+  if (lifts.length) {
+    pages.push(`<section class="panel cm-best"><h2 class="block-title">${icon('trophy')} 최고 기록 <span class="muted sm">최근 12주 · 추정 1RM 순</span></h2>
+      <ul class="cm-lifts">${lifts.map((l, i) => `<li><i class="cm-lift-rk">${i + 1}</i><span>${esc(l.x.name)}</span><b>${esc(bestText(l.x))}</b><small>${esc(shortDate(l.date))}</small></li>`).join('')}</ul></section>`);
+    names.push('최고 기록');
+  }
+  pages.push(`<section class="panel cm-recent"><h2 class="block-title">최근 운동 <span class="muted sm">최근 12주 ${d.records.length}회</span></h2>
+      ${d.loading && !d.records.length ? '<div class="loading">불러오는 중…</div>' : d.records.length ? `<ul class="cm-recs">${d.records.slice(0, REC_N).map(recordRow).join('')}</ul>
+      ${d.records.length > REC_N ? `<button type="button" class="cm-act-more" data-action="recs-all">전체 ${Math.min(30, d.records.length)}개 보기</button>` : ''}` : '<div class="empty">최근 12주 동안 기록이 없어요</div>'}
+    </section>`);
+  names.push('최근 운동');
+  if (d.posts?.length) { pages.push(`<section class="panel"><h2 class="block-title">공유한 글</h2><div class="feed">${d.posts.map(postCard).join('')}</div></section>`); names.push('공유한 글'); }
+  return { pages, names };
 }
 
 // ---------- 공동 목표 ----------
@@ -472,7 +470,9 @@ export function render(root, st, params) {
   const user = params?.get('user');
   if (user) {
     if (ui.detail.id !== user && !ui.detail.loading) loadDetail(user);
-    root.innerHTML = `${head}<div class="community wp cm">${detailView()}</div>`;
+    const dp = detailPages();
+    const back = `<a href="#/community?tab=members" class="back-link cm-back">${icon('back')} 멤버</a>`;
+    fpsFrame(root, `user-${user}`, { top: back, pages: dp.pages, names: dp.names, label: '멤버 화면', cls: 'cm-det' });
     return;
   }
   loadMeetups(); // 「모임」 옆 숫자(내가 아직 안 고른 투표)와 달력 📅 표시에 쓴다
@@ -483,50 +483,57 @@ export function render(root, st, params) {
   const tabs = `<div class="wp-seg cm-tabs" role="tablist">${[['cal', '달력'], ['chat', '채팅'], ['meet', '모임'], ['members', '멤버']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${ui.tab === v}" class="${ui.tab === v ? 'on' : ''}" data-action="tab" data-v="${v}">${l}${badge(v)}</button>`).join('')}</div>`;
   if (ui.tab === 'chat') { chatView(root, { tabs, ava }); return; }
   leaveChat();
-  const local = `<details class="panel fold"><summary>이 기기에서 바로 쓰기</summary>${localTools(st).replace(/^<section class="panel">|<\/section>$/g, '')}</details>`;
-  if (ui.tab === 'cal' || ui.tab === 'meet') {
-    // 크루 달력은 한 화면씩 넘긴다: 1쪽 달력+꾸준왕(한 화면에 다 들어오게) · 2쪽 내 정보·지금 운동 중
-    // 날짜를 누르면 쪽을 넘기지 않고 그 자리에서 시트로 각자 시작 시각·운동량을 보여 준다 (2026-12-15 사용자 요청)
-    // 모임 탭도 같은 방식: 모임 하나가 한 화면 (2026-12-16)
-    let pages, names, top = '';
-    if (ui.tab === 'meet') {
-      if (!ui.crew.members && !ui.crew.loading && !ui.crew.err) loadCrew();
-      const mp = meetPages({ members: ui.crew.members, ava });
-      pages = mp.map(x => x.html); names = mp.map(x => x.name); top = meetTopBar();
-    } else {
-      const cc = crewCalendar();
-      pages = [typeof cc === 'string' ? cc : cc.grid];
-      pages.push(`${social.recovery ? recoveryForm() : ''}${meBar()}${liveStrip()}${local}`);
-      names = ['달력', '내 정보'];
+  // 크루 탭은 모두 한 화면씩 넘긴다 (2026-12-15 달력, 2026-12-16 모임, 2026-12-19 멤버·멤버 화면 — 사용자 규칙: 스크롤 지양)
+  //  - 달력: ① 달력+꾸준왕(칸이 남는 높이를 채움) ② 나 + 지금 운동 중 + 최근 7일 크루 운동
+  //  - 모임: 모임 하나가 한 화면
+  //  - 멤버: ① 멤버 목록·알림 스위치 ② 이달의 왕 ③ 랭킹
+  // 날짜를 누르면 쪽을 넘기지 않고 그 자리에서 시트로 각자 시작 시각·운동량을 보여 준다 (2026-12-15 사용자 요청)
+  const c = ui.crew;
+  if (!c.members && !c.loading && !c.err) loadCrew();
+  const crewErr = c.err ? `<div class="empty">${esc(c.err)} <button type="button" class="link" data-action="refresh">다시 시도</button></div>` : '';
+  let pages, names, top = '', label = '크루 달력';
+  if (ui.tab === 'meet') {
+    const mp = meetPages({ members: c.members, ava });
+    pages = mp.map(x => x.html); names = mp.map(x => x.name); top = meetTopBar(); label = '모임';
+  } else if (ui.tab === 'members') {
+    label = '멤버';
+    if (crewErr || !c.members) { pages = [crewErr || '<div class="loading">불러오는 중…</div>']; names = ['멤버']; }
+    else {
+      pages = [`${social.recovery ? recoveryForm() : ''}${memberList(c)}${c.summary ? '' : '<p class="muted sm">총 무게·운동 이름은 서버 설정을 마치면 보여요.</p>'}`, ...rankPages({ members: c.members, ava })];
+      names = ['멤버', '이달의 왕', '랭킹'];
     }
-    const same = root.querySelector(`.cm-fps[data-tab="${ui.tab}"]`);
-    const keep = same?.querySelector('.cc-pages')?.scrollTop || 0;
-    root.innerHTML = `${head}<div class="community wp cm cm-fps ${ui.tab === 'meet' ? 'mt-fps' : ''}" data-tab="${ui.tab}">
-      ${tabs}${top}
-      <div class="cc-pages">${pages.map((h, i) => `<div class="cc-page cc-page-${i + 1}">${h}</div>`).join('')}</div>
-      ${names.length > 1 ? `<nav class="st-dots cc-dots" aria-label="${ui.tab === 'meet' ? '모임' : '크루 달력'} 쪽">${names.map((l, i) => `<button type="button" data-action="cc-page" data-v="${i}" aria-label="${i + 1}쪽: ${esc(l)}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>` : ''}
-    </div>`;
-    const box = root.querySelector('.cc-pages');
-    if (!box) return;
-    box.scrollTop = keep;
-    const sync = () => {
-      const y = box.scrollTop + box.clientHeight / 3;
-      let cur = 0;
-      [...box.children].forEach((p, i) => { if (p.offsetTop - box.offsetTop <= y) cur = i; });
-      root.querySelectorAll('.cc-dots button').forEach((b, i) => { if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    };
-    box.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
-    sync();
-    return;
+  } else {
+    const cc = crewCalendar();
+    const live = S.liveList().length;
+    pages = [typeof cc === 'string' ? cc : cc.grid, `${social.recovery ? recoveryForm() : ''}${meBar()}${liveStrip()}${crewActivity(live ? 2 : 4)}`];
+    names = ['달력', '나·크루 현황'];
   }
-  root.innerHTML = `${head}<div class="community wp cm">
-    ${social.recovery ? recoveryForm() : ''}
-    ${tabs}
-    ${membersTab()}
-    ${meBar()}
-    ${liveStrip()}
-    ${local}
-  </div>`;
+  fpsFrame(root, ui.tab, { top: `${tabs}${top}`, pages, names, label, cls: ui.tab === 'meet' ? 'mt-fps' : ui.tab === 'members' ? 'cm-mfps' : '' });
+}
+
+/**
+ * 한 화면씩 넘기는 틀 (크루 탭·멤버 화면 공용): 위 고정 줄(top) + 쪽들 + 오른쪽 점
+ * 같은 화면을 다시 그릴 때는 보던 쪽 위치를 지킨다.
+ */
+function fpsFrame(root, key, { top, pages, names, label, cls = '' }) {
+  const same = [...root.querySelectorAll('.cm-fps')].find(x => x.dataset.tab === key);
+  const keep = same?.querySelector('.cc-pages')?.scrollTop || 0;
+  root.innerHTML = `<div class="community wp cm cm-fps ${cls}" data-tab="${esc(key)}">
+      ${top}
+      <div class="cc-pages">${pages.map((h, i) => `<div class="cc-page cc-page-${i + 1}">${h}</div>`).join('')}</div>
+      ${names.length > 1 ? `<nav class="st-dots cc-dots" aria-label="${esc(label)} 쪽">${names.map((l, i) => `<button type="button" data-action="cc-page" data-v="${i}" aria-label="${i + 1}쪽: ${esc(l)}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>` : ''}
+    </div>`;
+  const box = root.querySelector('.cc-pages');
+  if (!box) return;
+  box.scrollTop = keep;
+  const sync = () => {
+    const y = box.scrollTop + box.clientHeight / 3;
+    let cur = 0;
+    [...box.children].forEach((p, i) => { if (p.offsetTop - box.offsetTop <= y) cur = i; });
+    root.querySelectorAll('.cc-dots button').forEach((b, i) => { if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  };
+  box.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+  sync();
 }
 
 /** 크루 달력 쪽 이동 (쪽 상자만 움직인다) */
@@ -567,8 +574,13 @@ export function onAction(action, el, root, st) {
   if (action.startsWith('cal-')) return calendarAction(action, el);
   if (action.startsWith('mt-')) return meetAction(action, el);
   if (action.startsWith('ch-')) return chatAction(action, el);
-  if (/^rank-(cat|part|month|retry)$/.test(action)) return rankAction(action, el);
+  if (/^rank-(cat|part|month|retry|rule)$/.test(action)) return rankAction(action, el);
   switch (action) {
+    case 'recs-all': {
+      const d = ui.detail;
+      openSheet({ title: `${d.profile?.nickname || ''} 최근 운동`, render: () => `<ul class="cm-recs cm-recs-sheet">${d.records.slice(0, 30).map(recordRow).join('')}</ul>` });
+      return false;
+    }
     case 'toggle-activity': ui.open.has('activity') ? ui.open.delete('activity') : ui.open.add('activity'); notify(); return false;
     case 'share-last': openShare(doneSessions(st.sessions).pop(), shareSummary); return false;
     case 'import':
@@ -588,13 +600,17 @@ export function onAction(action, el, root, st) {
     }
     case 'refresh': S.syncAll().catch(() => {}); refreshTab(); return true;
     case 'account':
+      // 「이 기기에서 바로 쓰기」(최근 운동 공유·루틴 코드)는 화면 맨 아래 접힌 칸에서 이 메뉴로 옮겼다 (2026-12-19, 한 화면씩 넘기기)
       choose('계정', [
         { label: '프로필·공개 범위 수정', icon: 'edit', value: 'profile', hint: 'MY PAGE' },
+        ...(doneSessions(st.sessions).length ? [{ label: '최근 운동 공유', icon: 'share', value: 'share-last' }] : []),
+        { label: '루틴 코드 가져오기', icon: 'download', value: 'import' },
         { label: '로그아웃', icon: 'logout', value: 'logout' },
         { sep: true },
         { label: '서버에 올린 내 공유 데이터 삭제', icon: 'trash', value: 'wipe', danger: true },
       ]).then(async v => {
         if (v === 'profile') location.hash = '#/mypage';
+        if (v === 'share-last' || v === 'import') onAction(v, el, root, st);
         if (v === 'logout') confirmLogout().catch(fail);
         if (v === 'wipe' && await confirmSheet('공유 데이터 삭제', '피드에 올린 내 게시물·댓글·좋아요와 멤버에게 보이는 운동 기록 요약을 모두 지웁니다. 내 운동 기록 자체는 계정에 그대로 남습니다. 지운 내용은 되돌릴 수 없습니다.', { ok: '공유 데이터 삭제', danger: true })) {
           try { await S.wipeMyServerData(); toast('공유 데이터를 삭제했습니다'); } catch (e) { fail(e); }

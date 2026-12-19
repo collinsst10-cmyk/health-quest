@@ -68,6 +68,10 @@ export function calendarPages({ members, ava, hidden }) {
       <span class="cc-n">${parseKey(d).getDate()}${mt ? '<i class="cc-mt" aria-hidden="true">📅</i>' : ''}</span>${all ? '<i class="cc-all">전원</i>' : ''}${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
   };
 
+  // 한 화면 달력: 이름표가 있는 주(지난 주·이번 주)는 남는 높이를 나눠 받아 커지고, 빈 주는 낮게 (2026-12-15·12-19 사용자 요청)
+  const cells = monthCells(cal.month);
+  const weekRows = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
+    .map(w => (w.some(d => d <= today && d.startsWith(cal.month)) ? 'minmax(min-content, 1fr)' : 'min-content')).join(' ');
   const grid = `<section class="cm-activity cc" aria-label="크루 운동 달력">
     <header class="cc-head">
       <button type="button" class="cc-nav" data-action="cal-prev" aria-label="이전 달">${icon('back')}</button>
@@ -77,9 +81,9 @@ export function calendarPages({ members, ava, hidden }) {
     <p class="cc-sum">${rows ? (times ? `이번 달 <em>${new Set(inMonth.flatMap(([, l]) => l.map(x => x.m.id))).size}명</em> · 총 ${times}회 운동` : '이 달에는 아직 운동한 멤버가 없어요') : '&nbsp;'}
       ${cal.month !== today.slice(0, 7) ? '<button type="button" class="cc-today" data-action="cal-today">오늘</button>' : ''}</p>
     ${cal.err ? `<p class="cm-sec-empty">${esc(cal.err)} <button type="button" class="link" data-action="cal-retry">다시 시도</button></p>` : ''}
-    <div class="cc-grid ${rows ? '' : 'is-loading'}">
+    <div class="cc-grid ${rows ? '' : 'is-loading'}" style="grid-template-rows: auto ${weekRows}">
       ${[1, 2, 3, 4, 5, 6, 0].map(d => `<span class="cc-dow ${d === 0 ? 'sun' : d === 6 ? 'sat' : ''}">${DOW[d]}</span>`).join('')}
-      ${monthCells(cal.month).map(cell).join('')}
+      ${cells.map(cell).join('')}
     </div>
     ${rows ? `<div class="cc-reward ${kings.length ? 'has-king' : ''}">
       ${kings.length ? `<div class="cc-king">${CROWN}<span><small>${cal.month === today.slice(0, 7) ? '지금' : `${mo}월`} 이달의 꾸준왕</small><b>${kings.map(m => esc(m.nickname)).join(' · ')}</b></span><em>${rw.kingDays}일</em></div>`

@@ -11,7 +11,7 @@ import * as S from '../social/social.js';
 
 const vol = kg => inKg(() => volU(kg));
 const w = kg => inKg(() => wU(kg));
-const st = { month: null, cat: 'days', part: '가슴', rows: new Map(), loading: false, err: '' };
+const st = { month: null, cat: 'days', part: '가슴', rows: new Map(), loading: false, err: '', rule: false };
 const CATS = [['days', '출석왕'], ['growth', '증량왕'], ['upper', '상체왕'], ['lower', '하체왕'], ['part', '부위별']];
 const BACK_MONTHS = 11; // 1년 전까지 넘겨 볼 수 있다
 
@@ -38,8 +38,15 @@ const RULES = {
 const pct = v => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
 const bestTxt = b => (b ? `${b.name} ${w(b.kg)} × ${b.reps}` : '');
 
-/** members: 크루 멤버 목록(이미 불러온 것), ava: 동그란 프로필 */
-export function rankSection({ members, ava }) {
+/** 예전 한 덩어리 모양 (데스크톱) */
+export function rankSection(opts) { return rankPages(opts).join(''); }
+
+/**
+ * 크루 랭킹을 두 쪽으로 (2026-12-19 사용자 요청: 크루 메뉴는 스크롤 대신 한 화면씩)
+ * ① 이달의 왕 4명(큰 카드) ② 랭킹(종류 고르기 + 시상대 1~3위 + 4위부터 목록, 기준은 ⓘ를 눌러야 보인다)
+ * members: 크루 멤버 목록(이미 불러온 것), ava: 동그란 프로필
+ */
+export function rankPages({ members, ava }) {
   const today = todayKey();
   const cur = today.slice(0, 7);
   if (!st.month) st.month = cur;
@@ -70,9 +77,11 @@ export function rankSection({ members, ava }) {
   const nameOf = (m, isMe) => `${esc(m.nickname)}${isMe ? ' <i class="cm-me">나</i>' : ''}`;
   const href = id => `#/community?user=${encodeURIComponent(id)}`;
 
+  const KING_WHY = { 출석왕: '운동한 날이 가장 많은', 증량왕: '최고 기록이 가장 많이 오른', 상체왕: '상체로 가장 많이 든', 하체왕: '하체로 가장 많이 든' };
   const king = (label, x, val, top) => {
     const m = x && byId.get(x.id);
-    return `<div class="cr-king ${top ? 'gold' : ''}">${m ? ava(m) : '<span class="ava">–</span>'}<div><small>${label}</small><b>${m ? esc(m.nickname) : '아직 없음'}</b>${m ? `<em>${val}</em>` : ''}</div></div>`;
+    const inner = `<span class="cr-k-label">${top ? '<i aria-hidden="true">👑</i>' : ''}${label}</span>${m ? ava(m) : '<span class="ava">–</span>'}<b>${m ? nameOf(m, x.id === me) : '아직 없음'}</b>${m ? `<em>${val}</em>` : '<em>&nbsp;</em>'}<small>${KING_WHY[label]}</small>`;
+    return m ? `<a class="cr-king ${top ? 'gold' : ''}" href="${href(x.id)}">${inner}</a>` : `<div class="cr-king none">${inner}</div>`;
   };
   const kings = `<div class="cr-kings">
       ${king('출석왕', days[0], days[0] ? `${days[0].days}일` : '', true)}
@@ -115,7 +124,7 @@ export function rankSection({ members, ava }) {
   const rule = st.cat === 'part' ? RULES.part(st.part) : RULES[st.cat];
   const sameMonth = st.month === cur;
 
-  return `<section class="cm-activity cr" aria-label="크루 랭킹">
+  const kingsPage = `<section class="cm-activity cr cr-kpage" aria-label="이달의 왕">
     <header class="cr-head"><b>${icon('trophy')} ${mo}월의 왕</b>
       <span class="cr-mon">
         <button type="button" data-action="rank-month" data-v="-1" aria-label="이전 달" ${st.month <= oldest ? 'disabled' : ''}>${icon('back')}</button>
@@ -124,16 +133,20 @@ export function rankSection({ members, ava }) {
       </span></header>
     ${st.err ? `<p class="cm-sec-empty">${esc(st.err)} <button type="button" class="link" data-action="rank-retry">다시 시도</button></p>` : ''}
     ${rows ? kings : '<div class="loading">불러오는 중…</div>'}
-    ${sameMonth ? `<p class="cr-note">${shortDate(today)}까지 기록 · 달이 끝날 때까지 바뀔 수 있어요</p>` : ''}
-  </section>
-  <section class="cm-activity cr">
+    <p class="cr-note">${sameMonth ? `${shortDate(today)}까지 기록 · 달이 끝날 때까지 바뀔 수 있어요` : `${mo}월 최종 결과`}</p>
+  </section>`;
+  const after = list.slice(3);
+  const boardPage = `<section class="cm-activity cr cr-board" aria-label="크루 랭킹">
+    <header class="cr-head"><b>${icon('trophy')} ${mo}월 랭킹</b>
+      <button type="button" class="cr-info ${st.rule ? 'on' : ''}" data-action="rank-rule" aria-expanded="${st.rule}">${st.rule ? '기준 닫기' : '순위 기준'}</button></header>
     <div class="cr-chips" role="group" aria-label="랭킹 종류">${chips}</div>
     ${parts}
-    <p class="cr-rule">${rule}</p>
+    ${st.rule ? `<p class="cr-rule">${rule}</p>` : ''}
     ${!rows ? '<div class="loading">불러오는 중…</div>' : `
       ${list.length ? `<div class="cr-pod">${pod}</div>` : '<p class="cm-sec-empty">이 달에는 아직 순위에 든 멤버가 없어요.</p>'}
-      <ul class="cr-list">${list.map(row).join('')}${rest.map(m => outRow(m, why(m))).join('')}${hidden.map(m => outRow(m, `${icon('lock')} 기록 숨김 · 순위에서 빠짐`)).join('')}</ul>`}
+      <ul class="cr-list">${after.map(row).join('')}${rest.map(m => outRow(m, why(m))).join('')}${hidden.map(m => outRow(m, `${icon('lock')} 기록 숨김 · 순위에서 빠짐`)).join('')}</ul>`}
   </section>`;
+  return [kingsPage, boardPage];
 }
 
 /** 랭킹 버튼들 — 처리했으면 true(다시 그리기) */
@@ -143,6 +156,7 @@ export function rankAction(action, el) {
     case 'rank-part': st.part = el.dataset.v; return true;
     case 'rank-month': st.month = prevMonth(st.month || todayKey().slice(0, 7), Number(el.dataset.v)); return true;
     case 'rank-retry': st.err = ''; st.rows.delete(st.month); return true;
+    case 'rank-rule': st.rule = !st.rule; return true;
     default: return null;
   }
 }

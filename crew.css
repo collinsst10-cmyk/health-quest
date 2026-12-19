@@ -1,0 +1,71 @@
+/* 크루 탭 한 화면씩 넘기기 (2026-12-19 사용자 요청: 크루 메뉴는 스크롤 지양)
+   달력·모임·멤버·멤버 화면이 같은 틀(.cm-fps > .cc-pages > .cc-page)을 쓴다. 틀 자체는 workout.css 「크루 달력」 칸. */
+
+/* ---------- 멤버 화면 위 「‹ 멤버」 줄 ---------- */
+.cm-back { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 6px 12px; color: var(--wp-ink); font-weight: 800; font-size: .9rem; text-decoration: none; }
+.cm-back .ico { width: 18px; height: 18px; }
+
+/* ---------- 이달의 왕 (2x2 큰 카드) ---------- */
+.cr-kpage .cr-kings { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.cr-kpage .cr-king { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px 10px 14px; border-radius: 20px; background: #f6f7f8; color: var(--wp-ink); text-align: center; text-decoration: none; }
+.cr-kpage .cr-king .ava { width: 56px; height: 56px; font-size: 1.25rem; margin: 6px 0 2px; }
+.cr-kpage .cr-king b { max-width: 100%; font-size: 1rem; }
+.cr-kpage .cr-king em { font: 800 1.15rem/1.2 Poppins, "Pretendard Variable", sans-serif; font-style: normal; color: var(--wp-red, #e51e2a); }
+.cr-kpage .cr-king small { color: #8b9199; font-size: .7rem; font-weight: 700; }
+.cr-k-label { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 99px; background: #fff; color: #4a5058; font-size: .76rem; font-weight: 900; box-shadow: 0 0 0 1px #eceef1; }
+.cr-k-label i { font-style: normal; }
+/* 출석왕은 금빛 (흰 디자인 유지) */
+.cr-kpage .cr-king.gold { background: linear-gradient(160deg, #fff8dc, #ffe7a3); box-shadow: inset 0 0 0 1.5px #f0c04a, 0 6px 18px -8px rgba(220, 160, 0, .6); color: var(--wp-ink); }
+.cr-kpage .cr-king.gold small { color: #9a6a00; }
+.cr-kpage .cr-king.gold .ava { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #f0c04a; }
+.cr-kpage .cr-king.none { opacity: .55; }
+.cr-kpage .cr-note { margin-top: 12px; }
+
+/* ---------- 랭킹 ---------- */
+.cr-board .cr-chips { margin-top: 10px; }
+.cr-info { flex: none; padding: 6px 11px; border: 0; border-radius: 99px; background: #f1f2f4; color: #6b7078; font: 800 .74rem var(--font, inherit); cursor: pointer; }
+.cr-info.on { background: #17191d; color: #fff; }
+.cr-board .cr-pod { margin-top: 26px; }
+.cr-board .cr-list { margin-top: 0; }
+
+/* ---------- 멤버 화면: 4주 운동한 날 · 최고 기록 ---------- */
+.cm-lift-rk { grid-row: 1 / 3; align-self: center; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #6b7078; font: 800 .78rem/1 Poppins, sans-serif; font-style: normal; }
+.cm-best .cm-lifts li { grid-template-columns: auto 1fr auto; }
+.cm-best .cm-lifts li small { grid-column: 2 / -1; }
+.cm-best .cm-lifts li:first-child { background: #fff4f4; }
+.cm-best .cm-lifts li:first-child .cm-lift-rk { background: var(--wp-red, #e51e2a); color: #fff; }
+.cm-best .block-title .ico { width: 18px; height: 18px; color: var(--wp-red, #e51e2a); vertical-align: -3px; }
+.cm-recs-sheet { padding-bottom: 8px; }
+
+@media (max-width: 959px) {
+  .cm-fps > .cm-back { flex: none; align-self: flex-start; margin-left: calc(6px + var(--safe-l)); }
+  .cc-page > .panel, .cc-page > .cm-hero { margin: 0; }
+  /* 쪽 하나를 채우는 칸: 마지막 상자가 남는 높이를 받는다 */
+  .cm-fps .cc-page > :last-child:not(.cm-link-btn) { flex: 1 0 auto; }
+  .cm-fps .cc-page > .cm-hero:last-child { flex: none; }
+
+  /* 달력 1쪽: 달력이 화면 높이를 채우고 이름표가 있는 주가 커진다 */
+  .cc-page-1 > .cc { flex: 1 0 auto; }
+  .cc-page-1 .cc-grid { flex: 1 0 auto; align-content: stretch; }
+  .cc-page-1 .cc-reward { margin-top: 10px; }
+
+  /* 달력 2쪽: 나 + 지금 운동 중 + 최근 7일 */
+  .cm-fps[data-tab="cal"] .cc-page-2 .cm-activity { display: flex; flex-direction: column; }
+  .cm-fps[data-tab="cal"] .cc-page-2 .cm-act-all { margin-top: auto; }
+
+  /* 멤버 1쪽: 목록이 남는 높이를 채우고 앱 링크는 맨 아래 */
+  .cm-mfps .cm-mlist { display: flex; flex-direction: column; }
+  .cm-mfps .cm-mlist .cm-applink { margin-top: auto; padding-top: 14px; }
+  /* 이달의 왕: 카드 4장이 화면을 채운다 */
+  .cr-kpage { display: flex; flex-direction: column; }
+  .cr-kpage .cr-kings { flex: 1; grid-auto-rows: 1fr; }
+  .cr-board { display: flex; flex-direction: column; }
+
+  /* 멤버 화면 1쪽: 4주 칸이 남는 높이를 채운다 */
+  .cm-det .cm-person { margin: 0; }
+  .cm-weeks { display: flex; flex-direction: column; }
+  .cm-weeks .wk-grid { flex: 1; max-width: none; grid-template-rows: auto; grid-auto-rows: 1fr; align-content: stretch; }
+  .cm-weeks .wk { aspect-ratio: auto; min-height: 30px; }
+  .cm-recent .cm-act-more { margin-top: auto; }
+}
+.cr-kpage .cr-king.gold b, .cr-kpage .cr-king b { color: var(--wp-ink); }

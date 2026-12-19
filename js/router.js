@@ -24,7 +24,7 @@ export const ROUTES = [
   { id: 'growth', en: 'GROWTH', ko: '신체 성장', icon: 'body', view: growth },
   { id: 'history', en: 'LOG', ko: '운동일지', tab: '기록', icon: 'history', view: history, mobile: true },
   { id: 'analytics', en: 'STATS', ko: '운동분석', icon: 'analytics', view: analytics },
-  { id: 'community', en: 'CREW', ko: '커뮤니티', tab: '크루', icon: 'community', view: community, mobile: true },
+  { id: 'community', en: 'CREW', ko: '크루', tab: '크루', icon: 'community', view: community, mobile: true },
   { id: 'mypage', en: 'MY', ko: '마이페이지', tab: 'MY', icon: 'mypage', view: mypage },
   { id: 'report', en: 'REPORT', ko: '분석 리포트', icon: 'analytics', view: report, hidden: true },
   { id: 'body', en: 'BODY', ko: '몸 기록', icon: 'body', view: bodyLog, hidden: true },
