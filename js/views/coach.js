@@ -28,8 +28,8 @@ const modeNow = () => (ui.modeDay === todayKey() ? ui.mode : 'normal'); // 컨�
 export function coachBrief(st) {
   const c = current(st, modeNow());
   const { kind } = c.verdict;
-  return kind === 'first' ? '첫 운동부터 같이 해요' : kind === 'done' ? `다음은 ${c.plan.name}` : kind === 'rest' ? '오늘은 쉬는 날이에요'
-    : kind === 'deload' ? '이번 주는 회복 주예요' : kind === 'return' ? '가볍게 다시 시작해요' : `오늘은 ${c.plan.name} 하는 날`;
+  return kind === 'first' ? '첫 운동부터 같이' : kind === 'done' ? `다음은 ${c.plan.name}` : kind === 'rest' ? '오늘은 쉬는 날'
+    : kind === 'deload' ? '이번 주는 회복 주' : kind === 'return' ? '가볍게 다시 시작' : c.plan.name;
 }
 
 /** 운동 완료 화면의 「트레이너 한마디」 */

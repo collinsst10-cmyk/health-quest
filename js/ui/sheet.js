@@ -4,7 +4,20 @@ import { esc } from '../utils/dom.js';
 import { icon } from './components.js';
 
 let cur = null;
+let backTo = null;   // 시트를 연 버튼 — 닫으면 키보드·화면 읽기 위치를 여기로 돌려준다
+let watcher = null;  // 안드로이드 뒤로 가기 감지
 const root = () => document.getElementById('sheet');
+
+// 시트가 떠 있는 동안 뒤 화면은 누르거나 읽히지 않게 (키보드 Tab·화면 읽기가 시트 밖으로 새지 않게)
+const behind = on => ['.topbar', '#nav', '#view', '#active-bar'].forEach(s => document.querySelector(s)?.toggleAttribute('inert', on));
+
+// 안드로이드의 뒤로 가기: 예전에는 시트가 떠 있는 채로 뒤 화면이 바뀌었다 → 시트만 닫는다 (지원하는 브라우저만)
+function watchBack() {
+  watcher?.destroy();
+  watcher = null;
+  if (!('CloseWatcher' in window)) return;
+  try { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = null; closeSheet(); }; } catch { /* 미지원 */ }
+}
 
 /**
  * full: 휴대폰에서 화면 전체를 쓰는 화면(운동 선택 등). 왼쪽 뒤로가기 화살표로 닫는다.
@@ -14,10 +27,12 @@ export function openSheet({ title, render, onAction = () => false, onInput = nul
   // 다른 시트가 열려 있으면 닫는다. 그 시트를 기다리던 choose·confirmSheet·promptSheet도 「취소」로 끝나게 onClose를 부른다
   // (예전에는 조용히 닫아 기다리던 쪽이 영영 끝나지 않았다)
   if (cur) closeSheet();
+  const from = document.activeElement;
+  backTo = from && from !== document.body && !from.matches('input, textarea') ? { el: from, id: from.id, action: from.dataset?.action, key: from.dataset?.v ?? from.dataset?.id } : null;
   cur = { title, render, onAction, onInput, onClose, wide, full };
   const el = root();
   el.innerHTML = `<div class="sheet-backdrop" data-sheet-close></div>
-    <section class="sheet ${wide ? 'wide' : ''} ${full ? 'full' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <section class="sheet ${wide ? 'wide' : ''} ${full ? 'full' : ''}" role="dialog" aria-modal="true" tabindex="-1" aria-label="${esc(title)}">
       <div class="sheet-grip" aria-hidden="true"></div>
       ${full
         ? `<header class="sheet-head full-head"><button type="button" class="icon-btn" data-sheet-close aria-label="뒤로">${icon('back')}</button><h2>${esc(title)}</h2>${head ? `<button type="button" class="head-act" data-action="${esc(head.action)}">${esc(head.label)}</button>` : '<span></span>'}</header>`
@@ -26,9 +41,11 @@ export function openSheet({ title, render, onAction = () => false, onInput = nul
     </section>`;
   el.classList.add('open');
   document.body.classList.add('sheet-open');
+  behind(true);
+  watchBack();
   renderSheet();
   requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => el.querySelector('[autofocus]')?.focus({ preventScroll: true }), 60);
+  setTimeout(() => { if (cur && !el.contains(document.activeElement)) (el.querySelector('[autofocus]') || el.querySelector('.sheet'))?.focus({ preventScroll: true }); }, 60);
 }
 
 export function renderSheet() {
@@ -56,8 +73,25 @@ export function closeSheet(silent = false) {
   const el = root();
   el.classList.remove('show');
   document.body.classList.remove('sheet-open');
+  behind(false);
+  watcher?.destroy();
+  watcher = null;
+  returnFocus();
   setTimeout(() => { if (!cur) { el.classList.remove('open'); el.innerHTML = ''; } }, 220);
   if (!silent) c.onClose?.();
+}
+
+// 화면이 다시 그려져 버튼이 새것으로 바뀌었을 수 있어, 없으면 같은 동작의 버튼을 찾는다
+function returnFocus() {
+  const b = backTo;
+  backTo = null;
+  if (!b) return;
+  setTimeout(() => {
+    if (cur || (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected && !root().contains(document.activeElement))) return;
+    const el = b.el.isConnected ? b.el : (b.id && document.getElementById(b.id))
+      || (b.action && [...document.querySelectorAll(`[data-action="${CSS.escape(b.action)}"]`)].find(x => (x.dataset.v ?? x.dataset.id) === b.key));
+    el?.focus?.({ preventScroll: true });
+  }, 0);
 }
 
 export const sheetOpen = () => !!cur;

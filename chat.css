@@ -20,17 +20,17 @@
 .ch-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px calc(14px + var(--safe-r, 0px)) 8px calc(14px + var(--safe-l, 0px)); border-bottom: 1px solid #eef0f2; }
 .ch-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
 .ch-title b { font-size: 1.02rem; font-weight: 900; }
-.ch-title small { color: #8b9199; font-size: .8rem; font-weight: 800; }
+.ch-title small { color: #666d76; font-size: .8rem; font-weight: 800; }
 .ch-bell { flex: none; min-height: 32px; padding: 0 12px; border: 1.5px solid #e3e5e8; border-radius: 999px; background: #fff; color: #4a5058; font: 800 .76rem/1 var(--font, inherit); cursor: pointer; }
-.ch-bell.off { color: #8b9199; background: #f6f7f8; }
+.ch-bell.off { color: #666d76; background: #f6f7f8; }
 
 .ch-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px calc(12px + var(--safe-r, 0px)) 10px calc(10px + var(--safe-l, 0px)); background: #fff; }
-.ch-more, .ch-start { display: flex; justify-content: center; padding: 8px 0 4px; color: #8b9199; font-size: .74rem; font-weight: 700; }
+.ch-more, .ch-start { display: flex; justify-content: center; padding: 8px 0 4px; color: #666d76; font-size: .74rem; font-weight: 700; }
 .ch-more button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1f2f4; color: #4a5058; font: 800 .76rem/1 var(--font, inherit); cursor: pointer; }
 .ch-date { display: flex; justify-content: center; margin: 14px 0 8px; }
-.ch-date span { padding: 5px 12px; border-radius: 999px; background: #f1f2f4; color: #6b7078; font-size: .72rem; font-weight: 800; }
+.ch-date span { padding: 5px 12px; border-radius: 999px; background: #f1f2f4; color: #626871; font-size: .72rem; font-weight: 800; }
 .ch-err { margin: 8px 0; color: #e51e2a; font-size: .8rem; text-align: center; }
-.ch-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; color: #8b9199; font-size: .86rem; font-weight: 700; text-align: center; }
+.ch-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; color: #666d76; font-size: .86rem; font-weight: 700; text-align: center; }
 .ch-empty b { color: #17191d; font-size: 1.05rem; font-weight: 900; }
 
 .ch-msg { display: flex; align-items: flex-start; gap: 8px; margin-top: 3px; }
@@ -48,10 +48,10 @@
 .ch-msg.me .ch-bubble { background: #fee500; }
 .ch-msg.me.first .ch-bubble { border-top-right-radius: 5px; }
 .ch-bubble.del { background: #fff; box-shadow: inset 0 0 0 1px #e3e5e8; }
-.ch-del { color: #8b9199; font-style: italic; font-size: .86rem; }
+.ch-del { color: #666d76; font-style: italic; font-size: .86rem; }
 .ch-meta { flex: none; display: flex; flex-direction: column; gap: 1px; padding-bottom: 1px; }
 .ch-msg.me .ch-meta { align-items: flex-end; }
-.ch-meta time { color: #8b9199; font-size: .66rem; font-weight: 600; white-space: nowrap; }
+.ch-meta time { color: #666d76; font-size: .66rem; font-weight: 600; white-space: nowrap; }
 .ch-unread { color: #e0a800; font-size: .7rem; font-style: normal; font-weight: 900; line-height: 1; }
 .ch-sending { width: 12px; height: 12px; border: 2px solid #d6d9dd; border-top-color: #8b9199; border-radius: 50%; animation: ch-spin .8s linear infinite; }
 @keyframes ch-spin { to { transform: rotate(360deg); } }
@@ -77,9 +77,9 @@
 .ch-card-head { color: #e51e2a; font-size: .76rem; font-weight: 900; letter-spacing: .01em; }
 .ch-card-l { font-size: .86rem; font-weight: 700; color: #4a5058; }
 .ch-card-l.parts { color: #17191d; font-size: 1.08rem; font-weight: 900; }
-.ch-card-l.pr { color: #b7791f; font-weight: 900; }
-.ch-ava { position: relative; }
+.ch-card-l.pr { color: #8f5b0c; font-weight: 900; }
+.ch-ava { position: relative; padding: 0; } /* 운동 화면의 .live 아래 여백(76px)이 섞여 초록 점이 사진 밖으로 떨어졌다 */
 .ch-ava.live::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #22c55e; }
-.ch-gym { margin-left: 4px; color: #16a34a; font-size: .68rem; font-style: normal; font-weight: 900; }
-.ch-gym-n { margin-left: 4px; padding: 3px 8px; border-radius: 999px; background: #ecfdf3; color: #16a34a; font-size: .7rem; font-style: normal; font-weight: 900; white-space: nowrap; }
+.ch-gym { margin-left: 4px; color: #15803d; font-size: .68rem; font-style: normal; font-weight: 900; }
+.ch-gym-n { margin-left: 4px; padding: 3px 8px; border-radius: 999px; background: #ecfdf3; color: #15803d; font-size: .7rem; font-style: normal; font-weight: 900; white-space: nowrap; }
 .ch-title { flex-wrap: wrap; row-gap: 4px; }

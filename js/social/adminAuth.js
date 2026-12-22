@@ -4,7 +4,6 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 import { replaceCatalog } from '../data/catalog.js';
 
-const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 /** 이메일이 아닌 아이디는 이 도메인을 붙여 로그인한다 (.invalid 는 실제로 메일이 갈 수 없는 예약 도메인) */
 export const ADMIN_DOMAIN = 'admin.yongwon-gym.invalid';
 export const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -45,7 +44,7 @@ function errText(e) {
 
 async function client() {
   if (!sb) {
-    const { createClient } = await import(CDN);
+    const { createClient } = await import('../vendor/supabase.js');
     sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { storageKey: 'yongwon-gym-admin-auth', flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: isAdminReturn() },
     });

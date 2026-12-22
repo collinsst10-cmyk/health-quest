@@ -20,7 +20,7 @@ import { addDays, todayKey, parseKey, shortDate, DOW, last7 } from '../utils/dat
 import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
-import { calendarPages, calendarAction, resetCalendar } from './crewCalendar.js';
+import { calendarPages, calendarAction, resetCalendar, fitCalendar } from './crewCalendar.js';
 import { rankSection, rankPages, rankAction, resetRank } from './crewRank.js';
 import { pokeButton, openPoke, crewPushRow, toggleCrewPush } from './poke.js';
 import { meetPages, meetAction, meetTopBar, meetBadge, loadMeetups, resetMeetups } from './meetup.js';
@@ -525,6 +525,7 @@ function fpsFrame(root, key, { top, pages, names, label, cls = '' }) {
     </div>`;
   const box = root.querySelector('.cc-pages');
   if (!box) return;
+  if (key === 'cal' && getComputedStyle(box).overflowY === 'auto') fitCalendar(box.firstElementChild, box.clientHeight);
   box.scrollTop = keep;
   const sync = () => {
     const y = box.scrollTop + box.clientHeight / 3;

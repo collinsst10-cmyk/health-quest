@@ -3,16 +3,20 @@ import { esc } from '../utils/dom.js';
 import { addDays, weekStart, parseKey, DOW } from '../utils/date.js';
 import { PART_COLORS } from './format.js';
 
+// 휴대폰에서는 그림이 화면 너비로 줄어 글씨가 5~6px로 보였다 → 좁은 화면은 그림 폭을 줄여 글씨가 제 크기로 보이게
+const narrow = () => !!globalThis.matchMedia?.('(max-width: 959px)').matches;
+
 const emptyBox = msg => `<div class="chart-empty">${esc(msg)}</div>`;
 
 /** 막대 그래프. items: [{label, value, title, key}] — key가 있으면 선택 가능 */
 export function barChart(items, { height = 150, fmt = v => v, selected = null, action = null, empty = '기록이 없습니다', color = 'var(--primary)' } = {}) {
   if (!items.length || items.every(i => !i.value)) return emptyBox(empty);
-  const W = 600, H = height, top = 18, bottom = 22;
+  const small = narrow();
+  const W = small ? 360 : 600, H = height, top = 18, bottom = 22;
   const max = Math.max(...items.map(i => i.value)) || 1;
   const bw = W / items.length;
-  const every = Math.ceil(items.length / 12);
-  return `<svg class="chart bar-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="막대 그래프">
+  const every = Math.ceil(items.length / (small ? 7 : 12));
+  return `<svg class="chart bar-chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="막대 그래프">
     ${items.map((it, i) => {
       const h = Math.max(it.value ? 3 : 0, (it.value / max) * (H - top - bottom));
       const bwid = Math.min(bw * 0.64, 48);
@@ -32,7 +36,7 @@ export function barChart(items, { height = 150, fmt = v => v, selected = null, a
 /** 선 그래프. points: [{x: dateKey, y, label}] */
 export function lineChart(points, { height = 170, fmt = v => v, empty = '기록이 2회 이상 쌓이면 그래프가 그려집니다', action = null, selected = null } = {}) {
   if (points.length < 2) return emptyBox(empty);
-  const W = 560, H = height, padL = 40, padR = 14, top = 16, bottom = 24;
+  const W = narrow() ? 360 : 560, H = height, padL = 40, padR = 14, top = 16, bottom = 24;
   const ys = points.map(p => p.y);
   let min = Math.min(...ys), max = Math.max(...ys);
   if (max - min < 1e-9) { min -= 1; max += 1; }
@@ -45,7 +49,7 @@ export function lineChart(points, { height = 170, fmt = v => v, empty = '기록�
   const grid = [0, 0.5, 1].map(f => min + (max - min) * f);
   const lbl = k => { const d = parseKey(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const sel = points.find(p => p.key != null && p.key === selected);
-  return `<svg class="chart line-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="선 그래프">
+  return `<svg class="chart line-chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="선 그래프">
     <defs><linearGradient id="lc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--primary)" stop-opacity=".22"/><stop offset="1" stop-color="var(--primary)" stop-opacity="0"/></linearGradient></defs>
     ${grid.map(v => `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}" class="grid-l"/><text x="${padL - 6}" y="${Y(v) + 4}" class="axis-l end">${esc(fmt(v))}</text>`).join('')}
     <path d="${area}" fill="url(#lc-fill)"/>
@@ -73,7 +77,7 @@ export function heatmap(dayMap, from, to, { action = null, selected = null } = {
   const max = Math.max(1, ...[...dayMap.values()].map(d => d.sets));
   const cell = 13, gap = 3;
   const W = cols.length * (cell + gap) + 18, H = 7 * (cell + gap) + 16;
-  return `<svg class="chart heatmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="운동 캘린더 히트맵">
+  return `<svg class="chart heatmap" viewBox="0 0 ${W} ${H}" role="group" aria-label="운동 캘린더 히트맵">
     ${[0, 2, 4, 6].map(r => `<text x="0" y="${r * (cell + gap) + cell - 2}" class="axis-l small">${DOW[(r + 1) % 7]}</text>`).join('')}
     ${cols.map((w, c) => Array.from({ length: 7 }, (_, r) => {
       const d = addDays(w, r);

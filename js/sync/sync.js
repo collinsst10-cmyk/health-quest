@@ -140,28 +140,29 @@ async function claim() {
   account.claimed = moved;
 }
 
-let running = null;
-async function run(job) {
+// 한 번에 하나씩 차례로 — 앱으로 돌아올 때·저장할 때 여러 번 불려도 겹치지 않는다
+let queue = Promise.resolve();
+const run = job => (queue = queue.then(() => runOne(job)));
+let retryTimer = 0, retryN = 0;
+async function runOne(job) {
   if (!sb || !uid) return;
-  if (running) { await running.catch(() => {}); if (!sb || !uid) return; }
   account.state = 'syncing'; notify();
-  running = (async () => {
-    try {
-      await job();
-      account.state = 'ok'; account.error = ''; account.lastSync = Date.now();
-    } catch (e) {
-      account.state = navigator.onLine === false || /fetch|network/i.test(String(e?.message)) ? 'offline' : 'error';
-      account.error = String(e?.message || e || '');
-      console.warn('[sync]', e);
-    }
-  })();
-  await running;
-  running = null;
+  clearTimeout(retryTimer);
+  try {
+    await job();
+    account.state = 'ok'; account.error = ''; account.lastSync = Date.now(); retryN = 0;
+  } catch (e) {
+    account.state = navigator.onLine === false || /fetch|network/i.test(String(e?.message)) ? 'offline' : 'error';
+    account.error = String(e?.message || e || '');
+    console.warn('[sync]', e);
+    // 신호가 약해 실패하면 「다시 연결됨」 신호가 안 올 수 있어, 간격을 늘려 가며 스스로 다시 해 본다 (30초 · 1분 · 2분 … 최대 10분)
+    retryTimer = setTimeout(() => { if (!document.hidden) syncNow(); }, Math.min(600, 30 * 2 ** retryN++) * 1000);
+  }
   notify();
 }
 
 /** 지금 맞추기: 올릴 것을 올리고 새로 바뀐 것을 받는다 */
-export const syncNow = () => run(async () => { await push(); await pull(); });
+export const syncNow = () => run(async () => { if (meta.uid !== uid) return claim(); await push(); await pull(); }); // 처음 연결이 중간에 끊겼으면 그것부터
 
 /**
  * 로그인 직후 호출. 다른 계정에 연결돼 있던 기기면 그 기록을 비우고 다시 시작한다.
@@ -175,13 +176,13 @@ export async function startAccountSync(client, user) {
     location.reload();
     return false;
   }
-  await run(meta.uid ? async () => { await push(); await pull(); } : claim);
+  await syncNow();
   return true;
 }
 
 export function stopAccountSync() {
   sb = null; uid = null;
-  clearTimeout(pushTimer);
+  clearTimeout(pushTimer); clearTimeout(retryTimer);
   account.state = 'idle';
   notify();
 }

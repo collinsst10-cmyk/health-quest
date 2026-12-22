@@ -84,7 +84,7 @@ export function analyze(st, today = todayKey()) {
     const nowDays = weeks.at(-1).days;
     const span = fullWeeks.length === 1 ? '지난주' : `지난 ${fullWeeks.length}주 평균`;
     if (fullWeeks.length) {
-      if (avg >= goal) notes.push({ tone: 'good', text: `${span} <b>주 ${r1(avg)}회</b> 운동해서 목표(주 ${goal}회)를 지키고 있어요.${streak >= 2 ? ` ${streak}주 연속 달성이에요.` : ''}` });
+      if (avg >= goal) notes.push({ tone: 'good', text: `${span} <b>주 ${r1(avg)}회</b> 운동해서 목표(주 ${goal}회)를 지키고 있어요.` });
       else notes.push({ tone: 'warn', text: `${span} <b>주 ${r1(avg)}회</b>로 목표(주 ${goal}회)보다 ${r1(goal - avg)}회 적어요.${nowDays ? ` 최근 7일은 <b>${nowDays}회</b>예요.` : ''}` });
     } else if (nowDays) notes.push({ tone: nowDays >= goal ? 'good' : 'info', text: `최근 7일 <b>${nowDays}회</b> 운동했어요 (목표 주 ${goal}회). 한 주가 더 지나면 평균을 내 드려요.` });
     const vp = pct(cur.volume, prev.volume);
@@ -247,7 +247,7 @@ function pageCal(a, ac, today) {
       <p class="st-cal-msg">${msg}</p>
       <div class="st-cal-dow">${'월화수목금토일'.split('').map(d => `<span>${d}</span>`).join('')}<span aria-hidden="true"></span></div>
       ${g.rows.map(r => `<div class="st-cal-row ${r.met ? 'met' : ''}">${r.days.map((x, i) => `<span class="d ${x.out ? 'out' : ''} ${x.on ? 'on' : ''} ${x.on && r.days[i + 1]?.on ? 'cr' : ''} ${x.today ? 'today' : ''} ${x.future ? 'future' : ''}" ${x.on ? `aria-label="${x.n}일 운동${x.pr ? `, 기록 갱신 ${x.pr.length}개` : ''}"` : ''}>${x.n}${x.pr ? `<i class="pr" aria-hidden="true">${icon('star')}</i>` : ''}</span>`).join('')}
-        <span class="wkm" ${r.met ? 'aria-label="이 주 목표 달성"' : 'aria-hidden="true"'}>${r.met ? icon('trophy') : r.n ? `<small>${r.n}</small>` : ''}</span></div>`).join('')}
+        <span class="wkm" ${r.met ? 'role="img" aria-label="이 주 목표 달성"' : 'aria-hidden="true"'}>${r.met ? icon('trophy') : r.n ? `<small>${r.n}</small>` : ''}</span></div>`).join('')}
       <div class="st-cal-legend"><span><i class="on"></i>운동한 날</span><span><i class="pr">${icon('star')}</i>기록 갱신</span><span><i class="chain"></i>연속</span><span><i class="wkm">${icon('trophy')}</i>주 ${ac.goal}회 달성</span></div>
     </div>
     <div class="st-cal-sum">

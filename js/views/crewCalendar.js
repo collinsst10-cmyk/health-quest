@@ -64,7 +64,7 @@ export function calendarPages({ members, ava, hidden }) {
     const all = crewN >= 2 && new Set(list.map(x => x.m.id)).size >= crewN;
     const out = !d.startsWith(cal.month);
     const label = `${parseKey(d).getMonth() + 1}월 ${parseKey(d).getDate()}일${list.length ? ` ${list.map(x => x.m.nickname).join(', ')} 운동` : ''}${all ? ', 전원 출석' : ''}${mt ? `, 크루 모임 ${mt.map(x => x.m.title).join(', ')}` : ''}`;
-    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''} ${all ? 'all' : ''} ${mt ? 'meet' : ''}" data-action="cal-pick" data-v="${d}" aria-label="${esc(label)}">
+    return `<button type="button" class="cc-cell ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === cal.sel ? 'sel' : ''} ${d > today ? 'future' : ''} ${list.length ? 'hit' : ''} ${all ? 'all' : ''} ${mt ? 'meet' : ''}" data-action="cal-pick" data-v="${d}" ${list.length ? `data-n="${list.length}"` : ''} aria-label="${esc(label)}">
       <span class="cc-n">${parseKey(d).getDate()}${mt ? '<i class="cc-mt" aria-hidden="true">📅</i>' : ''}</span>${all ? '<i class="cc-all">전원</i>' : ''}${list.slice(0, 3).map(x => tag(x, d)).join('')}${list.length > 3 ? `<span class="cc-more">+${list.length - 3}</span>` : ''}</button>`;
   };
 
@@ -94,6 +94,24 @@ export function calendarPages({ members, ava, hidden }) {
 
   cal.last = { days, rw, ava, me, loaded: !!rows, meets };
   return { grid };
+}
+
+/**
+ * 달력과 꾸준왕이 한 화면에 다 들어오게: 넘치면 칸마다 보이는 이름표를 3개 → 2개 → 1개로 줄이고 나머지는 「+n」으로 (2026-12-22)
+ * page: 달력이 든 쪽, room: 한 화면 높이
+ */
+export function fitCalendar(page, room) {
+  if (!page?.querySelector('.cc-grid')) return;
+  for (let max = 2; max >= 1 && page.scrollHeight > room + 1; max--) {
+    page.querySelectorAll('.cc-cell[data-n]').forEach(cell => {
+      const names = [...cell.querySelectorAll('.cc-name')];
+      if (names.length <= max) return;
+      names.slice(max).forEach(x => x.remove());
+      let more = cell.querySelector('.cc-more');
+      if (!more) { more = document.createElement('span'); more.className = 'cc-more'; cell.append(more); }
+      more.textContent = `+${+cell.dataset.n - max}`;
+    });
+  }
 }
 
 /** 예전 한 덩어리 모양 (데스크톱·시험용) */

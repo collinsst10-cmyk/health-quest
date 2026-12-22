@@ -24,7 +24,7 @@ body.home-white .top-avatar,
 .bell-dot { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #e92332; box-shadow: 0 0 0 2px #fff; }
 body.home-white .top-avatar { font-size: .9rem; }
 body.home-white .nav { background: rgba(255, 255, 255, .94); border-color: #eef0f2; box-shadow: 0 -6px 24px -18px rgba(20, 24, 30, .25); }
-body.home-white .nav-item { color: #8b9199; }
+body.home-white .nav-item { color: #666d76; }
 body.home-white .nav-item[aria-current="page"] { color: #e92332; background: none; }
 body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; border-color: #e7e9ec; box-shadow: 0 8px 24px -8px rgba(20, 24, 30, .25); }
 

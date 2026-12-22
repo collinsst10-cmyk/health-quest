@@ -105,3 +105,7 @@
 .hm-coach span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-coach .ico { flex: none; width: 15px; height: 15px; color: var(--wp-red, #e51e2a); }
 .co-plan strong small { margin-left: 8px; color: #6b7078; font-size: .74rem; font-weight: 700; }
+/* 홈 사진의 머리가 카드 위로 올라와 글자 끝과 화살표를 가리지 않게, 머리 앞에서 끝낸다 */
+@media (max-width: 959px) { .hm-coach { max-width: 60%; } }
+/* 낮은 화면에서 홈의 설명 줄은 숨기지만, 트레이너로 가는 유일한 길이라 남긴다 */
+@media (max-width: 959px) and (max-height: 680px) { .hm-p1 .hm-lead.hm-coach { display: flex; min-height: 28px; font-size: .76rem; } }

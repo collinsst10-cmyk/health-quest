@@ -21,6 +21,7 @@ const assets = [
   './js/router.js',
   './js/social/payload.js',
   './js/social/social.js',
+  './js/vendor/supabase.js',
   './js/ui/charts.js',
   './js/ui/components.js',
   './js/ui/format.js',

@@ -43,9 +43,16 @@ function navCrewBadge() {
   const n = chatUnread();
   return n ? `<i class="nav-badge" aria-label="안 읽은 크루 채팅 ${n}개">${n > 99 ? '99+' : n}</i>` : '';
 }
+// 휴대폰 아래 메뉴는 그림만 보이므로 화면 읽기 기능이 읽을 이름을 붙인다
+function navLabel(r) {
+  if (r.id === 'training' && getState().active) return `${r.ko}, 운동 중`;
+  if (r.id !== 'community') return !r.tab || r.ko.includes(r.tab) ? r.ko : `${r.tab} (${r.ko})`; // 보이는 글자가 이름에 들어가게
+  const n = chatUnread();
+  return social.incoming ? `${r.ko}, 받은 친구 요청 ${social.incoming}건` : n ? `${r.ko}, 안 읽은 채팅 ${n}개` : r.ko;
+}
 function renderNav() {
   navEl.innerHTML = ROUTES.filter(r => !r.hidden).map(r => `
-    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
+    <a href="#/${r.id}" class="nav-item ${r.mobile ? '' : 'desk-only'}" data-route="${r.id}" aria-label="${navLabel(r)}" ${(r === route || (route?.id === 'routine' && r.id === 'training')) ? 'aria-current="page"' : ''}>
       ${icon(r.icon)}<span class="nav-en">${r.en}</span><span class="nav-ko">${r.ko}</span>${r.tab ? `<span class="nav-tab">${r.tab}</span>` : ''}
       ${r.id === 'training' && getState().active ? '<i class="live-dot" aria-label="운동 중"></i>' : ''}${r.id === 'community' ? navCrewBadge() : ''}
     </a>`).join('');
@@ -54,6 +61,10 @@ function renderNav() {
   const sub = route && route.id !== 'home';
   document.body.classList.toggle('top-sub', !!sub);
   topTitle.textContent = sub ? (viewEl.querySelector('[data-top-title]')?.dataset.topTitle || route.ko) : '';
+  // 화면 안에 큰 제목이 없으면 위쪽 제목이 그 화면의 제목이다 (화면 읽기 기능)
+  const ownTitle = [...viewEl.querySelectorAll('h1')].some(h => h.offsetParent);
+  if (sub && !ownTitle) { topTitle.setAttribute('role', 'heading'); topTitle.setAttribute('aria-level', '1'); topTitle.removeAttribute('aria-hidden'); }
+  else { topTitle.removeAttribute('role'); topTitle.removeAttribute('aria-level'); topTitle.setAttribute('aria-hidden', 'true'); }
   // 운동 탭은 화면 안에 「부위」·「기록으로」 버튼이 있어 위쪽 뒤로가기를 겹쳐 두지 않는다
   topBack.hidden = !(sub && params.toString()) || route.id === 'training';
   topActions.innerHTML = `

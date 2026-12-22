@@ -8,7 +8,7 @@ import { installEnv, openInstallGuide } from '../ui/install.js';
 import { getState, updateProfile, updateSettings, exportAll, exportCsv, importAll, resetAll } from '../workout/state.js';
 import { doneSessions, sessionSummary } from '../workout/calc.js';
 import { dur } from '../ui/format.js';
-import { todayKey, weekStart } from '../utils/date.js';
+import { todayKey, addDays } from '../utils/date.js';
 import { social, linkProvider, providersOf, errText } from '../social/social.js';
 import { account, syncNow } from '../sync/sync.js';
 import { confirmLogout } from './login.js';
@@ -126,9 +126,9 @@ export function render(root, st) {
   const totalSec = done.reduce((n, x) => n + sessionSummary(x).durationSec, 0);
   const sets = done.reduce((n, x) => n + sessionSummary(x).sets, 0);
   const env = installEnv();
-  // 이번 주(월~일) 운동한 날 수 — 주간 목표 대비
+  // 최근 7일(오늘 포함) 운동한 날 수 — 주간 목표 대비. 홈·나의 현황과 같은 기준(사용자 결정)이라 숫자가 서로 같다
   const today = todayKey();
-  const weekDays = new Set(done.filter(x => x.date >= weekStart(today) && x.date <= today).map(x => x.date)).size;
+  const weekDays = new Set(done.filter(x => x.date > addDays(today, -7) && x.date <= today).map(x => x.date)).size;
   const goal = Math.max(1, s.weeklyGoal || 1);
   const pct = Math.min(100, Math.round(weekDays / goal * 100));
   const mins = Math.round(totalSec / 60);
@@ -147,7 +147,7 @@ export function render(root, st) {
         <button type="button" class="btn ghost sm my-edit" data-action="edit-profile">편집</button>
       </div>
       <div class="my-week${weekDays >= goal ? ' is-done' : ''}">
-        <div class="mw-top"><span>이번 주 목표</span><b>${weekDays}<i>/${goal}일</i></b></div>
+        <div class="mw-top"><span>최근 7일 목표</span><b>${weekDays}<i>/${goal}일</i></b></div>
         <div class="mw-bar"><span style="width:${pct}%"></span></div>
       </div>
     </section>

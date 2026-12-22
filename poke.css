@@ -4,14 +4,14 @@
 .pk-btn span { font-size: 1.05rem; }
 .pk-sheet { display: grid; gap: 12px; padding-bottom: 6px; }
 .pk-preview { display: grid; gap: 3px; padding: 12px 14px; border-radius: 18px; background: #f1f2f4; }
-.pk-app { color: #8b9199; font-size: .66rem; font-weight: 800; letter-spacing: .04em; }
+.pk-app { color: #666d76; font-size: .66rem; font-weight: 800; letter-spacing: .04em; }
 .pk-preview b { font-size: .92rem; font-weight: 900; }
 .pk-preview small { color: #4a5058; font-size: .86rem; font-weight: 600; overflow-wrap: anywhere; }
 .pk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pk-chips button { min-height: 40px; padding: 0 13px; border: 1.5px solid #e3e5e8; border-radius: 999px; background: #fff; color: #17191d; font: 800 .84rem/1 var(--font, inherit); cursor: pointer; }
 .pk-chips button.on { border-color: #e51e2a; background: #fff1f2; color: #e51e2a; }
 .pk-input { width: 100%; min-height: 46px; }
-.pk-note { margin: 0; color: #6b7078; font-size: .8rem; font-weight: 700; line-height: 1.45; }
+.pk-note { margin: 0; color: #626871; font-size: .8rem; font-weight: 700; line-height: 1.45; }
 .pk-note.warn { color: #c2410c; }
 .pk-send { width: 100%; min-height: 52px; background: #e51e2a !important; border-color: #e51e2a !important; color: #fff !important; font-weight: 900; }
 .pk-send:disabled { opacity: .4; }
@@ -29,6 +29,6 @@
 .pk-recv-ico { font-size: 1.1rem; }
 .pk-recv-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
 .pk-recv-txt b { color: #17191d; font-size: .88rem; font-weight: 900; }
-.pk-recv-txt small { color: #6b7078; font-size: .72rem; font-weight: 700; }
+.pk-recv-txt small { color: #626871; font-size: .72rem; font-weight: 700; }
 .pk-recv .switch { background: #dfe2e6; }
 .pk-recv .switch:checked { background: #e51e2a; }

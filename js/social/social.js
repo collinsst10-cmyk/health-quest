@@ -11,7 +11,6 @@ import { startAccountSync, stopAccountSync, flushBeforeLogout, forgetDevice } fr
 import { openSheet, choose } from '../ui/sheet.js';
 import { toast } from '../ui/components.js';
 
-const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const TOMB_KEY = 'zt.social.tomb.v1';      // 이 기기에서 삭제한 세션 id (서버 정리 대기)
 const INVITE_KEY = 'zt.social.invite.v1';  // 로그인 전에 받은 초대 코드
 const SYNC_DAYS = 180;
@@ -55,12 +54,26 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 export async function initSocial() {
   watchSessions();
   if (!configured) return;
+  await connect();
+  window.addEventListener('online', () => { retryNow(); if (sb) refreshCatalog().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) retryNow(); });
+}
+
+let connecting = false;
+async function connect() {
+  if (connecting) return;
+  connecting = true;
+  clearTimeout(retryTimer);
   try {
-    const { createClient } = await import(CDN);
-    // 관리자 구글 로그인에서 돌아온 주소(?admin=1)의 인증 코드는 관리자 클라이언트(js/social/adminAuth.js)가 처리한다
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: !adminReturn(), autoRefreshToken: true } });
-    // 콜백 안에서 다른 Supabase 호출을 기다리면 교착될 수 있어 다음 틱으로 넘긴다
-    sb.auth.onAuthStateChange((event, session) => setTimeout(() => onAuth(event, session), 0));
+    if (!sb) {
+      const { createClient } = await import('../vendor/supabase.js');
+      // 관리자 구글 로그인에서 돌아온 주소(?admin=1)의 인증 코드는 관리자 클라이언트(js/social/adminAuth.js)가 처리한다
+      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: !adminReturn(), autoRefreshToken: true } });
+      // 콜백 안에서 다른 Supabase 호출을 기다리면 교착될 수 있어 다음 틱으로 넘긴다.
+      // INITIAL_SESSION은 아래 getSession이 처리하므로 건너뛴다 — 인터넷이 약해 로그인 갱신에 실패하면 이 신호가 「로그아웃」처럼 와서
+      // 로그인한 회원에게 로그인 화면이 떴다.
+      sb.auth.onAuthStateChange((event, session) => { if (event !== 'INITIAL_SESSION') setTimeout(() => onAuth(event, session), 0); });
+    }
     const urlErr = new URLSearchParams(location.search).get('error_description');
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
@@ -68,13 +81,26 @@ export async function initSocial() {
     afterLinkReturn(data.session?.user, urlErr);
     await onAuth('INITIAL', data.session);
     await refreshCatalog().catch(() => {});
-    window.addEventListener('online', () => refreshCatalog().catch(() => {}));
   } catch (e) {
-    social.status = 'error';
-    social.error = errText(e);
+    // 기다리는 사이 자동 갱신이 먼저 성공했으면 그대로 둔다
+    if (social.status !== 'in') { social.status = 'error'; social.error = errText(e); retryLater(); }
     cleanAuthUrl();
     notify();
-  }
+  } finally { connecting = false; }
+}
+
+// ---------- 연결 실패 뒤 다시 시도 ----------
+// 예전에는 켤 때 한 번 실패하면(지하 헬스장 등) 앱을 껐다 켤 때까지 크루·동기화가 멈춰 있었다.
+let retryTimer = 0, retryN = 0, setupFailed = false;
+function retryLater() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(retryNow, [5, 15, 30, 60, 120][Math.min(retryN++, 4)] * 1000); // 라이브러리가 실패를 60초쯤 기억하므로 너무 자주 묻지 않는다
+}
+function retryNow() {
+  if (social.status !== 'error' && !setupFailed) return;
+  if (document.hidden || navigator.onLine === false) return; // 돌아오거나 다시 연결되면 그때 한다
+  setupFailed = false;
+  connect();
 }
 
 // 이메일 인증 링크로 돌아왔을 때 주소의 ?code= 를 지운다 (해시 라우팅은 그대로)
@@ -116,7 +142,11 @@ async function onAuth(event, session) {
     await acceptPendingInvite();
     await refreshIncoming();
     await syncAll();
-  } catch (e) { console.warn('[social]', e); }
+    retryN = 0;
+  } catch (e) {
+    console.warn('[social]', e);
+    if (uid() === user.id) { lastUid = null; setupFailed = true; retryLater(); } // 준비가 끝까지 안 됐으면 조금 뒤 처음부터 다시
+  }
   notify();
 }
 
@@ -435,17 +465,27 @@ export async function loadOlderChat() {
     chat.more = rows.length === CHAT_PAGE;
   } catch (e) { toast(errText(e), 'warn'); } finally { chat.loading = false; notify(); }
 }
-/** 놓친 메시지 채우기 (다시 연결됐을 때·앱으로 돌아왔을 때) */
+/** 놓친 메시지 채우기 (다시 연결됐을 때·앱으로 돌아왔을 때) — 그 사이 지워진 메시지도 맞춘다 */
 export async function catchUpChat() {
   if (!sb || !uid() || !chat.list) return;
+  if (chat.err) { loadChat(true); return; } // 처음 불러오기가 실패했으면 최근 대화부터 다시
   try {
-    const top = chatTop();
-    const rows = must(await sb.from('crew_chat').select('id,user_id,body,deleted,created_at').gt('id', top).order('id').limit(200));
+    const first = chat.list.find(x => !x.pending)?.id || 0;
+    for (let i = 0; i < 5; i++) {
+      const rows = must(await sb.from('crew_chat').select('id,user_id,body,deleted,created_at').gt('id', chatTop()).order('id').limit(CATCH_UP));
+      if (!chat.list) return;
+      if (rows.length) chat.list = mergeMessages(chat.list, rows.map(r => ({ ...r, id: Number(r.id) })));
+      if (rows.length < CATCH_UP) break;
+    }
+    const gone = must(await sb.from('crew_chat').select('id').gte('id', first).eq('deleted', true).order('id', { ascending: false }).limit(200));
     await loadChatReads();
-    if (rows.length) chat.list = mergeMessages(chat.list, rows.map(r => ({ ...r, id: Number(r.id) })));
+    if (!chat.list) return;
+    const have = new Set(chat.list.map(x => x.id));
+    chat.list = mergeMessages(chat.list, gone.map(r => ({ id: Number(r.id), deleted: true, body: '-' })).filter(r => have.has(r.id)));
     notify();
   } catch (e) { console.warn('[chat]', e); }
 }
+const CATCH_UP = 200;
 export async function sendChat(body) {
   if (!sb || !uid()) throw Error('login');
   const id = Number(must(await sb.rpc('send_crew_chat', { p_body: body })));
@@ -459,8 +499,11 @@ export async function markChatRead() {
   const me = uid();
   if (!sb || !me || !top || readBusy || (chat.reads.get(me) || 0) >= top) return;
   readBusy = true;
+  const before = chat.reads.get(me) || 0;
   chat.reads.set(me, top);
-  try { must(await sb.rpc('read_crew_chat', { p_last: top })); } catch (e) { console.warn('[chat] read', e); } finally { readBusy = false; }
+  try { must(await sb.rpc('read_crew_chat', { p_last: top })); }
+  catch (e) { console.warn('[chat] read', e); if (chat.reads.get(me) === top) chat.reads.set(me, before); } // 서버에 못 남겼으면 다음에 다시
+  finally { readBusy = false; }
 }
 export async function deleteChat(id) {
   if (!sb || !uid()) throw Error('login');
@@ -487,6 +530,8 @@ function startChat() {
   chatCh = sb.channel('crew-chat')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_chat' }, ({ new: r }) => {
       if (!r?.id || !chat.list) return;
+      // 아직 안 불러온 옛 메시지가 바뀐 것(삭제)은 넣지 않는다 — 넣으면 그 사이 대화가 빈 채로 이어져 보인다
+      if (Number(r.id) < (chat.list.find(x => !x.pending)?.id || 0)) return;
       chat.list = mergeMessages(chat.list, [{ ...r, id: Number(r.id) }]);
       chatNotify();
     })
