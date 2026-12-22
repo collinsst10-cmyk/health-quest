@@ -4,7 +4,7 @@ import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
 import { openLibrary } from './library.js';
-import { loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js';
+import { nextText, loggerAction, loggerInput, loggerSort, exercisePage } from './logger.js';
 import { groupOf, nextInRound, roundStart } from '../workout/superset.js';
 import { prLabel } from './shared.js';
 import { getState, subscribe, workout, sessionActions as A, elapsedSec, restTiming, records, routines, sessions as Sx, routineLastRun, exById, updateSettings, canReopen } from '../workout/state.js';
@@ -112,7 +112,7 @@ function liveView(st) {
         <span data-clock="rest">${ended ? `+${clock(overtime)}` : clock(left)}</span>
         <button type="button" class="rest-total ${ui.restPick ? 'on' : ''}" aria-expanded="${!!ui.restPick}" data-action="rest-set" aria-label="휴식 시간 바꾸기 (지금 ${secText(s.rest.total)})">설정 ${clock(s.rest.total)} ${icon('chevron')}</button>
       </div>
-      <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${isFilled(nextSet, nextExercise.track) ? esc(withUnit(exUnit(nextExercise.exId), () => setText(nextSet, nextExercise.track))) : ''}</em>` : '<b>남은 세트 없음</b>'}</div>
+      <div class="rest-next"><small>다음</small>${nextExercise ? `<b>${esc(nextExercise.name)} · ${nextNumber}</b> <em>${esc(nextText(nextExercise, nextSet, s))}</em>` : '<b>남은 세트 없음</b>'}</div>
       ${ui.restPick && !ui.restMini ? `<div class="rest-presets" role="group" aria-label="휴식 시간 고르기">${REST_PRESETS.map(x => `<button type="button" class="rest-chip ${s.rest.total === x ? 'on' : ''}" data-action="rest-preset" data-v="${x}">${clock(x)}</button>`).join('')}</div>` : ''}
       <div class="rest-adj" role="group" aria-label="휴식 시간 조절">
         ${[-30, -10, 10, 30].map(d => `<button type="button" class="rest-chip" ${d === -30 ? 'id="rest-less"' : d === 30 ? 'id="rest-add"' : ''} data-action="rest-adj" data-v="${d}" ${d < 0 && ended ? 'disabled' : ''} aria-label="${d < 0 ? `${-d}초 줄이기` : `${d}초 늘리기`}">${d < 0 ? '−' : '+'}${Math.abs(d)}<i>초</i></button>`).join('')}
@@ -163,6 +163,7 @@ function resultView(st) {
     ${party ? `<div class="rs-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}
     <div class="rs-check" aria-hidden="true">${icon('check')}</div>
     <h1>운동을 완료했어요!</h1>
+    <p class="rs-saved">기록은 운동일지에 저장됐어요</p>
     <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 <span>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span></p>
     <div class="rs-stats">
       <div>${icon('timer')}<small>운동 시간</small><b>${minutes}<i>분</i></b></div>
@@ -174,7 +175,7 @@ function resultView(st) {
     ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}${prUp(e)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     ${compareHtml(st, s, sm)}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
-    <button type="button" class="btn primary big rs-save" data-action="close-result">기록 저장하기</button>
+    <button type="button" class="btn primary big rs-save" data-action="close-result">확인</button>
     ${canReopen(s) ? `<button type="button" class="rs-reopen" data-action="reopen" data-id="${esc(s.id)}">${icon('back')} 아직 안 끝났어요 · 이어서 운동하기</button>` : ''}
     <div class="rs-links">
       <button type="button" data-action="share">${icon('share')} 공유</button>
@@ -450,7 +451,7 @@ export function onAction(action, el, root, st) {
       toast(r.reason === 'active' ? '진행 중인 운동이 있어요' : '끝낸 지 오래된 기록은 「수정」으로 고쳐 주세요', 'warn');
       return true;
     }
-    case 'close-result': ui.resultId = null; toast('운동 기록을 저장했어요'); window.scrollTo(0, 0); return true;
+    case 'close-result': ui.resultId = null; window.scrollTo(0, 0); location.hash = '#/home'; return false;
     case 'result-note': {
       const sess = st.sessions.find(x => x.id === ui.resultId);
       promptSheet('운동 메모', { value: sess?.note || '', multiline: true, maxlength: 500 }).then(v => { if (v != null) Sx.update(sess.id, { note: v.trim() }); });

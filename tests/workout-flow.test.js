@@ -117,7 +117,7 @@ test('유산소는 시간·거리·속도·경사로 기록하고 볼륨에 넣�
   assert.equal(r.session.exercises[0].sets[0].km, null, '재지 않은 거리는 비워 둔다');
   assert.equal(getState().sessions.at(-1).status, 'done');
   assert.match(page(), /운동을 완료했어요![\s\S]*2종목[\s\S]*운동 시간[\s\S]*총 볼륨[\s\S]*600<i>kg[\s\S]*총 세트[\s\S]*2<i>세트/);
-  assert.match(page(), /오늘의 운동 메모[\s\S]*기록 저장하기[\s\S]*자세히 보기/);
+  assert.match(page(), /오늘의 운동 메모[\s\S]*data-action="close-result">확인[\s\S]*자세히 보기/);
 
 });
 

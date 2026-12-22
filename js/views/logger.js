@@ -80,6 +80,16 @@ function reference(we, i, prev) {
   return null;
 }
 
+/** 휴식 화면의 「다음」: 넣은 값, 없으면 완료할 때 채워질 참고값 (예: 65kg × 9) */
+export function nextText(we, set, session) {
+  if (!we || !set) return '';
+  return inEx(we, () => {
+    if (isFilled(set, we.track)) return setText(set, we.track);
+    const ref = reference(we, we.sets.indexOf(set), lastPerformance(getState().sessions, we.exId, session.id, session.startedAt));
+    return ref ? setText({ ...ref.set, kg: set.kg ?? ref.set.kg, reps: set.reps ?? ref.set.reps }, we.track) : '';
+  });
+}
+
 function isPR(set, we, best) {
   if (!set.done || set.kind === 'W' || !best) return false;
   if (we.track === 'wr') return e1rm(+set.kg, +set.reps) > (best.e1rm || 0) + 1e-9 && (best.e1rm || 0) > 0;
@@ -184,6 +194,12 @@ function loggerAction0(action, el, t, session) {
       if (getState().settings.vibrate) navigator.vibrate?.(8);
       return true;
     case 'add-set': A.addSet(t, weId); return true;
+    case 'drop-set': {
+      // 마지막 남은 세트를 하나 뺀다 (완료한 세트는 건드리지 않는다)
+      const last = spareSet(we);
+      if (last) A.deleteSet(t, weId, last.id);
+      return true;
+    }
     case 'we-unit': {
       const u = el.dataset.v;
       if (u !== 'kg' && u !== 'lb' || u === exUnit(we.exId)) return true;
@@ -538,6 +554,9 @@ function padHtml(session, we, set, cur) {
   </div>`;
 }
 
+/** 「세트 빼기」로 뺄 세트: 아직 안 한 세트 중 맨 마지막. 하나뿐이면 빼지 않는다 */
+export const spareSet = we => (we?.sets.length > 1 && !we.sets.at(-1).done ? we.sets.at(-1) : null);
+
 function logTab(session, we, ex, cur, sel) {
   const st = getState();
   const prev = lastPerformance(st.sessions, we.exId, session.id, session.startedAt);
@@ -560,7 +579,7 @@ function logTab(session, we, ex, cur, sel) {
   const art = ex ? exerciseArt(ex) : '';
   const photo = art && !art.includes('muscle-picture') ? art : '';
   return `
-    <div class="wl-visual ${photo ? '' : 'solo'}">
+    <div class="wl-visual ${photo ? '' : 'solo'} ${done ? 'slim' : ''}">
       ${photo ? `<span class="wl-art">${photo}</span>` : ''}
       <span class="wl-muscle" role="img" aria-label="${esc(we.part)} 근육">${muscleTile(we.part)}</span>
     </div>
@@ -573,7 +592,8 @@ function logTab(session, we, ex, cur, sel) {
       ${rows}
       <div class="wl-add-row">
         <button type="button" class="wl-add" data-action="add-set">${icon('plus')} 세트 추가</button>
-        ${canWarmup(we) ? `<button type="button" class="wl-add wl-warm" data-action="add-warmup">${icon('plus')} 웜업 자동 추가</button>` : ''}
+        ${spareSet(we) ? `<button type="button" class="wl-add wl-drop" data-action="drop-set" aria-label="마지막 세트 빼기"><i aria-hidden="true">−</i> 세트 빼기</button>` : ''}
+        ${canWarmup(we) ? `<button type="button" class="wl-add wl-warm" data-action="add-warmup">${icon('plus')} 웜업 추가</button>` : ''}
       </div>
     </div>
     ${we.note ? `<button type="button" class="wl-note" data-we="${we.id}" data-action="we-note">${icon('note')} ${esc(we.note)}</button>` : ''}`;

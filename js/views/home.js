@@ -12,6 +12,7 @@ import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
 import { coachBrief } from './coach.js';
+import { startRoutine } from './routine.js';
 import { social, liveList } from '../social/social.js';
 
 const todayRoutine = st => st.routines.find(r => r.days?.includes(new Date().getDay()) && r.items.some(it => exById(it.exId)));
@@ -74,7 +75,7 @@ function page1(st, today) {
   const sub = active
     ? `<p class="hm-note">${esc(active.name)} 진행 중</p>`
     : doneToday ? `<button type="button" class="hm-again" data-action="start-main">${icon('play')} 한 번 더 운동하기</button>`
-    : routine ? `<p class="hm-note">오늘 루틴 <b>${esc(routine.name)}</b> · ${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분</p>` : '';
+    : routine ? `<button type="button" class="hm-routine" data-action="start-today" data-id="${esc(routine.id)}" aria-label="오늘 루틴 ${esc(routine.name)} 바로 시작">${icon('play')}<span>오늘 루틴 <b>${esc(routine.name)}</b></span><small>${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분</small></button>` : '';
 
   return `<section class="hm-page hm-p1" id="hm-p1" aria-label="홈">
     <header class="hm-hello">
@@ -191,9 +192,12 @@ function scrollToPage(n) {
   pages.scrollTo({ top: el.offsetTop - pages.offsetTop, behavior: reduce ? 'auto' : 'smooth' });
 }
 
-export function onAction(action) {
+export function onAction(action, el) {
   // 운동 시작하기: 세션은 아직 만들지 않고 부위 선택으로 간다 (첫 종목을 고를 때 시작)
   if (action === 'start-main') location.hash = '#/training';
+
+  // 오늘 요일에 배정한 루틴은 부위를 고르지 않고 바로 시작
+  if (action === 'start-today') startRoutine(el.dataset.id);
 
   if (action === 'to-p2') scrollToPage(2);
   if (action === 'to-p1') scrollToPage(1);

@@ -48,6 +48,9 @@ function weekStrip(st) {
   }).join('')}</div>`;
 }
 
+/** 루틴이 있으면 「시작」이 먼저 보이게, 새로 만들기는 목록 아래 작은 버튼으로 */
+const newBtn = (small = false) => `<button type="button" class="rt-new ${small ? 'sm' : ''}" data-action="new">${icon('plus')}<span><b>새 루틴 만들기</b>${small ? '' : '<small>이름을 정하고 운동을 담아요</small>'}</span></button>`;
+
 function listView(st) {
   const sorted = [...st.routines].sort((a, b) => (b.fav - a.fav) || a.name.localeCompare(b.name));
   const recent = doneSessions(st.sessions).slice(-3).reverse();
@@ -55,9 +58,8 @@ function listView(st) {
   <header class="wp-head"><h1>내 <em>루틴</em></h1>
     <button type="button" class="wp-tool" data-action="import">${icon('download')} 코드로 가져오기</button></header>
 
-  <button type="button" class="rt-new" data-action="new">${icon('plus')}<span><b>새 루틴 만들기</b><small>이름을 정하고 운동을 담아요</small></span></button>
-
-  ${sorted.length ? `${weekStrip(st)}<ul class="rt-list">${sorted.map(r => myCard(r, st)).join('')}</ul>`
+  ${sorted.length ? '' : newBtn()}
+  ${sorted.length ? `${weekStrip(st)}<ul class="rt-list">${sorted.map(r => myCard(r, st)).join('')}</ul>${newBtn(true)}`
     : '<div class="wp-empty">아직 만든 루틴이 없어요. 새로 만들거나 아래 추천 루틴에서 시작해 보세요.</div>'}
 
   <section class="rt-sec">
@@ -144,7 +146,7 @@ function begin(opts) {
   if (r.ok) location.hash = '#/training';
   else toast(r.reason === 'active' ? '진행 중인 운동이 있습니다' : '운동을 시작할 수 없습니다', 'warn');
 }
-const startRoutine = id => begin({ routineId: id });
+export const startRoutine = id => begin({ routineId: id });
 
 /** 새 루틴은 이름부터 정한다(사용자 요청: 이름 설정 꼭 넣기). 비우면 다시 묻는다. 취소하면 null */
 async function askName(value) {

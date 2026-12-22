@@ -156,7 +156,8 @@ export function render(root, st) {
       <div><b>${timeBig}</b><small>총 운동 시간</small></div>
       <div><b>${sets}<i>세트</i></b><small>완료 세트</small></div>
     </div>
-    ${done.length ? '' : '<p class="my-hint">운동을 마치고 「운동 완료」를 누르면 여기에 쌓여요</p>'}
+    <nav class="my-jump" aria-label="설정 바로 가기">${['운동', '휴식 타이머', '화면 및 알림', '계정 · 개인정보', '데이터'].map(t => `<button type="button" data-action="jump" data-v="${t}">${{ '휴식 타이머': '휴식', '화면 및 알림': '알림', '계정 · 개인정보': '계정' }[t] || t}</button>`).join('')}</nav>
+    ${done.length ? '' : '<p class="my-hint">운동을 마치고 「종료·저장」을 누르면 여기에 쌓여요</p>'}
     ${p.goal ? `<p class="my-goal">${icon('trophy')} ${esc(p.goal)}</p>` : ''}
 
 ${recordSettings(s)}
@@ -165,7 +166,6 @@ ${recordSettings(s)}
       ${navigator.wakeLock ? toggle('wakeLock', s.wakeLock, '운동 중 화면 켜두기') : row('운동 중 화면 켜두기', '<em class="muted sm">이 브라우저 미지원</em>')}
       ${navigator.vibrate ? toggle('vibrate', s.vibrate, '진동 피드백', '세트 완료·휴식 종료') : ''}
       ${window.Notification ? toggle('notify', s.notify, '휴식 종료 알림', notifyHint()) : ''}
-      ${row('화면 모드', seg('theme', s.theme, [['dark', '다크'], ['light', '라이트'], ['system', '시스템']]))}
     </div>
 
     <h2 class="set-title">앱</h2>
@@ -264,6 +264,11 @@ function shrink(file) {
 export function onAction(action, el, root, st) {
   const { profile: p, settings: s } = st;
   switch (action) {
+    case 'jump': {
+      const t = [...document.querySelectorAll('.my .set-title')].find(x => x.textContent === el.dataset.v);
+      t?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return false;
+    }
     case 'nickname':
       promptSheet('닉네임', { value: p.nickname, maxlength: 12 }).then(v => { if (v?.trim()) updateProfile({ nickname: v.trim() }); });
       return false;

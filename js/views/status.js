@@ -306,6 +306,11 @@ function pageLoad(a, ac) {
       <h2 id="st-parts">부위 균형 <small>최근 4주 세트</small></h2>
       <ul class="st-parts">${a.parts.map(p => `<li class="${p.sets ? '' : 'zero'} ${a.missing.includes(p.part) ? 'miss' : ''}"><span>${p.part}</span><i style="--w:${(p.sets / maxSets * 100).toFixed(0)}%"></i><b>${p.sets}</b></li>`).join('')}</ul>
     </section>
+    <nav class="st-links" aria-label="더 자세히 보기">
+      <a href="#/analytics">${icon('analytics')}운동분석</a>
+      <a href="#/growth">${icon('body')}신체 성장</a>
+      <a href="#/body">${icon('edit')}몸 기록</a>
+    </nav>
   </section>`;
 }
 

@@ -1762,3 +1762,37 @@ body:not([data-mode="admin"]) .sheet .input { background: #f1f2f4; border-color:
   .an .part-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .sheet:focus { outline: none; }
+/* ---------- 12-22 사용성 점검 ---------- */
+/* 첫 세트를 끝낸 뒤에는 그림을 줄여 세트 표가 더 보이게 (큰 그림은 「정보」 탭) */
+@media (max-width: 959px) {
+  .wl-visual.slim, .wl-visual.solo.slim { height: 84px; }
+  @media (max-height: 800px) { .wl-visual:not(.slim) { height: 112px; } }
+}
+.wl-add-row .wl-add { white-space: nowrap; }
+.wl-drop { border-left: 1px solid #f0f1f3; }
+.wl-drop i { font-style: normal; font-size: 1.1rem; line-height: 1; }
+.wp-today {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; width: 100%; margin: 0 0 10px; padding: 9px 9px 9px 16px;
+  border: 1.5px solid var(--wp-red); border-radius: 18px; background: #fff6f6; color: var(--wp-ink); text-align: left; font-family: var(--font); cursor: pointer;
+}
+.wp-today span { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.wp-today small { flex: none; color: #b3141e; font-size: .76rem; font-weight: 800; }
+.wp-today b { overflow: hidden; font-size: .98rem; font-weight: 900; white-space: nowrap; text-overflow: ellipsis; }
+.wp-today em { flex: none; color: #5d636b; font-size: .74rem; font-style: normal; font-weight: 600; }
+.wp-today i { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px; border-radius: 99px; background: var(--wp-red); color: #fff; font-size: .86rem; font-style: normal; font-weight: 800; }
+.wp-today .ico { width: 11px; height: 11px; fill: currentColor; }
+.rt-new.sm { justify-content: center; gap: 7px; margin: 0 0 18px; padding: 12px; background: var(--wp-gray); color: var(--wp-ink); box-shadow: none; }
+.rt-new.sm > .ico { width: 17px; height: 17px; padding: 0; background: none; color: var(--wp-red); }
+.rt-new.sm b { font-size: .92rem; font-weight: 800; }
+.st-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.st-links a { display: grid; justify-items: center; gap: 5px; padding: 12px 4px; border-radius: 16px; background: var(--wp-gray); color: var(--wp-ink); font-size: .84rem; font-weight: 800; text-decoration: none; }
+.st-links .ico { width: 20px; height: 20px; color: var(--wp-red); }
+.my-jump { display: flex; gap: 6px; margin: 14px 0 0; overflow-x: auto; scrollbar-width: none; }
+.my-jump::-webkit-scrollbar { display: none; }
+.my-jump button { flex: 1 0 auto; min-height: 40px; padding: 0 13px; border: 0; border-radius: 99px; background: var(--wp-gray); color: var(--wp-ink); font: 700 .84rem var(--font); cursor: pointer; }
+.my .set-title { scroll-margin-top: calc(var(--top-h) + 10px); }
+.rs-saved { margin: 8px 0 0; color: #5d636b; font-size: .8rem; font-weight: 600; text-align: center; }
+.toast.gold { background: #b3141e; color: #fff !important; }
+@media (max-width: 380px) { .wp-today em { display: none; } }
+@media (max-width: 959px) and (max-height: 700px) { .st-links a { grid-auto-flow: column; padding: 11px 4px; } .st-links .ico { width: 16px; height: 16px; } }
+@media (max-width: 959px) and (max-height: 660px) { .st-p-load { gap: 8px; } .st-p-load .st-lifted { padding-block: 10px; } .st-p-load .st-lifted p { display: none; } .st-links { margin-top: 0; } }

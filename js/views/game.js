@@ -3,7 +3,7 @@ import { esc } from '../utils/dom.js';
 import { todayKey } from '../utils/date.js';
 import { exById } from '../workout/state.js';
 import { computeGrowth, MUSCLE_BY_ID, stageFor } from '../game/growth.js';
-import { celebrate } from '../ui/components.js';
+import { celebrate, toast } from '../ui/components.js';
 
 const ART = './assets/game/';
 let cache = { sessions: null, custom: null, day: null, value: null };
@@ -50,17 +50,18 @@ export function checkLevelUp(st, silent = false) {
   writeSeen(now);
   if (!seen || silent) return; // 처음 열었을 때는 지금 레벨을 기준으로 삼는다
   const upMuscles = Object.entries(now.muscles).filter(([k, lv]) => lv > (seen.muscles?.[k] || 1)).map(([k, lv]) => `${MUSCLE_BY_ID[k].ko} Lv.${lv}`);
-  if (now.lv > seen.lv) {
-    const from = stageFor(seen.lv), to = stageFor(now.lv);
-    const evolved = to.index > from.index;
+  // 단계가 바뀔 때만 크게 축하하고, 레벨이 오른 것은 위쪽 알림으로 알린다 (운동 결과 화면을 가리지 않게)
+  const from = stageFor(seen.lv), to = stageFor(now.lv);
+  if (now.lv > seen.lv && to.index <= from.index) toast(`레벨 업! Lv.${seen.lv} → Lv.${now.lv}${upMuscles.length ? ` · ${upMuscles.slice(0, 2).join(' · ')}` : ''}`, 'gold');
+  else if (now.lv > seen.lv) {
     celebrate({
       kind: 'levelup',
-      kicker: evolved ? 'EVOLUTION' : 'LEVEL UP',
+      kicker: 'EVOLUTION',
       title: `Lv.${seen.lv} → Lv.${now.lv}`,
-      sub: evolved ? `「${to.title}」 단계로 성장했다!` : upMuscles.length ? upMuscles.slice(0, 3).join(' · ') : '한 단계 더 강해졌다!',
+      sub: `「${to.title}」 단계로 성장했다!`,
       visual: `<img class="burst-char" src="${stageSrc(to)}" alt="">`,
     });
   } else if (upMuscles.length) {
-    celebrate({ kind: 'levelup', kicker: 'MUSCLE UP', title: upMuscles[0], sub: upMuscles.slice(1, 4).join(' · ') || '꾸준함이 근육이 된다', visual: '' });
+    toast(`근육 레벨 업! ${upMuscles.slice(0, 3).join(' · ')}`, 'gold');
   }
 }

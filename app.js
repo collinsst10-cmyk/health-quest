@@ -43,7 +43,7 @@ function navCrewBadge() {
   const n = chatUnread();
   return n ? `<i class="nav-badge" aria-label="안 읽은 크루 채팅 ${n}개">${n > 99 ? '99+' : n}</i>` : '';
 }
-// 휴대폰 아래 메뉴는 그림만 보이므로 화면 읽기 기능이 읽을 이름을 붙인다
+// 휴대폰 아래 메뉴의 짧은 이름 대신 화면 읽기 기능이 읽을 이름을 붙인다
 function navLabel(r) {
   if (r.id === 'training' && getState().active) return `${r.ko}, 운동 중`;
   if (r.id !== 'community') return !r.tab || r.ko.includes(r.tab) ? r.ko : `${r.tab} (${r.ko})`; // 보이는 글자가 이름에 들어가게

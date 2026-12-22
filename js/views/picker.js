@@ -8,7 +8,8 @@ import { shortDate } from '../utils/date.js';
 import { matchExercise } from '../data/exerciseDb.js';
 import { BODY_PARTS, bodyPartById, bodyPartImage, inBodyPart, bodyPartOf, equipKind, EQUIP_KINDS } from '../data/bodyParts.js';
 import { getState, allExercises, exById, workout, sessionActions as A, elapsedSec, toggleFavExercise } from '../workout/state.js';
-import { lastPerformance } from '../workout/calc.js';
+import { lastPerformance, estimateMinutes } from '../workout/calc.js';
+import { startRoutine } from './routine.js';
 import { subPartsOf, subPartById } from '../data/subParts.js';
 import { tierOf, TIER_INFO, TIER_ORDER, TIER_BASIS, TIER_SOURCES } from '../data/exerciseTiers.js';
 
@@ -75,6 +76,14 @@ function searchResults(st) {
   return exList(st, list, `「${ui.q}」에 맞는 운동이 없습니다`);
 }
 
+/** 오늘 요일에 배정한 루틴이 있으면 부위를 고르지 않고 바로 시작 */
+function todayRow(st) {
+  const r = st.active ? null : st.routines.find(x => x.days?.includes(new Date().getDay()) && x.items.some(it => exById(it.exId)));
+  if (!r) return '';
+  return `<button type="button" class="wp-today" data-action="wp-routine" data-id="${esc(r.id)}">
+    <span><small>오늘 루틴</small><b>${esc(r.name)}</b><em>${r.items.length}종목 · 약 ${estimateMinutes(r.items, st.settings.restDefault)}분</em></span><i>${icon('play')} 시작</i></button>`;
+}
+
 function partsHtml(st) {
   // 한 화면에 8개 부위: 2열 4줄의 같은 크기 카드가 남은 높이를 나눠 채운다 (스크롤 없음)
   const card = (bp, i) => `<a href="#/training?part=${bp.id}" class="wp-card" data-part="${bp.id}">
@@ -92,7 +101,7 @@ function partsHtml(st) {
         <button type="button" class="wp-tool icon ${searching ? 'on' : ''}" data-action="wp-search" aria-expanded="${searching}" aria-label="${searching ? '검색 닫기' : '전체 운동 검색'}">${icon(searching ? 'x' : 'search')}</button>
       </div>
     </header>
-    ${searching ? search('전체 운동 검색') : ''}
+    ${searching ? search('전체 운동 검색') : todayRow(st)}
     <div class="wp-results" ${ui.q ? '' : 'hidden'}>${ui.q ? searchResults(st) : ''}</div>
     <div class="wp-browse" ${ui.q ? 'hidden' : ''}>
       <div class="wp-grid">${BODY_PARTS.map(card).join('')}</div>
@@ -102,12 +111,15 @@ function partsHtml(st) {
 
 // ---------- 부위별 운동 선택 ----------
 function partResults(st, bp, all = exercisesOf(bp)) {
+  // 종목마다 마지막으로 한 때 (목록을 정렬하는 동안 기록을 여러 번 뒤지지 않게 한 번만 모은다)
+  const at = new Map();
+  for (const s of st.sessions) if (s.status === 'done') for (const we of s.exercises) if (we.sets.some(x => x.done)) at.set(we.exId, Math.max(at.get(we.exId) || 0, s.startedAt));
   const filtered = all
     .filter(ex => (ui.equip === 'all' || equipKind(ex) === ui.equip) && matchExercise(ex, ui.q))
-    // 즐겨찾기 → 한 번이라도 한 운동 → 본운동(스트레칭은 뒤) → 이름순
+    // 즐겨찾기 → 본운동(스트레칭은 뒤) → 최근에 한 운동부터 → 이름순
     .sort((a, b) => (st.favs.includes(b.id) - st.favs.includes(a.id))
       || ((a.type === 'stretch') - (b.type === 'stretch'))
-      || (!!lastPerformance(st.sessions, b.id) - !!lastPerformance(st.sessions, a.id)) || byName(a, b));
+      || ((at.get(b.id) || 0) - (at.get(a.id) || 0)) || byName(a, b));
   return exList(st, filtered, ui.q ? `「${ui.q}」에 맞는 ${bp.ko} 운동이 없습니다` : '이 조건의 운동이 없습니다');
 }
 
@@ -216,6 +228,7 @@ export function pickerAction(action, el, onPicked) {
       onPicked?.(weId);
       return true;
     }
+    case 'wp-routine': startRoutine(el.dataset.id); return false;
     case 'wp-fav': toggleFavExercise(el.dataset.id); return false;
     case 'wp-equip': ui.equip = el.dataset.v; return true;
     case 'wp-sub': ui.sub = el.dataset.v; return true;
