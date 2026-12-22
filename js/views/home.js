@@ -11,6 +11,7 @@ import { recentWeek, sessionDay, estimateMinutes, doneSessions } from '../workou
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
+import { coachBrief } from './coach.js';
 import { social, liveList } from '../social/social.js';
 
 const todayRoutine = st => st.routines.find(r => r.days?.includes(new Date().getDay()) && r.items.some(it => exById(it.exId)));
@@ -79,7 +80,7 @@ function page1(st, today) {
     <header class="hm-hello">
       <p class="hm-date">${ICONS.count}<span>${dateText}</span></p>
       <h1 class="hm-title">오늘도 <em>강하게.</em></h1>
-      <p class="hm-lead">꾸준한 운동이 더 강한 나를 만든다.</p>
+      <a href="#/coach" class="hm-lead hm-coach">${icon('bolt')}<b>트레이너</b><span>${esc(coachBrief(st))}</span>${icon('chevron')}</a>
     </header>
 
     <div class="hm-hero">

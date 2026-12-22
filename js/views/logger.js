@@ -568,6 +568,7 @@ function logTab(session, we, ex, cur, sel) {
       <h2>세트 기록 <small>${done}/${we.sets.length}세트</small></h2>
       <span>${last ? `지난 기록 <b>${esc(setText(last, we.track))}</b>` : '첫 기록이에요'}</span>
     </div>
+    ${we.coach?.tip ? `<p class="wl-coach">${icon('bolt')}<span>${esc(we.coach.tip)}</span></p>` : ''}
     <div class="wl-sets" data-we="${we.id}">
       ${rows}
       <div class="wl-add-row">

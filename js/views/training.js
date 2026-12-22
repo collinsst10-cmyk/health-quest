@@ -1,4 +1,5 @@
 // TRAINING — 운동 시작, 실시간 기록, 완료 결과
+import { coachReview } from './coach.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
@@ -169,6 +170,7 @@ function resultView(st) {
       <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
     </div>
     ${winHtml(st, s)}
+    ${coachReview(st, s)}
     ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}${prUp(e)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     ${compareHtml(st, s, sm)}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>

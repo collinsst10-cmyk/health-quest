@@ -5,7 +5,7 @@ const version = prefix + (new URL(self.location.href).searchParams.get('v') || '
 const mediaCache = 'yongwon-gym-media-v1';
 const isLibraryImage = url => /\/assets\/exercises\/[a-z0-9-]+\/[a-z0-9-]+\/v\d+\/[a-z]+\.(?:png|jpe?g|webp)$/.test(url.pathname);
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './chat.css', './crew.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './chat.css', './crew.css', './coach.css', './assets/home/athlete.png', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/version.js',
   './js/data/exerciseDb.js',
@@ -88,6 +88,9 @@ const assets = [
   './js/utils/chat.js',
   // 분석 리포트 (나의 현황 「이번 주 할 일」)
   './js/views/report.js',
+  // 만능 트레이너
+  './js/views/coach.js',
+  './js/analysis/coach.js',
   './js/analysis/insights.js',
   './js/analysis/evidence.js',
   './js/analysis/muscles.js',

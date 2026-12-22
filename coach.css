@@ -1,0 +1,107 @@
+/* 만능 트레이너 (#/coach) — 한 화면씩 넘기는 틀은 workout.css 「나의 현황」(.st-pages)을 같이 쓴다 */
+@media (max-width: 959px) { body[data-route="coach"] .view { padding: 0; max-width: none; } .co .st-page { gap: 10px; } }
+.co-face { flex: none; display: block; width: 48px; height: 48px; }
+.co-face svg { display: block; width: 100%; height: 100%; }
+.co-head { display: flex; align-items: center; gap: 10px; }
+.co-head > div { min-width: 0; flex: 1; }
+.co-head b { display: block; font-size: 1rem; font-weight: 900; color: var(--wp-ink); }
+.co-head small { color: #6b7078; font-size: .76rem; font-weight: 600; }
+.co-goal { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--wp-gray); color: var(--wp-ink); font: 800 .8rem var(--font); cursor: pointer; }
+.co-goal .ico { width: 14px; height: 14px; }
+.co-say { position: relative; padding: 16px; border-radius: 6px 20px 20px; background: #fff1f2; color: var(--wp-ink); }
+.co-say h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 900; line-height: 1.3; letter-spacing: -.03em; word-break: keep-all; }
+.co-say p { margin: 6px 0 0; font-size: .92rem; font-weight: 600; line-height: 1.5; color: #3a3f46; word-break: keep-all; }
+.co-last { padding: 12px 14px; border-radius: 16px; background: var(--wp-gray); }
+.co-last small { color: #6b7078; font-size: .74rem; font-weight: 800; }
+.co-last p { margin: 4px 0 0; font-size: .84rem; line-height: 1.45; color: var(--wp-ink); word-break: keep-all; }
+.co-ask { display: grid; gap: 7px; }
+.co-ask > b { font-size: .84rem; font-weight: 800; color: var(--wp-ink); }
+.co-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.co-chips button, .co-qs button { min-height: 40px; padding: 0 13px; border: 1.5px solid #e1e4e8; border-radius: 99px; background: #fff; color: #4b5058; font: 700 .84rem var(--font); cursor: pointer; }
+.co-chips [aria-pressed="true"], .co-qs [aria-pressed="true"] { border-color: var(--wp-red); background: #fff1f2; color: #b3141e; font-weight: 800; }
+.co-go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: auto; border: 0; border-radius: 18px; background: var(--wp-red); color: #fff; font: 900 1.05rem var(--font); text-decoration: none; cursor: pointer; }
+.co-go .ico { width: 18px; height: 18px; fill: currentColor; }
+.co-go small { font-size: .78rem; font-weight: 700; }
+.co-go.soft { background: var(--wp-gray); color: var(--wp-ink); }
+.co .co-go + .st-next { margin-top: 0; }
+.co-h { margin: 0; font-size: 1.4rem; font-weight: 900; letter-spacing: -.04em; color: var(--wp-ink); }
+.co-h em { font-style: normal; color: var(--wp-red); }
+.co-sub { margin: -4px 0 0; color: #6b7078; font-size: .82rem; font-weight: 600; line-height: 1.45; }
+.co-plan, .co-grades, .co-tg, .co-road { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.co-plan li, .co-tg li, .co-grades li { padding: 10px 13px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #eceef1, var(--wp-shadow); }
+.co-plan li > div { display: flex; align-items: center; gap: 8px; }
+.co-plan li b { min-width: 0; font-size: .9rem; font-weight: 800; color: var(--wp-ink); }
+.co-tag { margin-left: auto; flex: none; padding: 2px 8px; border-radius: 99px; background: var(--wp-gray); color: #4b5058; font-size: .68rem; font-style: normal; font-weight: 800; }
+.co-tag.up { background: rgba(22, 163, 74, .12); color: #0f6b30; }
+.co-tag.rep { background: #fff1f2; color: #b3141e; }
+.co-tag.down { background: rgba(251, 179, 21, .2); color: #7a5300; }
+.co-plan strong, .co-tg-n strong { font: 900 1.08rem/1.3 var(--font); color: var(--wp-ink); }
+.co-plan p, .co-tg li > p:last-child { margin: 2px 0 0; color: #5d636b; font-size: .76rem; line-height: 1.4; word-break: keep-all; }
+.co-fin { display: flex; align-items: center; gap: 6px; margin: 0; color: #4b5058; font-size: .8rem; font-weight: 700; }
+.co-fin .ico { flex: none; width: 16px; height: 16px; color: var(--wp-red); }
+.co-sum { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.co-sum p { margin: 0; padding: 11px 14px; border-radius: 16px; background: rgba(22, 163, 74, .1); }
+.co-sum .fix { background: #fff1f2; }
+.co-sum small { display: block; color: #4b5058; font-size: .74rem; font-weight: 700; }
+.co-sum b { font-size: 1.15rem; font-weight: 900; color: var(--wp-ink); }
+.co-grades { grid-template-columns: 1fr 1fr; }
+.co-grades li:only-child { grid-column: 1 / -1; }
+.co-grades li > div { display: grid; gap: 1px; }
+.co-grades b { font-size: .84rem; font-weight: 800; color: var(--wp-ink); }
+.co-grades em { font-size: .7rem; font-style: normal; font-weight: 800; color: #6b7078; }
+.co-grades .great em { color: #0f6b30; } .co-grades .ok em { color: #7a5300; } .co-grades .care em { color: #b3141e; }
+.co-grades strong { display: block; margin-top: 4px; font-size: .98rem; font-weight: 900; color: var(--wp-ink); }
+.co-grades p { margin: 3px 0 0; color: #5d636b; font-size: .75rem; line-height: 1.42; word-break: keep-all; }
+.co-tg-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.co-tg-h b { font-size: .92rem; font-weight: 800; color: var(--wp-ink); }
+.co-spark { flex: none; width: 64px; height: 28px; }
+.co-spark polyline { fill: none; stroke: #b8bdc4; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.co-spark circle { fill: var(--wp-red); }
+.co-tg-n { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.co-tg-n small { color: var(--wp-red); font-size: .76rem; font-weight: 800; }
+.co-road { gap: 0; margin: 4px 0 0 7px; border-left: 2px solid #eceef1; }
+.co-road li { position: relative; padding: 0 0 20px 20px; }
+.co-road li::before { content: ""; position: absolute; left: -8px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--wp-red); box-shadow: 0 0 0 3px #fff; }
+.co-road li.rest::before { background: #16a34a; }
+.co-road li:last-child { padding-bottom: 0; }
+.co-road small { color: #6b7078; font-size: .76rem; font-weight: 700; }
+.co-road b { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 1.02rem; font-weight: 900; color: var(--wp-ink); }
+.co-road em { padding: 2px 8px; border-radius: 99px; background: #fff1f2; color: #b3141e; font-size: .7rem; font-style: normal; font-weight: 800; }
+.co-road .rest em { background: rgba(22, 163, 74, .12); color: #0f6b30; }
+.co-road p { margin: 4px 0 0; color: #4b5058; font-size: .86rem; line-height: 1.5; word-break: keep-all; }
+.co-qs { display: flex; flex-wrap: wrap; gap: 6px; }
+.co-ans { display: grid; gap: 10px; }
+.co-ans .me { justify-self: end; max-width: 80%; margin: 0; padding: 10px 14px; border-radius: 18px 18px 4px; background: var(--wp-red); color: #fff; font-size: .88rem; font-weight: 700; }
+.co-ans .tr { display: flex; gap: 8px; align-items: flex-start; }
+.co-ans .tr .co-face { width: 36px; height: 36px; }
+.co-ans .tr > div { min-width: 0; padding: 12px 14px; border-radius: 4px 18px 18px; background: var(--wp-gray); }
+.co-ans .tr p { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--wp-ink); word-break: keep-all; }
+.co-ans .tr p + p { margin-top: 6px; }
+.co-note { margin: auto 0 0; color: #6b7078; font-size: .74rem; line-height: 1.45; }
+/* 종목이 많은 날 */
+.co-plan.tight { gap: 6px; }
+.co-plan.tight li { padding: 7px 13px; }
+.co-plan.tight strong { font-size: 1rem; }
+.co-plan.tight p { margin-top: 0; }
+/* 여섯 칸 평가는 글이 길어도 한 화면에 들어오게 */
+.co-p2 .co-grades li { padding: 8px 12px; }
+.co-p2 .co-grades strong { margin-top: 2px; }
+.co-p2 .co-grades p { margin-top: 2px; line-height: 1.36; }
+.co-p2 .co-sum p { padding: 8px 14px; }
+@media (min-width: 960px) { .co-page { max-width: 640px; } .co-go { margin-top: 0; } }
+
+/* 다른 화면에 놓이는 조각 */
+.co-link { background: #fff1f2; color: #b3141e; justify-content: flex-start; gap: 6px; }
+.co-link .ico:last-child { margin-left: auto; }
+.co-link .ico:first-child { color: var(--wp-red); }
+.co-link + .st-link { margin-top: 8px; }
+.co-review { display: flex; gap: 10px; margin: 12px 0 0; padding: 14px; border-radius: 18px; background: #fff1f2; text-align: left; }
+.co-review b { font-size: .9rem; font-weight: 900; color: var(--wp-ink); }
+.co-review p { margin: 4px 0 0; font-size: .86rem; line-height: 1.45; color: #3a3f46; word-break: keep-all; }
+.wl-coach { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; padding: 8px 11px; border-radius: 12px; background: #fff1f2; color: #3a3f46; font-size: .78rem; font-weight: 600; line-height: 1.4; word-break: keep-all; }
+.wl-coach .ico { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--wp-red, #e51e2a); }
+.hm-coach { display: flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 32px; padding: 0 9px 0 10px; border-radius: 99px; background: #fff1f2; color: #3a3f46; font-weight: 700; text-decoration: none; }
+.hm-coach b { flex: none; color: #b3141e; font-weight: 800; }
+.hm-coach span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-coach .ico { flex: none; width: 15px; height: 15px; color: var(--wp-red, #e51e2a); }
+.co-plan strong small { margin-left: 8px; color: #6b7078; font-size: .74rem; font-weight: 700; }

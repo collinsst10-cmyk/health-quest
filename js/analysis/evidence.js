@@ -122,6 +122,18 @@ export const SOURCES = {
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/',
     note: '감량은 주 0.5–1% 체중 감소가 근육 보존에 유리.',
   },
+  schumann2022: {
+    short: 'Schumann 외 2022 (근력+유산소 병행 메타분석)',
+    title: 'Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8891239/',
+    note: '유산소를 병행해도 근비대·최대 근력은 줄지 않음. 폭발적 근력은 같은 세션에 붙여 하면 약간 손해.',
+  },
+  who2020: {
+    short: 'WHO 신체활동 지침 2020',
+    title: 'WHO guidelines on physical activity and sedentary behaviour',
+    url: 'https://www.ncbi.nlm.nih.gov/books/NBK566048/',
+    note: '성인: 중강도 유산소 주 150–300분(또는 고강도 75–150분), 모든 주요 근육 근력 운동 주 2일 이상.',
+  },
   kassiano2022: {
     short: 'Kassiano 외 2022 (운동 종목 바꾸기)',
     title: 'Does Varying Resistance Exercises Promote Superior Muscle Hypertrophy and Strength Gains? A Systematic Review',

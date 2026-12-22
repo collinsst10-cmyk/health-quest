@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { coach, prescribe, reviewSession, PAINS, painBlocks } from '../js/analysis/coach.js';
+import { flatten, exposures } from '../js/analysis/insights.js';
+import { setWeights } from '../js/analysis/muscles.js';
+import { BUILTIN_EXERCISES } from '../js/data/exerciseDb.js';
+import { addDays } from '../js/utils/date.js';
+
+const today = '2026-12-14'; // 월요일
+const lookup = id => BUILTIN_EXERCISES.find(e => e.id === id) || null;
+const at = (key, h = 19) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d, h).getTime(); };
+let n = 0;
+const set = (kg, reps, extra = {}) => ({ id: `s${++n}`, kind: 'N', kg, reps, done: true, ...extra });
+const sets = (count, kg, reps, extra) => Array.from({ length: count }, () => set(kg, reps, extra));
+const we = (exId, list, extra = {}) => { const ex = lookup(exId); return { id: `w${++n}`, exId, name: ex.ko, part: ex.part, type: ex.type, track: ex.track, sets: list, ...extra }; };
+const sess = (date, exercises, extra = {}) => ({ id: `x${++n}`, date, startedAt: at(date), status: 'done', durationSec: 3600, exercises, ...extra });
+const state = (sessions, settings = {}, more = {}) => ({ sessions, settings: { weeklyGoal: 3, ...settings }, profile: {}, body: [], routines: [], restDays: [], ...more });
+const run = (st, o = {}) => coach(st, { today, exLookup: lookup, ...o });
+
+/** 종목 하나의 처방 */
+function rx(exId, history, o = {}) {
+  const ss = history.map((list, i) => sess(addDays(today, -7 * (history.length - i)), [we(exId, list)]));
+  const rows = flatten(ss, lookup), x = rows[0].exercises[0];
+  return prescribe(x, exposures(rows, exId), { goal: 'muscle', ...o });
+}
+/** 상체·하체를 번갈아 한 기록: gaps = 오늘부터 며칠 전 */
+const upper = d => sess(addDays(today, -d), [we('bench-press', sets(3, 60, 8)), we('lat-pulldown', sets(3, 50, 10))]);
+const lower = d => sess(addDays(today, -d), [we('squat', sets(3, 80, 8)), we('leg-extension', sets(3, 40, 12))]);
+
+test('이중 진행: 횟수가 남았으면 1회 더, 모든 세트를 채웠으면 무게를 한 칸 올리고 횟수를 낮춘다', () => {
+  const more = rx('bench-press', [[set(60, 8), set(60, 8), set(60, 7)]]);
+  assert.deepEqual([more.kind, more.kg, more.reps], ['rep', 60, 8]);
+  assert.match(more.why, /7~8회/);
+  const up = rx('bench-press', [sets(3, 60, 12)]);
+  assert.equal(up.kind, 'up');
+  assert.ok(up.kg > 60 && up.kg <= 65, `${up.kg}`);
+  assert.ok(up.reps < 12 && up.reps === up.lo);
+});
+
+test('피곤한 날·회복 주는 무게를 지키고 세트만 줄인다', () => {
+  const hist = [sets(4, 60, 8)];
+  const tired = rx('bench-press', hist, { mode: 'tired' });
+  assert.deepEqual([tired.kg, tired.reps, tired.sets], [60, 8, 3]);
+  const deload = rx('bench-press', hist, { mode: 'deload' });
+  assert.deepEqual([deload.kg, deload.sets], [60, 2]);
+});
+
+test('오래 쉬고 온 날은 무게와 세트를 낮춘다', () => {
+  const back = rx('bench-press', [sets(4, 100, 8)], { mode: 'return' });
+  assert.ok(back.kg >= 80 && back.kg <= 90, `${back.kg}`);
+  assert.equal(back.sets, 2);
+});
+
+test('정체된 종목은 무게를 낮춰 횟수를 채운다', () => {
+  const r = rx('bench-press', Array.from({ length: 5 }, () => sets(3, 80, 8)), { trend: { status: 'plateau' } });
+  assert.equal(r.kind, 'reset');
+  assert.ok(r.kg < 80 && r.reps > 8, `${r.kg}x${r.reps}`);
+});
+
+test('기록이 없으면 무게 없이 온몸 운동으로 시작한다', () => {
+  const c = run(state([]));
+  assert.equal(c.verdict.kind, 'first');
+  assert.ok(c.plan.items.length >= 3 && c.plan.items.length <= 5);
+  assert.ok(c.plan.items.every(it => it.kind === 'new' && it.kg == null));
+  assert.equal(new Set(c.plan.items.map(it => it.exId)).size, c.plan.items.length);
+});
+
+test('어제 한 부위는 쉬게 하고 회복된 부위를 고른다', () => {
+  const c = run(state([lower(8), upper(7), lower(5), upper(4), lower(3), upper(1)].reverse().sort((a, b) => a.startedAt - b.startedAt)));
+  assert.equal(c.verdict.kind, 'train');
+  const main = c.plan.items.flatMap(it => it.main || []);
+  assert.ok(main.includes('quads'), main.join());
+  assert.ok(!main.includes('chest') && !main.includes('back'), main.join());
+});
+
+test('오늘 이미 했으면 다음 운동을 준비한다', () => {
+  const c = run(state([lower(3), upper(0)]));
+  assert.equal(c.verdict.kind, 'done');
+  assert.equal(c.plan.day, addDays(today, 1));
+});
+
+test('4일 연속 했거나 정해 둔 휴식일이면 쉬라고 한다', () => {
+  assert.equal(run(state([upper(4), lower(3), upper(2), lower(1)])).verdict.kind, 'rest');
+  assert.equal(run(state([upper(3)], {}, { restDays: [today] })).verdict.kind, 'rest');
+});
+
+test('3주 넘게 쉬었으면 복귀 안내', () => {
+  const c = run(state([upper(40), lower(38), upper(33), lower(30)]));
+  assert.equal(c.verdict.kind, 'return');
+  assert.ok(c.plan.items.every(it => it.kind !== 'up'));
+});
+
+test('아픈 곳에 부담되는 종목은 어느 경우에도 넣지 않는다', () => {
+  for (const pain of Object.keys(PAINS)) {
+    for (const ss of [[], [lower(5), upper(4)], [upper(5), lower(4)]]) {
+      const c = run(state(ss, { coach: { pain: [pain] } }));
+      c.plan.items.forEach(it => assert.ok(!painBlocks(it.exId, setWeights(lookup(it.exId)), [pain]), `${pain}: ${it.name}`));
+    }
+  }
+  const c = run(state([upper(4)], { coach: { pain: ['knee'] } }, { routines: [{ id: 'r', name: '하체', days: [1], items: [{ exId: 'squat', sets: 3 }, { exId: 'leg-curl', sets: 3 }] }] }));
+  assert.ok(c.plan.skipped.length && c.plan.items.every(it => it.exId !== 'squat'));
+});
+
+test('오늘 요일의 루틴이 있으면 그 종목으로 짜고 무게는 지난 기록에 맞춘다', () => {
+  const routines = [{ id: 'r', name: '월요일 가슴', days: [1], items: [{ exId: 'bench-press', sets: 3, reps: 10, kg: 40 }] }];
+  const c = run(state([upper(4)], {}, { routines }));
+  assert.ok(c.plan.fromRoutine);
+  assert.deepEqual(c.plan.items.map(it => it.exId), ['bench-press']);
+  assert.equal(c.plan.items[0].kg, 60);
+});
+
+test('30분만: 시간이 30분을 넘지 않는다', () => {
+  assert.ok(run(state([]), { mode: 'short' }).plan.minutes <= 30);
+  assert.ok(run(state([lower(5), upper(4)]), { mode: 'short' }).plan.minutes <= 30);
+});
+
+test('4주 계획은 네 주, 종합 평가는 여섯 칸이고 묻고 답하기에 빈 답이 없다', () => {
+  const ss = [];
+  for (let d = 56; d > 1; d -= 3) ss.push(d % 2 ? upper(d) : lower(d));
+  const c = run(state(ss));
+  assert.equal(c.roadmap.length, 4);
+  assert.equal(c.grades.length, 6);
+  assert.ok(c.targets.length > 0);
+  const text = JSON.stringify([c.verdict, c.grades, c.targets, c.qa, c.plan.items.map(i => i.why)]).replace(/:null/g, '');
+  assert.equal(text.match(/.{0,60}(undefined|NaN|null|Infinity).{0,20}/)?.[0], undefined);
+  assert.ok(c.qa.length >= 5);
+});
+
+test('운동 뒤 한마디: 트레이너 목표를 해냈는지, 지난번보다 늘었는지', () => {
+  const before = upper(4);
+  const now = sess(today, [we('bench-press', sets(3, 60, 9), { coach: { kg: 60, reps: 9, sets: 3 } })]);
+  const r = reviewSession(state([before, now]), now, { exLookup: lookup });
+  assert.deepEqual([r.hit, r.aimed, r.ups.length], [1, 1, 1]);
+  assert.match(r.lines[0], /전부 해냈어요/);
+  const first = reviewSession(state([now]), now, { exLookup: lookup });
+  assert.equal(first.ups.length, 0);
+});

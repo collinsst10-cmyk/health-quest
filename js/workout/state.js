@@ -290,7 +290,7 @@ export const sessionActions = {
 // ---------- 진행 중 운동 ----------
 export const workout = {
   /** 이미 진행 중인 운동이 있으면 새로 만들지 않는다 (중복 세션 방지) */
-  start({ routineId = null, fromSessionId = null, exIds = [], name } = {}) {
+  start({ routineId = null, fromSessionId = null, exIds = [], plan = null, name } = {}) {
     S.active = store.load().active || S.active; // 다른 탭에서 시작된 운동 확인
     if (S.active) return { ok: false, reason: 'active' };
     let s;
@@ -310,6 +310,15 @@ export const workout = {
         ...we, id: uid(), note: '',
         sets: we.sets.map(x => newSet({ kind: x.kind, kg: x.kg, reps: x.reps, sec: x.sec, km: x.km, kmh: x.kmh ?? null, incline: x.incline ?? null })),
       }));
+    } else if (plan?.length) {
+      // 트레이너가 짠 오늘 운동: 종목마다 세트·무게·횟수 목표를 채워 두고, 목표(coach)는 끝난 뒤 한마디에 쓴다
+      s = blankSession({ name: name || '트레이너 운동', source: 'coach' });
+      s.exercises = plan.map(it => {
+        const ex = exById(it.exId);
+        if (!ex || ex.inactive) return null;
+        return { ...workoutExercise(ex, it, s.id), ...(it.coach ? { coach: it.coach } : {}) };
+      }).filter(Boolean);
+      if (!s.exercises.length) return { ok: false, reason: 'missing' };
     } else {
       s = blankSession({ name: name || '자유 운동' });
       s.exercises = exIds.map(exById).filter(ex => ex && !ex.inactive).map(ex => workoutExercise(ex, {}, s.id));
