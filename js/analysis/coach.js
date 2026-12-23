@@ -14,6 +14,9 @@ import { T } from './evidence.js';
 import { sessionDay, doneSessions, repsForWeight } from '../workout/calc.js';
 import { addDays, daysBetween, parseKey } from '../utils/date.js';
 
+/** 화면과 인사말에 쓰는 트레이너 이름 (사용자가 정함) */
+export const TRAINER = '이상용';
+
 export const GOALS = {
   muscle: { ko: '근육 키우기', target: 10 },
   strength: { ko: '힘 키우기', target: 8 },
@@ -31,8 +34,7 @@ const COACH = {
   hardWeeks: 6, // 이만큼 쉬지 않고 이어 왔으면 회복 주를 계획에 넣는다 (Bell 2023: 보통 4–6주마다)
   bigJump: 0.1, // 한 칸 올리는 게 10%를 넘으면 횟수를 더 채운 뒤 올린다
   recentDays: 84, // 「평소 하는 종목」으로 보는 기간
-  maxItems: 6,
-  firstItems: 5,
+  maxItems: 5, // 한 화면에 들어오는 만큼
 };
 const LB = 0.45359237;
 const BIG = ['chest', 'back', 'quads', 'hams', 'sideDelt'];
@@ -262,7 +264,7 @@ function buildPlan(ctx, day, routine) {
       if (x && !ctx.known.has(x.exId) && !x.compound && singles.has(m)) return null;
       if (x) { used.add(x.exId); if (!x.compound) singles.add(m); }
       return x && { ...x, slot: m };
-    }).filter(Boolean).slice(0, ctx.known.size ? COACH.maxItems : COACH.firstItems);
+    }).filter(Boolean).slice(0, COACH.maxItems);
     // 하던 운동이 있으면 새 종목은 한 번에 하나만, 회복·복귀·피곤한 날에는 넣지 않는다 (그래도 너무 적으면 채운다)
     if (ctx.known.size) {
       let room = ['normal', 'comeback'].includes(mode) ? 1 : 0;
@@ -380,7 +382,7 @@ export function coach(st, { today, exLookup = () => null, w = kg => `${r1(kg)}kg
   const hard = hardWeeks(rows, today);
   const state = { mode, ask, goal, pain, style, since, doneToday, run, restDay, hard, back, deload, ready: report.ready, sessions: rows.length };
   const out = { state, report, plan, name: st.profile?.nickname && st.profile.nickname !== '나' ? st.profile.nickname : '' };
-  out.verdict = verdict(out, { day, routine, rested, week, target, rows });
+  out.verdict = verdict(out, { day, routine, rested, week, target, today });
   out.grades = grades(report, { goalInfo: ctx.goalInfo, deload, run });
   out.summary = summary(out.grades, report);
   out.targets = liftTargets(report, ctx, today);
@@ -390,48 +392,53 @@ export function coach(st, { today, exLookup = () => null, w = kg => `${r1(kg)}kg
 }
 
 // ---------- 트레이너의 말 ----------
-function verdict(o, { day, routine, rested, week, target }) {
+// 말투: 쿨하고 재치 있는 동생. 짧은 존댓말로, 농담은 한 번에 한 마디만.
+// 숫자와 할 일은 농담에 가려지지 않게 그대로 말하고, 통증 이야기에는 농담을 섞지 않는다.
+/** 같은 날(seed)에는 같은 말, 날이 바뀌면 다른 말 */
+const vary = (seed, list) => list[[...String(seed)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % list.length];
+
+function verdict(o, { day, routine, rested, week, target, today }) {
   const { state: s, plan } = o;
   const hi = o.name ? `${o.name}님, ` : '';
   const say = [];
   if (!s.sessions) {
-    return { kind: 'first', title: `${hi}반가워요. 같이 시작해요!`, say: ['첫 운동은 온몸을 골고루, 가볍게 해 볼게요.', '무게는 욕심내지 말고 2~3회 더 할 수 있을 때 멈추세요. 오늘 기록을 보고 다음 무게를 정해 드려요.'] };
+    return { kind: 'first', title: `${hi}반가워요. ${josa(TRAINER, '이에요', '예요')}!`, say: ['첫날부터 영화 찍지 말고, 온몸을 가볍게 돌려 볼게요.', '2~3회 더 할 수 있을 때 딱 멈춰요. 다음 무게는 제가 기록 보고 정해 둘게요.'] };
   }
   if (s.doneToday) {
-    const next = s.run >= COACH.streakRest ? `${s.run}일 연속으로 했으니 내일은 쉬고, 그다음에 ` : '다음에는 ';
-    return { kind: 'done', title: `${hi}오늘 운동 잘 끝냈어요!`, say: [`${next}${josa(plan.name, '을', '를')} 할 차례예요.`, '오늘은 단백질 챙겨 먹고 푹 자는 것까지가 운동이에요.'] };
+    const next = s.run >= COACH.streakRest ? `${s.run}일 연속이니까 내일은 쉬고, 그다음에 ` : '다음에는 ';
+    return { kind: 'done', title: `${hi}${vary(today, ['오늘 운동 끝! 깔끔했어요.', '오늘도 해냈네요. 인정!', '운동 끝. 이제 먹을 시간!'])}`, say: [`${next}${josa(plan.name, '을', '를')} 할 차례예요.`, vary(today, ['단백질 챙겨 먹고 푹 자요. 거기까지가 운동이에요.', '밥 잘 먹고 일찍 자요. 근육은 잘 때 출근해요.'])] };
   }
   if (s.mode === 'return' || s.mode === 'ease') {
-    return { kind: 'return', title: `${hi}다시 와 줘서 반가워요!`, say: [`${s.since}일 쉬었어요. ${s.mode === 'return' ? '오늘은 무게와 세트를 낮춰 몸을 깨우는 날이에요.' : '힘은 거의 그대로니, 오늘은 지난번 무게를 되찾기만 해요.'}`, '첫날 욕심내면 근육통으로 며칠을 더 쉬게 돼요. 조금 아쉬울 때 끝내요.'] };
+    return { kind: 'return', title: `${hi}${vary(today, ['왜 이제 왔어요. 기다렸잖아요!', '헬스장 오는 길 안 까먹었네요!'])}`, say: [`${s.since}일 만이에요. ${s.mode === 'return' ? '오늘은 무게와 세트를 낮춰서 몸만 깨워요.' : '힘은 거의 그대로니까, 오늘은 지난번 무게만 되찾아요.'}`, '첫날 욕심내면 내일 계단에서 제 생각 나요. 조금 아쉬울 때 끝내요.'] };
   }
   if (s.deload) {
-    return { kind: 'deload', title: `${hi}이번 주는 회복 주로 가요.`, say: ['여러 종목이 함께 떨어지고 있어요. 게으른 게 아니라 피로가 쌓였다는 신호예요.', '무게는 그대로 두고 세트만 절반으로 줄여요. 일주일 뒤에 다시 올라가요.'] };
+    return { kind: 'deload', title: `${hi}이번 주는 살살 가요.`, say: ['여러 종목이 함께 떨어졌어요. 게으른 게 아니라 너무 열심히 한 거예요.', '무게는 그대로, 세트만 절반으로 줄여요. 일주일 뒤에 다시 달려요.'] };
   }
   if (s.restDay || s.run >= COACH.streakRest) {
-    return { kind: 'rest', title: `${hi}오늘은 쉬는 게 운동이에요.`, say: [s.restDay ? '오늘은 휴식일로 정해 둔 날이에요.' : `${s.run}일 연속으로 했어요. 근육은 쉴 때 자라요.`, `몸이 근질거리면 가볍게 걷고, 내일 ${josa(plan.name, '을', '를')} 해요. 그래도 하고 싶으면 계획은 준비돼 있어요.`] };
+    return { kind: 'rest', title: `${hi}${vary(today, ['오늘은 쉬는 게 운동이에요.', '오늘은 소파가 헬스장이에요.'])}`, say: [s.restDay ? '쉬기로 정해 둔 날이잖아요. 약속은 지켜야죠.' : `${s.run}일 연속이에요. 근육도 퇴근은 해야죠.`, `몸이 근질거리면 산책만 하고, 내일 ${josa(plan.name, '을', '를')} 해요. 정 못 참겠으면 계획은 짜 뒀어요.`] };
   }
   const main = day.big[0];
   if (routine) {
-    say.push(`오늘은 「${routine.name}」 루틴 날이에요. 무게와 횟수를 지난 기록에 맞춰 새로 정했어요.`);
+    say.push(`오늘은 「${routine.name}」 루틴 날이에요. 무게와 횟수는 지난 기록 보고 제가 새로 맞췄어요.`);
     const sore = BIG.filter(m => rested(m) != null && rested(m) < COACH.restDays && plan.items.some(it => it.main?.includes(m)));
-    if (sore.length) say.push(`${josa(sore.map(ko).join('·'), '은', '는')} 어제도 했으니 무리하지 마세요.`);
+    if (sore.length) say.push(`${josa(sore.map(ko).join('·'), '은', '는')} 어제도 했으니까 살살 다뤄요.`);
   } else {
     const gap = rested(main), done = r1(week[main] || 0);
     const inPlan = plan.items.some(it => it.main?.includes(main)); // 아픈 곳 때문에 빠졌으면 말하지 않는다
-    if (inPlan) say.push(gap == null ? `${josa(ko(main), '은', '는')} 최근에 한 기록이 없어서 오늘 시작하기 좋아요.`
-      : `${josa(ko(main), '은', '는')} ${gap}일 쉬었고 최근 7일 ${done}세트예요. ${done < target(main) ? `목표 ${Math.round(target(main))}세트까지 오늘 채워요.` : '회복됐으니 이어서 해요.'}`);
+    if (inPlan) say.push(gap == null ? `요즘 ${ko(main)} 기록이 안 보여요. 피한 거 아니죠? 오늘 시작해요.`
+      : `${josa(ko(main), '은', '는')} ${done ? `${gap}일 쉬었고 최근 7일 ${done}세트예요` : `${gap}일째 쉬는 중이에요`}. ${done < target(main) ? vary(today, ['서운해하기 전에 목표 N세트까지 채워요.', '목표는 N세트, 오늘 좀 벌어 둬요.', '목표 N세트까지 오늘 확 채워요.']).replace('N', Math.round(target(main))) : '푹 쉬었으니까 이어서 가요.'}`);
     const yesterday = BIG.filter(m => !day.big.includes(m) && rested(m) === 1).map(ko);
-    if (yesterday.length) say.push(`${josa(yesterday.join('·'), '은', '는')} 어제 해서 오늘은 쉬게 해요.`);
+    if (yesterday.length) say.push(`${josa(yesterday.join('·'), '은', '는')} 어제 고생했으니 오늘은 휴가예요.`);
   }
   const ups = plan.items.filter(it => it.kind === 'up');
   const resets = plan.items.filter(it => it.kind === 'reset');
-  if (s.mode === 'tired') say.push('피곤하다고 했으니 양을 줄였어요. 안 하는 것보다 훨씬 나아요.');
-  else if (ups.length) say.push(`${ups[0].name}${ups.length > 1 ? ` 외 ${ups.length - 1}개` : ''}, 오늘 무게를 올릴 차례예요.`);
-  else if (resets.length) say.push(`${josa(resets[0].name, '은', '는')} 방법을 바꿔서 정체를 뚫어 봐요.`);
-  else if (s.back) say.push('쉬었다 온 지 얼마 안 됐으니 천천히 원래 무게로 돌아가요.');
+  if (s.mode === 'tired') say.push('피곤하다니까 양을 줄여 놨어요. 온 것만으로 반은 했어요.');
+  else if (ups.length) say.push(`${ups[0].name}${ups.length > 1 ? ` 외 ${ups.length - 1}개` : ''}, 오늘 무게 올려요. 그 무게는 이제 쉽잖아요.`);
+  else if (resets.length) say.push(`${josa(resets[0].name, '은', '는')} 좀 막혔죠? 살짝 낮췄다가 다시 뚫어요.`);
+  else if (s.back) say.push('온 지 얼마 안 됐으니 천천히 가요. 무게는 어디 안 도망가요.');
   if (s.pain.length) say.push(`${s.pain.map(p => PAINS[p]).join('·')}에 부담되는 종목은 뺐어요. 통증이 계속되면 꼭 병원에서 확인하세요.`);
   const what = routine ? `「${routine.name}」` : plan.name;
-  return { kind: 'train', title: `${hi}오늘은 ${what} 하는 날!`, say: say.slice(0, 4) };
+  return { kind: 'train', title: `${hi}${vary(today, [`오늘은 ${what} 하는 날!`, `오늘 메뉴는 ${what}!`, `${what} 하러 갑시다!`])}`, say: say.slice(0, 4) };
 }
 
 // ---------- 종합 평가 ----------
@@ -600,10 +607,10 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
     (rise ? ups : drop ? downs : same).push({ name: x.name, exId: x.exId, from: `${w(+a.kg, x.exId)}×${a.reps}`, to: `${w(+b.kg, x.exId)}×${b.reps}`, sets: cur.sets - prev.sets });
   });
   const lines = [];
-  if (aimed) lines.push(hit === aimed ? `오늘 목표 ${aimed}개를 전부 해냈어요!` : hit ? `오늘 목표 ${aimed}개 중 ${hit}개를 해냈어요.` : '목표에는 조금 못 미쳤지만, 기록은 남았어요. 다음 무게를 여기에 맞출게요.');
+  if (aimed) lines.push(hit === aimed ? `오늘 목표 ${aimed}개를 전부 해냈어요! ${vary(sessionDay(session), ['뭐예요, 멋있게.', '이건 인정이에요.', '저 할 말이 없네요.'])}` : hit ? `오늘 목표 ${aimed}개 중 ${hit}개 성공! 나머지는 다음에 받을게요.` : '목표엔 살짝 모자랐어요. 괜찮아요, 다음 무게는 제가 맞춰 둘게요.');
   if (ups.length) { const u = ups[0]; lines.push(`${josa(u.name, '이', '가')} 지난번보다 늘었어요${u.from !== u.to ? ` (${u.from} → ${u.to})` : u.sets > 0 ? ` (${u.sets}세트 더)` : ''}.${ups.length > 1 ? ` 다른 ${ups.length - 1}개도 올랐어요.` : ''}`); }
-  if (!ups.length && same.length) lines.push(`${josa(same[0].name, '은', '는')} 지난번과 비슷해요. 유지도 실력이에요.`);
-  if (downs.length) lines.push(downs.length >= 2 ? `${downs.length}개 종목이 지난번보다 내려갔어요. 오늘은 일찍 자고, 다음에도 그러면 양을 줄여요.` : `${josa(downs[0].name, '은', '는')} 조금 내려갔어요. 하루 컨디션일 수 있으니 걱정 마세요.`);
-  if (!lines.length) lines.push('첫 기록을 남겼어요. 다음부터 얼마나 늘었는지 알려 드릴게요.');
+  if (!ups.length && same.length) lines.push(`${josa(same[0].name, '은', '는')} 지난번 그대로예요. 유지도 실력이에요.`);
+  if (downs.length) lines.push(downs.length >= 2 ? `${downs.length}개 종목이 지난번보다 내려갔어요. 오늘은 일찍 자요. 다음에도 그러면 제가 양을 줄일게요.` : `${josa(downs[0].name, '은', '는')} 조금 내려갔어요. 그런 날도 있죠, 신경 쓰지 마요.`);
+  if (!lines.length) lines.push('첫 기록 접수! 다음부터 얼마나 늘었는지 제가 다 볼게요.');
   return { hit, aimed, ups, downs, same, lines: lines.slice(0, 3) };
 }

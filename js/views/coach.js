@@ -5,7 +5,7 @@ import { icon, toast } from '../ui/components.js';
 import { todayKey, shortDate } from '../utils/date.js';
 import { exById, updateSettings, getState, workout } from '../workout/state.js';
 import { doneSessions, sessionDay } from '../workout/calc.js';
-import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS } from '../analysis/coach.js';
+import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '../analysis/coach.js';
 import { SOURCES } from '../analysis/evidence.js';
 import { w as wU, withUnit, exUnit, secText } from '../ui/format.js';
 import { choose } from '../ui/sheet.js';
@@ -28,7 +28,7 @@ const modeNow = () => (ui.modeDay === todayKey() ? ui.mode : 'normal'); // 컨�
 export function coachBrief(st) {
   const c = current(st, modeNow());
   const { kind } = c.verdict;
-  return kind === 'first' ? '첫 운동부터 같이' : kind === 'done' ? `다음은 ${c.plan.name}` : kind === 'rest' ? '오늘은 쉬는 날'
+  return kind === 'first' ? '첫 운동부터 같이' : kind === 'done' ? `다음 ${c.plan.name}` : kind === 'rest' ? '오늘은 쉬는 날'
     : kind === 'deload' ? '이번 주는 회복 주' : kind === 'return' ? '가볍게 다시 시작' : c.plan.name;
 }
 
@@ -36,10 +36,10 @@ export function coachBrief(st) {
 export function coachReview(st, s) {
   const r = reviewSession(st, s, { exLookup: exById, w: kg });
   if (!r) return '';
-  return `<section class="co-review" aria-label="트레이너 한마디">${face()}<div><b>트레이너 한마디</b>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></section>`;
+  return `<section class="co-review" aria-label="${TRAINER} 트레이너 한마디">${face()}<div><b>${TRAINER} 트레이너 한마디</b>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></section>`;
 }
 
-const face = () => '<span class="co-face" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#e51e2a"/><path d="M10 48c0-9 6-14 14-14s14 5 14 14z" fill="#fff"/><path d="M20 34l4 6 4-6z" fill="#e51e2a"/><circle cx="24" cy="23" r="9.5" fill="#ffd9bd"/><path d="M13.5 20c0-6.5 4.5-10.5 10.5-10.5S34.5 13.5 34.5 20z" fill="#17191d"/><path d="M12 20h25c2 0 3 .8 3 2H14c-1.2 0-2-.9-2-2z" fill="#17191d"/><circle cx="20.5" cy="25" r="1.3" fill="#17191d"/><circle cx="27.5" cy="25" r="1.3" fill="#17191d"/><path d="M20.5 28.5c1 1.3 6 1.3 7 0" fill="none" stroke="#17191d" stroke-width="1.4" stroke-linecap="round"/></svg></span>';
+export const face = () => '<span class="co-face" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#e51e2a"/><path d="M10 48c0-9 6-14 14-14s14 5 14 14z" fill="#fff"/><path d="M20 34l4 6 4-6z" fill="#e51e2a"/><circle cx="24" cy="23" r="9.5" fill="#ffd9bd"/><path d="M13.5 20c0-6.5 4.5-10.5 10.5-10.5S34.5 13.5 34.5 20z" fill="#17191d"/><path d="M12 20h25c2 0 3 .8 3 2H14c-1.2 0-2-.9-2-2z" fill="#17191d"/><circle cx="20.5" cy="25" r="1.3" fill="#17191d"/><circle cx="27.5" cy="25" r="1.3" fill="#17191d"/><path d="M20.5 28.5c1 1.3 6 1.3 7 0" fill="none" stroke="#17191d" stroke-width="1.4" stroke-linecap="round"/></svg></span>';
 
 // ---------- 쪽 ----------
 const PAGES = ['오늘의 코칭', '오늘 운동', '종합 평가', '다음 목표', '4주 계획', '물어보기'];
@@ -71,7 +71,7 @@ function pageToday(c, st) {
   const last = doneSessions(st.sessions).at(-1);
   const review = last && s.since != null && s.since <= 7 ? reviewSession(st, last, { exLookup: exById, w: kg }) : null;
   return page(0, `
-    <div class="co-head">${face()}<div><b>만능 트레이너</b><small>${s.sessions ? `내 기록 ${s.sessions}회를 보고 말해요` : '기록이 쌓일수록 더 정확해져요'}</small></div>
+    <div class="co-head">${face()}<div><b>${TRAINER} 트레이너</b><small>${s.sessions ? `운동 기록 ${s.sessions}번, 다 봤어요` : '기록이 쌓이면 더 잘 맞춰 줄게요'}</small></div>
       <button type="button" class="co-goal" data-action="co-goal" aria-label="운동 목표 바꾸기: 지금 ${GOALS[s.goal].ko}">${GOALS[s.goal].ko} ${icon('edit')}</button></div>
     <div class="co-say"><h2>${esc(v.title)}</h2>${v.say.map(t => `<p>${esc(t)}</p>`).join('')}</div>
     ${review ? `<div class="co-last"><small>지난 운동 (${shortDate(sessionDay(last))} ${esc(last.name)})</small>${review.lines.slice(0, 2).map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
@@ -136,7 +136,7 @@ function pageAsk(c) {
     <div class="co-qs">${c.qa.map(q => `<button type="button" data-action="co-q" data-v="${q.id}" aria-pressed="${q === open}">${esc(q.q)}</button>`).join('')}</div>
     <div class="co-ans" aria-live="polite">${open ? `<p class="me">${esc(open.q)}</p><div class="tr">${face()}<div>${open.a.map(t => `<p>${esc(t)}</p>`).join('')}
       ${open.sources.length ? `<div class="rp-src">${open.sources.map(id => `<a href="${esc(SOURCES[id].url)}" target="_blank" rel="noopener">${esc(SOURCES[id].short)}</a>`).join('')}</div>` : ''}</div></div>`
-      : `<div class="tr">${face()}<div><p>질문을 누르면 내 기록에 맞춰 답해 드려요.</p></div></div>`}</div>
+      : `<div class="tr">${face()}<div><p>궁금한 거 눌러요. 기록 보고 바로 답할게요.</p></div></div>`}</div>
     <p class="co-note">일반적인 운동 안내예요. 통증이나 질환이 있으면 의료진과 먼저 상의하세요.</p>`);
 }
 

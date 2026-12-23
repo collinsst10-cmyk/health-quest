@@ -79,8 +79,8 @@
 .co-ans .tr p + p { margin-top: 6px; }
 .co-note { margin: auto 0 0; color: #6b7078; font-size: .74rem; line-height: 1.45; }
 /* 종목이 많은 날 */
-.co-plan.tight { gap: 6px; }
-.co-plan.tight li { padding: 7px 13px; }
+.co-plan.tight { gap: 5px; }
+.co-plan.tight li { padding: 5px 13px; }
 .co-plan.tight strong { font-size: 1rem; }
 .co-plan.tight p { margin-top: 0; }
 /* 여섯 칸 평가는 글이 길어도 한 화면에 들어오게 */
@@ -100,7 +100,8 @@
 .co-review p { margin: 4px 0 0; font-size: .86rem; line-height: 1.45; color: #3a3f46; word-break: keep-all; }
 .wl-coach { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; padding: 8px 11px; border-radius: 12px; background: #fff1f2; color: #3a3f46; font-size: .78rem; font-weight: 600; line-height: 1.4; word-break: keep-all; }
 .wl-coach .ico { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--wp-red, #e51e2a); }
-.hm-coach { display: flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 32px; padding: 0 9px 0 10px; border-radius: 99px; background: #fff1f2; color: #3a3f46; font-weight: 700; text-decoration: none; }
+.hm-coach { display: flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 32px; padding: 0 8px 0 5px; border-radius: 99px; background: #fff1f2; color: #3a3f46; font-weight: 700; text-decoration: none; }
+.hm-coach .co-face { width: 22px; height: 22px; }
 .hm-coach b { flex: none; color: #b3141e; font-weight: 800; }
 .hm-coach span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-coach .ico { flex: none; width: 15px; height: 15px; color: var(--wp-red, #e51e2a); }

@@ -5,6 +5,7 @@ import { icon } from '../ui/components.js';
 import { todayKey } from '../utils/date.js';
 import { exById } from '../workout/state.js';
 import { analyze, SOURCES } from '../analysis/insights.js';
+import { TRAINER } from '../analysis/coach.js';
 import { w as wU } from '../ui/format.js';
 
 const STATUS = { rising: ['up', '▲ 상승'], flat: ['flat', '■ 유지'], plateau: ['flat', '■ 정체'], fatigue: ['down', '▼ 하락'], falling: ['down', '▼ 하락'] };
@@ -19,7 +20,7 @@ export function reportCard(st) {
   return `<section class="st-card rp-card" aria-labelledby="rp-card">
     <h2 id="rp-card">${icon('analytics')} 이번 주 할 일 <small>운동과학 근거</small></h2>
     <ul class="rp-todo">${list.map(f => `<li class="${f.level}">${esc(f.title)}</li>`).join('')}</ul>
-    <a href="#/coach" class="st-link co-link">${icon('bolt')} 트레이너에게 오늘 운동 추천받기 ${icon('chevron')}</a>
+    <a href="#/coach" class="st-link co-link">${icon('bolt')} ${TRAINER} 트레이너에게 오늘 운동 추천받기 ${icon('chevron')}</a>
     <a href="#/report" class="st-link">근거와 함께 전체 분석 보기 ${icon('chevron')}</a>
   </section>`;
 }

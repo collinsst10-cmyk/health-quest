@@ -11,7 +11,8 @@ import { recentWeek, sessionDay, estimateMinutes, doneSessions } from '../workou
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
-import { coachBrief } from './coach.js';
+import { TRAINER } from '../analysis/coach.js';
+import { coachBrief, face } from './coach.js';
 import { startRoutine } from './routine.js';
 import { social, liveList } from '../social/social.js';
 
@@ -81,7 +82,7 @@ function page1(st, today) {
     <header class="hm-hello">
       <p class="hm-date">${ICONS.count}<span>${dateText}</span></p>
       <h1 class="hm-title">오늘도 <em>강하게.</em></h1>
-      <a href="#/coach" class="hm-lead hm-coach">${icon('bolt')}<b>트레이너</b><span>${esc(coachBrief(st))}</span>${icon('chevron')}</a>
+      <a href="#/coach" class="hm-lead hm-coach" aria-label="${TRAINER} 트레이너: ${esc(coachBrief(st))}">${face()}<b>${TRAINER}</b><span>${esc(coachBrief(st))}</span>${icon('chevron')}</a>
     </header>
 
     <div class="hm-hero">
