@@ -4,11 +4,12 @@
 //  verdict  오늘 할지 쉴지, 어떤 날인지 + 트레이너의 말
 //  plan     오늘 운동: 종목·세트·무게·횟수와 이유 (이중 진행: 횟수를 채우면 무게를 올린다)
 //  grades   종합 평가 6칸 · targets 종목별 다음 목표 · roadmap 앞으로 4주 · qa 자주 묻는 질문
+//  fixes    개선 과제: 무엇을 왜 어떻게 고칠지 + 2주 전과 비교한 정도 · wins 그사이 나아진 것
 //  reviewSession  방금 끝낸 운동을 지난번·목표와 견준 한마디
 //
 // 연구 기준값은 evidence.js 를 쓴다. 여기 있는 COACH 값은 현장에서 흔히 쓰는 운영 규칙이라 근거 논문을 붙이지 않는다.
 
-import { analyze, flatten, exposures, muscleLoad, median, josa } from './insights.js';
+import { analyze, flatten, exposures, muscleLoad, restReport, effortReport, median, josa } from './insights.js';
 import { MUSCLES, HYPERTROPHY_TRACKS } from './muscles.js';
 import { T } from './evidence.js';
 import { sessionDay, doneSessions, repsForWeight } from '../workout/calc.js';
@@ -386,7 +387,12 @@ export function coach(st, { today, exLookup = () => null, w = kg => `${r1(kg)}kg
   out.grades = grades(report, { goalInfo: ctx.goalInfo, deload, run });
   out.summary = summary(out.grades, report);
   out.targets = liftTargets(report, ctx, today);
+  // 마지막으로 한 종목마다 다음번 목표 (분석 쪽에서 되짚기 옆에 보인다)
+  const nextMode = ['deload', 'return', 'ease'].includes(mode) ? mode : 'normal';
+  out.nextOf = Object.fromEntries((rows.at(-1)?.exercises || []).filter(x => known.has(x.exId) && x.track === 'wr' && expsOf(x.exId).length)
+    .map(x => [x.exId, prescribe(known.get(x.exId), expsOf(x.exId), { goal, mode: nextMode, trend: trends.get(x.exId) || null, settings: ctx.settings, w: kg => w(kg, x.exId) })]));
   out.roadmap = roadmap(report, { hard, deload, mode, goalInfo: ctx.goalInfo, weeklyGoal, today });
+  Object.assign(out, improve(report, { rows, today, ctx, deload, onBreak: ['return', 'ease'].includes(mode), weeklyGoal }));
   out.qa = questions(report, { st, ctx, hard, deload, today, goal });
   return out;
 }
@@ -412,7 +418,7 @@ function verdict(o, { day, routine, rested, week, target, today }) {
     return { kind: 'return', title: `${hi}${vary(today, ['왜 이제 왔어요. 기다렸잖아요!', '헬스장 오는 길 안 까먹었네요!'])}`, say: [`${s.since}일 만이에요. ${s.mode === 'return' ? '오늘은 무게와 세트를 낮춰서 몸만 깨워요.' : '힘은 거의 그대로니까, 오늘은 지난번 무게만 되찾아요.'}`, '첫날 욕심내면 내일 계단에서 제 생각 나요. 조금 아쉬울 때 끝내요.'] };
   }
   if (s.deload) {
-    return { kind: 'deload', title: `${hi}이번 주는 살살 가요.`, say: ['여러 종목이 함께 떨어졌어요. 게으른 게 아니라 너무 열심히 한 거예요.', '무게는 그대로, 세트만 절반으로 줄여요. 일주일 뒤에 다시 달려요.'] };
+    return { kind: 'deload', title: `${hi}이번 주는 살살 가요.`, say: ['여러 종목이 함께 떨어졌어요. 게으른 게 아니라 너무 열심히 한 거예요.', '무게는 그대로, 세트만 절반으로 줄여요. 오토바이도 정비하고 타야 오래 타요.'] };
   }
   if (s.restDay || s.run >= COACH.streakRest) {
     return { kind: 'rest', title: `${hi}${vary(today, ['오늘은 쉬는 게 운동이에요.', '오늘은 소파가 헬스장이에요.'])}`, say: [s.restDay ? '쉬기로 정해 둔 날이잖아요. 약속은 지켜야죠.' : `${s.run}일 연속이에요. 근육도 퇴근은 해야죠.`, `몸이 근질거리면 산책만 하고, 내일 ${josa(plan.name, '을', '를')} 해요. 정 못 참겠으면 계획은 짜 뒀어요.`] };
@@ -433,12 +439,12 @@ function verdict(o, { day, routine, rested, week, target, today }) {
   const ups = plan.items.filter(it => it.kind === 'up');
   const resets = plan.items.filter(it => it.kind === 'reset');
   if (s.mode === 'tired') say.push('피곤하다니까 양을 줄여 놨어요. 온 것만으로 반은 했어요.');
-  else if (ups.length) say.push(`${ups[0].name}${ups.length > 1 ? ` 외 ${ups.length - 1}개` : ''}, 오늘 무게 올려요. 그 무게는 이제 쉽잖아요.`);
+  else if (ups.length) say.push(`${ups[0].name}${ups.length > 1 ? ` 외 ${ups.length - 1}개` : ''}, 오늘 무게 올려요. ${vary(today, ['그 무게는 이제 쉽잖아요.', '기어 한 단만 올려 봐요.'])}`);
   else if (resets.length) say.push(`${josa(resets[0].name, '은', '는')} 좀 막혔죠? 살짝 낮췄다가 다시 뚫어요.`);
   else if (s.back) say.push('온 지 얼마 안 됐으니 천천히 가요. 무게는 어디 안 도망가요.');
   if (s.pain.length) say.push(`${s.pain.map(p => PAINS[p]).join('·')}에 부담되는 종목은 뺐어요. 통증이 계속되면 꼭 병원에서 확인하세요.`);
   const what = routine ? `「${routine.name}」` : plan.name;
-  return { kind: 'train', title: `${hi}${vary(today, [`오늘은 ${what} 하는 날!`, `오늘 메뉴는 ${what}!`, `${what} 하러 갑시다!`])}`, say: say.slice(0, 4) };
+  return { kind: 'train', title: `${hi}${vary(today, [`오늘은 ${what} 하는 날!`, `오늘 메뉴는 ${what}!`, `${what} 하러 갑시다!`, `시동 걸어요. 오늘은 ${what}!`])}`, say: say.slice(0, 4) };
 }
 
 // ---------- 종합 평가 ----------
@@ -493,6 +499,73 @@ function summary(list, r) {
   const pick = lv => order.map(id => list.find(g => g.id === id)).find(g => g?.level === lv) || null;
   const good = list.find(g => g.id === 'growth' && g.level === 'great') || pick('great');
   return { good, fix: pick('care') || pick('ok') };
+}
+
+// ---------- 개선 지도 ----------
+/**
+ * 최근 2주(now)를 그 앞 2주(before)와 견줘 고칠 것 최대 2개와 나아진 것을 고른다.
+ * 항목: { id, label, title, why, how, now, before, target, unit, pct(목표까지 0~100), dir(up|down|same|null) }
+ */
+function improve(r, { rows, today, ctx, deload, onBreak, weeklyGoal }) {
+  if (!r.ready) return { fixes: [], wins: [] };
+  // 쉬는 중이면 쉬기 전 마지막 운동일을 기준으로 본다 (빈 기간을 나빠졌다고 읽지 않게)
+  const end = onBreak ? rows[rows.length - 1].day : today;
+  const cut = addDays(end, -14), start = addDays(end, -27);
+  const hasBefore = rows.some(x => x.day <= cut && x.day >= start);
+  const span = (a, b) => rows.filter(x => x.day >= a && x.day <= b);
+  const all = [];
+  /** more: 클수록 좋은 값인가 · tol: 이만큼은 같은 것으로 본다 */
+  const add = (id, label, now, before, target, unit, tol, text, { more = true, bad = null, weight = 1 } = {}) => {
+    const b = hasBefore ? before : null;
+    const diff = b == null ? 0 : more ? now - b : b - now;
+    all.push({ id, label, now, before: b, target, unit, weight, ...text, dir: b == null ? null : diff > tol ? 'up' : diff < -tol ? 'down' : 'same',
+      pct: clamp(Math.round((more ? now / target : target / Math.max(now, 0.01)) * 100), 0, 100), need: bad ?? (more ? now < target * 0.8 : now > target * 1.2) });
+  };
+
+  const days = (a, b) => r1(new Set(span(a, b).map(x => x.day)).size / 2);
+  add('days', '운동한 날', days(addDays(cut, 1), end), days(start, cut), weeklyGoal, '일/주', 0.4,
+    { title: '헬스장 오는 날 늘리기', why: `목표는 주 ${weeklyGoal}일이에요.`, how: '못 가는 날엔 20분짜리라도 해요. 「30분만」을 누르면 제가 줄여 둘게요.' }, { weight: 3 });
+
+  const nowLoad = muscleLoad(rows, addDays(cut, 1), end), oldLoad = muscleLoad(rows, start, cut);
+  BIG.forEach(m => {
+    const target = Math.round(ctx.goalInfo.target * (m === 'sideDelt' ? 0.8 : 1));
+    const now = r1((nowLoad.sets[m] || 0) / 2), before = r1((oldLoad.sets[m] || 0) / 2);
+    const own = [...ctx.known.values()].filter(k => k.weights[m] === 1).sort((a, b) => b.score - a.score)[0];
+    const more = Math.max(1, Math.min(4, Math.ceil(target - now)));
+    add(`vol-${m}`, `${ko(m)} 운동량`, now, before, target, '세트/주', 0.9,
+      { title: `${ko(m)} 세트 늘리기`, why: `${ko(m)} 목표는 주 ${target}세트예요.`, how: own ? `${own.name}부터 일주일에 ${more}세트 더 해요.` : `${ko(m)} 운동을 하나 골라 일주일에 ${more}세트부터 시작해요.` }, { weight: 2 + (1 - Math.min(1, now / target)) * 2 });
+  });
+
+  const rn = restReport(rows, addDays(cut, 1), end), ro = restReport(rows, start, cut);
+  if (rn.nCompound >= 6) add('rest', '큰 운동 휴식', rn.compound, ro.nCompound >= 6 ? ro.compound : null, 120, '초', 8,
+    { title: '세트 사이 더 쉬기', why: '덜 쉬면 다음 세트 횟수가 뚝 떨어져요.', how: '스쿼트, 벤치 같은 큰 운동은 휴식 타이머를 2분으로 맞춰요.' }, { weight: 2.5, bad: rn.compound < T.restCompoundMin });
+
+  const en = effortReport(rows, addDays(cut, 1), end), eo = effortReport(rows, start, cut);
+  if (en.logged >= 6) add('effort', '남긴 횟수', en.meanRir, eo.logged >= 6 ? eo.meanRir : null, 3, '회', 0.4,
+    { title: '조금 더 힘들게 하기', why: '너무 여유 있게 끝나면 근육이 안 놀라요.', how: '마지막 세트는 1~3회만 남을 때까지 해요.' }, { more: false, weight: 3, bad: en.farShare > 0.5 });
+
+  const tracked = (r.stats.lifts || []).filter(l => l.trend.status !== 'sparse' && ctx.known.has(l.exId));
+  tracked.forEach(l => {
+    const exps = ctx.expsOf(l.exId), top = f => Math.max(0, ...exps.filter(f).map(e => e.e1rm));
+    const now = r1(top(e => e.day > cut && e.day <= end)), before = r1(top(e => e.day >= start && e.day <= cut));
+    if (!now || !before) return;
+    const k = ctx.known.get(l.exId);
+    const stuck = l.trend.status === 'plateau' && !deload;
+    const p = stuck ? prescribe(k, exps, { goal: ctx.goal, trend: l.trend, settings: ctx.settings, w: kg => ctx.w(kg, l.exId) }) : null;
+    const target = r1(Math.max(now, ...exps.map(e => e.e1rm)) * 1.025);
+    add(`lift-${l.exId}`, l.name, now, before, target, 'kg', before * (stuck ? 0.03 : 0.01),
+      { exId: l.exId, title: `${l.name} 정체 뚫기`, why: `${T.plateauWeeks}주 넘게 기록이 그대로예요.`, how: p?.kg ? `다음번엔 ${ctx.w(p.kg, l.exId)}로 ${p.reps}회를 채워요.` : '횟수를 1~2회 바꿔서 해 봐요.' }, { bad: stuck, weight: 2.8 + (k.compound ? 0.3 : 0) });
+  });
+
+  const byWeight = (a, b) => b.weight - a.weight;
+  const need = all.filter(x => x.need).sort(byWeight);
+  // 같은 종류(부위 운동량·종목)만 줄줄이 나오지 않게 종류마다 하나씩 먼저 고르고, 남으면 채운다
+  const kind = x => x.id.split('-')[0];
+  const first = need.filter((x, i) => need.findIndex(y => kind(y) === kind(x)) === i);
+  const fixes = [...first, ...need.filter(x => !first.includes(x))].slice(0, 2).sort(byWeight); // 한꺼번에 많이 시키지 않는다
+  const gain = x => (x.before ? Math.abs(x.now - x.before) / x.before : 1);
+  const wins = all.filter(x => x.dir === 'up' && !(x.id === 'rest' && x.now > T.restLongMax)).sort((a, b) => gain(b) - gain(a)).slice(0, 3);
+  return { fixes: onBreak ? [] : fixes, wins };
 }
 
 // ---------- 종목별 다음 목표 ----------
@@ -581,6 +654,29 @@ function questions(r, { st, ctx, hard, deload, goal }) {
   return out;
 }
 
+// ---------- 한 운동을 종목별로 되짚기 ----------
+/** tip: 고칠 점이 있을 때만. level: pr(최고 기록) | up | same | down | first | done(무게·횟수로 견줄 수 없는 종목) */
+function reviewExercise(x, cur, prevs, w) {
+  const out = { exId: x.exId, name: x.name, sets: x.sets.length, level: 'done', now: '', before: '', tip: '' };
+  if (!cur) return out;
+  const main = mainSets(cur), prev = prevs.at(-1);
+  const show = e => { const s = mainSets(e)[0]; return !s ? '' : +s.kg > 0 ? `${w(+s.kg, x.exId)}×${s.reps}` : `${s.reps}회`; };
+  out.now = show(cur);
+  if (x.track !== 'wr' || !main.length) return out;
+  if (!prev) return { ...out, level: 'first' };
+  out.before = show(prev);
+  const best = Math.max(0, ...prevs.map(e => e.e1rm));
+  out.level = prevs.length >= 2 && best > 0 && cur.e1rm > best * 1.001 ? 'pr'
+    : cur.e1rm > prev.e1rm * 1.005 || (cur.topKg >= prev.topKg && cur.volume > prev.volume * 1.03) ? 'up'
+      : cur.e1rm > 0 && prev.e1rm > 0 && cur.e1rm < prev.e1rm * 0.95 ? 'down' : 'same';
+  // 고칠 점은 가장 중요한 것 하나만
+  const even = main.length >= 3 && main.every(s => +s.kg === +main[0].kg);
+  const a = +main[0].reps, z = +main.at(-1).reps;
+  if (even && a >= 5 && z <= a * 0.7) out.tip = `뒤로 갈수록 ${a}회 → ${z}회. ${x.compound ? '2~3분' : '1분 30초'}은 쉬어요.`;
+  else if (cur.rir != null && cur.rir >= 4) out.tip = `${r1(cur.rir)}회나 남겼어요. 다음엔 무게를 올려요.`;
+  return out;
+}
+
 // ---------- 운동을 끝낸 뒤 한마디 ----------
 /** session 을 그 전 기록·트레이너 목표(we.coach)와 견준다 */
 export function reviewSession(st, session, { exLookup = () => null, w = kg => `${r1(kg)}kg` } = {}) {
@@ -589,9 +685,10 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
   const before = flatten(at < 0 ? order.filter(s => sessionDay(s) < sessionDay(session)) : order.slice(0, at), exLookup);
   const now = flatten([session], exLookup)[0];
   if (!now) return null;
-  const ups = [], downs = [], same = [];
+  const ups = [], downs = [], same = [], items = [];
   let hit = 0, aimed = 0;
   now.exercises.forEach(x => {
+    items.push(reviewExercise(x, exposures([now], x.exId)[0], exposures(before, x.exId), w));
     if (x.we.coach?.reps > 0) {
       aimed++;
       const c = x.we.coach;
@@ -607,10 +704,10 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
     (rise ? ups : drop ? downs : same).push({ name: x.name, exId: x.exId, from: `${w(+a.kg, x.exId)}×${a.reps}`, to: `${w(+b.kg, x.exId)}×${b.reps}`, sets: cur.sets - prev.sets });
   });
   const lines = [];
-  if (aimed) lines.push(hit === aimed ? `오늘 목표 ${aimed}개를 전부 해냈어요! ${vary(sessionDay(session), ['뭐예요, 멋있게.', '이건 인정이에요.', '저 할 말이 없네요.'])}` : hit ? `오늘 목표 ${aimed}개 중 ${hit}개 성공! 나머지는 다음에 받을게요.` : '목표엔 살짝 모자랐어요. 괜찮아요, 다음 무게는 제가 맞춰 둘게요.');
+  if (aimed) lines.push(hit === aimed ? `오늘 목표 ${aimed}개를 전부 해냈어요! ${vary(sessionDay(session), ['뭐예요, 멋있게.', '이건 인정이에요.', '저 할 말이 없네요.', '오늘 제대로 달렸네요.'])}` : hit ? `오늘 목표 ${aimed}개 중 ${hit}개 성공! 나머지는 다음에 받을게요.` : '목표엔 살짝 모자랐어요. 괜찮아요, 다음 무게는 제가 맞춰 둘게요.');
   if (ups.length) { const u = ups[0]; lines.push(`${josa(u.name, '이', '가')} 지난번보다 늘었어요${u.from !== u.to ? ` (${u.from} → ${u.to})` : u.sets > 0 ? ` (${u.sets}세트 더)` : ''}.${ups.length > 1 ? ` 다른 ${ups.length - 1}개도 올랐어요.` : ''}`); }
   if (!ups.length && same.length) lines.push(`${josa(same[0].name, '은', '는')} 지난번 그대로예요. 유지도 실력이에요.`);
   if (downs.length) lines.push(downs.length >= 2 ? `${downs.length}개 종목이 지난번보다 내려갔어요. 오늘은 일찍 자요. 다음에도 그러면 제가 양을 줄일게요.` : `${josa(downs[0].name, '은', '는')} 조금 내려갔어요. 그런 날도 있죠, 신경 쓰지 마요.`);
   if (!lines.length) lines.push('첫 기록 접수! 다음부터 얼마나 늘었는지 제가 다 볼게요.');
-  return { hit, aimed, ups, downs, same, lines: lines.slice(0, 3) };
+  return { hit, aimed, ups, downs, same, items, lines: lines.slice(0, 3) };
 }

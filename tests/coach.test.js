@@ -135,3 +135,31 @@ test('운동 뒤 한마디: 트레이너 목표를 해냈는지, 지난번보다
   const first = reviewSession(state([now]), now, { exLookup: lookup });
   assert.equal(first.ups.length, 0);
 });
+
+test('종목별 되짚기: 최고 기록·처음·횟수가 뚝 떨어진 세트를 가려낸다', () => {
+  const a = sess(addDays(today, -14), [we('bench-press', sets(3, 60, 8))]), b = sess(addDays(today, -7), [we('bench-press', sets(3, 60, 8))]);
+  const now = sess(today, [we('bench-press', [set(65, 10), set(65, 8), set(65, 6)]), we('squat', sets(3, 80, 5))]);
+  const [bench, squat] = reviewSession(state([a, b, now]), now, { exLookup: lookup }).items;
+  assert.equal(bench.level, 'pr');
+  assert.match(bench.tip, /10회 → 6회/);
+  assert.deepEqual([squat.level, squat.before], ['first', '']);
+  // 예전 운동을 보면 그 뒤 기록과는 견주지 않는다
+  assert.equal(reviewSession(state([a, b, now]), a, { exLookup: lookup }).items[0].level, 'first');
+});
+
+test('개선 지도: 고칠 점은 최대 2개, 2주 전과 견줘 나아진 것을 따로 보여 준다', () => {
+  const ss = [];
+  for (let d = 27; d >= 1; d -= 2) ss.push(sess(addDays(today, -d), [we('bench-press', sets(d > 14 ? 2 : 4, 60, 8)), we('lat-pulldown', sets(4, 50, 10))]));
+  const c = run(state(ss));
+  assert.equal(c.fixes.length, 2);
+  assert.ok(c.fixes.some(f => /대퇴사두|햄스트링/.test(f.title)), c.fixes.map(f => f.title).join());
+  c.fixes.forEach(f => { assert.ok(f.how && f.why && f.target > 0); assert.ok(f.pct >= 0 && f.pct <= 100); });
+  const chest = c.wins.find(w => w.id === 'vol-chest');
+  assert.ok(chest && chest.now > chest.before);
+  assert.deepEqual(Object.keys(c.nextOf).sort(), ['bench-press', 'lat-pulldown']);
+});
+
+test('쉬다 온 사람에게는 고칠 점을 들이밀지 않고, 기록이 적으면 비워 둔다', () => {
+  assert.deepEqual(run(state([upper(40), lower(38), upper(33), lower(30)])).fixes, []);
+  assert.deepEqual(run(state([upper(3)])).fixes, []);
+});

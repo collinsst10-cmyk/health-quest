@@ -30,7 +30,7 @@ function page(id) {
 test('HOME and TRAIN follow the saved session and timestamp-based rest flow', () => {
   const db = storage();
   initState(db);
-  assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.tab), ['홈', '운동', '현황', '기록', '크루']);
+  assert.deepEqual(ROUTES.filter(route => route.mobile).map(route => route.tab), ['홈', '운동', '이상용', '현황', '기록', '크루']);
   assert.match(page('home'), /data-action="start-main"[\s\S]*운동 시작/);
   // 홈 첫 쪽: 운동 시작 버튼 하나 + 운동 준비(운동 루틴 · 기록 설정), 이번 주 현황은 둘째 쪽
   const home = page('home');
