@@ -283,7 +283,7 @@ function commentHtml(st, s, prs) {
   const { best, of } = coachChange(st, s), pr = prs[0], total = achievements(st, s.date).total;
   const [head, name, val] = pr ? [prs.length > 1 ? `신기록 ${prs.length}개!` : '신기록!', pr.name, of(pr.name) || fmtPr(pr.kind, pr.value)]
     : best ? ['기록 상승!', best.name, best.to] : [`${total}일째 운동`, '쌓인 날은 줄지 않아요', ''];
-  return `<section class="rs-say">${icon(pr || best ? 'trophy' : 'fire')}<div><h2>${head}</h2><p>${esc(name)}${val ? ` <b>${esc(val)}</b>` : ''}</p></div></section>`;
+  return `<section class="rs-say">${icon(pr || best ? 'trophy' : 'fire')}<div><small>${pr || best ? '오늘 제일 잘한 것' : '지금까지'}</small><h2>${head}</h2><p>${esc(name)}${val ? ` <b>${esc(val)}</b>` : ''}</p></div></section>`;
 }
 
 // 오늘 든 무게를 눈에 보이는 것으로 (한 개 무게는 어림값, kg)

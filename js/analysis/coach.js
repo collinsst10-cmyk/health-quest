@@ -9,6 +9,7 @@
 //
 // 연구 기준값은 evidence.js 를 쓴다. 여기 있는 COACH 값은 현장에서 흔히 쓰는 운영 규칙이라 근거 논문을 붙이지 않는다.
 
+import { pickQuote } from '../data/coachQuotes.js';
 import { analyze, flatten, exposures, muscleLoad, restReport, effortReport, median, josa } from './insights.js';
 import { MUSCLES, HYPERTROPHY_TRACKS } from './muscles.js';
 import { T } from './evidence.js';
@@ -681,25 +682,10 @@ function reviewExercise(x, cur, prevs, w) {
 }
 
 // ---------- 운동을 끝낸 뒤 한마디 ----------
-/** 완료 화면의 한마디 [큰 말, 작은 말]. 짧은 습니다체, 처음 보는 사람도 바로 알아듣는 말만. 큰 말은 12자 안쪽 (한 화면에 들어와야 한다) */
-export const QUOTES = {
-  up: [['제대로 했습니다.', '계속 갑니다.'], ['인정합니다.', '다음엔 더 무겁게 갑니다.'], ['이겁니다.', '여기서 멈추지 마세요.'], ['이게 실력입니다.', '운이 아닙니다.'],
-    ['폼 미쳤습니다.', '내일 근육통은 훈장입니다.'], ['시동 걸렸습니다.', '다음엔 풀악셀입니다.'], ['힘이 붙었습니다.', '제 눈은 못 속입니다.'], ['오늘 좀 멋있습니다.', '거울 한번 보고 가세요.'],
-    ['이 맛에 합니다.', '단백질 꼭 챙기세요.'], ['무게가 쫄았습니다.', '계속 밀어붙입니다.'], ['한 건 했습니다.', '오늘은 푹 주무세요.'], ['몸이 말해 줍니다.', '요즘 제대로 하고 있습니다.']],
-  down: [['이래 가지고는 안 됩니다.', '다음엔 더 들고 오세요.'], ['벌써 지쳤습니까?', '밥부터 제대로 드세요.'], ['이게 최선입니까?', '저는 아니라고 봅니다.'], ['무게가 비웃습니다.', '다음엔 우리가 웃습니다.'],
-    ['오늘은 봐드립니다.', '다음엔 안 봐드립니다.'], ['힘이 어디 갔습니까?', '푹 자고 찾아오세요.'], ['아직 멀었습니다.', '그래서 제가 있습니다.'], ['몸이 덜 풀렸습니까?', '다음엔 핑계 없습니다.'],
-    ['솔직히 아쉽습니다.', '더 할 수 있는 사람입니다.'], ['시동이 꺼졌습니다.', '다음에 다시 겁니다.'], ['두 번은 없습니다.', '다음엔 더 듭니다.'], ['잠은 제대로 잤습니까?', '자는 것도 운동입니다.']],
-  same: [['만족하면 안 됩니다.', '다음엔 1회 더 합니다.'], ['제자리걸음입니다.', '딱 한 발만 더 갑니다.'], ['몸이 적응했습니다.', '이제 놀라게 해 줍니다.'], ['편했습니까?', '그럼 무게 올립니다.'],
-    ['나쁘지 않습니다.', '좋지도 않습니다.'], ['여기서 멈춥니까?', '한 개만 더 하면 됩니다.'], ['기어 올릴 때입니다.', '다음엔 더 세게 갑니다.'], ['지키기만 했습니다.', '다음엔 뺏어 옵니다.']],
-  plan: [['계획대로 했습니다.', '여기서부터 다시 올립니다.'], ['잘 참았습니다.', '가벼운 날도 필요합니다.'], ['순서대로 갑니다.', '무게는 금방 돌아옵니다.']],
-  done: [['끝까지 했습니다.', '다음엔 더 올립니다.'], ['오늘도 나왔습니다.', '그게 제일 어렵습니다.'], ['땀은 거짓말 안 합니다.', '다음에 또 봅니다.'], ['안 빠지고 했습니다.', '이런 사람이 큽니다.']],
-  first: [['첫 기록입니다.', '다음엔 이걸 넘습니다.'], ['시작이 좋습니다.', '이제 제가 지켜봅니다.'], ['잘 왔습니다.', '끝까지 같이 갑니다.']],
-};
-/** n: 지금까지 한 운동 수. 차례로 돌려서 같은 말이 연달아 나오지 않게 한다. planned: 줄었지만 트레이너가 정한 무게를 채운 날 */
-function quoteOf(n, { ups, downs, same, known, planned }) {
-  const kind = downs.length && downs.length >= ups.length ? (planned ? 'plan' : 'down') : ups.length ? 'up' : same.length ? 'same' : known ? 'done' : 'first';
-  const q = QUOTES[kind][n % QUOTES[kind].length];
-  return kind === 'down' || kind === 'same' ? [...q, 'stern'] : q;
+/** 완료 화면의 한마디 [크게 쓸 말, 이어지는 말, 따끔한 말이면 'stern']. 지난번 기록과만 견준다. 말 목록은 js/data/coachQuotes.js */
+function quoteOf(n, { ups, downs, same, known, planned, items, part, day }) {
+  const kind = downs.length && downs.length >= ups.length ? (planned ? 'plan' : 'down') : items.some(x => x.level === 'pr') ? 'pr' : ups.length ? 'up' : same.length ? 'same' : known ? 'done' : 'first';
+  return pickQuote(kind, n, { part, dow: new Date(`${day}T00:00`).getDay() });
 }
 
 /** session 을 그 전 기록과 견준다 */
@@ -728,5 +714,5 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
   const planned = downs.length > 0 && downs.every(d => d.ordered);
   const known = now.exercises.some(x => exposures(before, x.exId).length);
   if (!lines.length) lines.push(known ? '끝까지 했습니다. 다음엔 더 올립니다.' : '첫 기록 잡았습니다. 다음엔 이걸 넘습니다. 제가 지켜봅니다.');
-  return { ups, downs, same, items, lines, quote: quoteOf(before.length, { ups, downs, same, known, planned }) };
+  return { ups, downs, same, items, lines, quote: quoteOf(before.length, { ups, downs, same, known, planned, items, part: now.exercises[0].part, day: sessionDay(session) }) };
 }

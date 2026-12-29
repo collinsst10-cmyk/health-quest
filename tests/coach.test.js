@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coach, prescribe, QUOTES, reviewSession, PAINS, painBlocks } from '../js/analysis/coach.js';
+import { coach, prescribe, reviewSession, PAINS, painBlocks } from '../js/analysis/coach.js';
+import { QUOTES, PART_QUOTES, DAY_QUOTES, pickQuote } from '../js/data/coachQuotes.js';
 import { flatten, exposures } from '../js/analysis/insights.js';
 import { setWeights } from '../js/analysis/muscles.js';
 import { BUILTIN_EXERCISES } from '../js/data/exerciseDb.js';
@@ -140,7 +141,10 @@ test('운동 뒤 한마디: 지난번보다 늘었는지 줄었는지', () => {
   assert.equal(bad[2], 'stern', '이때는 엄한 그림');
   const eased = sess(today, [we('bench-press', sets(3, 45, 8), { coach: { kg: 45, reps: 8, sets: 3 } })]);
   assert.ok(QUOTES.plan.some(q => q[0] === reviewSession(state([before, eased]), eased, { exLookup: lookup }).quote[0]), '정해 준 무게를 채운 날은 혼내지 않는다');
-  Object.values(QUOTES).flat().forEach(([a, b]) => { assert.ok(a.length <= 14 && b.length <= 17, `${a} ${b}`); assert.doesNotMatch(a + b, /되찾|목표/); });
+  const all = [QUOTES, PART_QUOTES, DAY_QUOTES].flatMap(q => Object.values(q).flat());
+  all.forEach(([a, b]) => { assert.ok(a.length <= 14 && b.length <= 14, `${a} ${b}`); assert.doesNotMatch(a + b, /되찾|목표/); });
+  assert.ok(all.length >= 110 && new Set(all.map(String)).size === all.length, '겹치는 말이 없다');
+  assert.equal(new Set(Array.from({ length: 24 }, (_, n) => pickQuote('down', n)[0])).size, 24, '한 바퀴 도는 동안 같은 말을 하지 않는다');
   const first = reviewSession(state([now]), now, { exLookup: lookup });
   assert.equal(first.ups.length, 0);
 });
