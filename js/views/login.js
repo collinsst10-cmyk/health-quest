@@ -44,14 +44,17 @@ function emailBlock() {
   </form>`;
 }
 
+// 흑백 인물 사진: 남는 높이만큼만 차지해서 작은 폰에서도 로그인 버튼이 한 화면에 보인다
+const HERO = '<div class="lg-hero" aria-hidden="true"><img src="./assets/login/hero.webp" width="1000" height="1000" alt=""></div>';
+
 export function render(root, mode = 'login') {
   const brand = '<div class="lg-brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">YONGWON <span>GYM</span></span></div>';
   if (mode === 'loading') {
-    root.innerHTML = `<div class="login-gate lg-wait">${brand}<p class="muted">불러오는 중…</p>${VER}</div>`;
+    root.innerHTML = `<div class="login-gate wp lg-wait">${brand}<p class="muted">불러오는 중…</p>${VER}</div>`;
     return;
   }
   if (mode === 'error') {
-    root.innerHTML = `<div class="login-gate">${brand}
+    root.innerHTML = `<div class="login-gate wp">${brand}
       <h1 class="lg-title">서버에 연결할 수 없습니다</h1>
       <p class="muted">${esc(social.error || '네트워크를 확인한 뒤 다시 시도하세요.')}</p>
       <button type="button" class="btn primary big" data-action="reload">다시 시도</button>
@@ -61,8 +64,9 @@ export function render(root, mode = 'login') {
   }
   const local = doneSessions(getState().sessions).length;
   const busy = !!ui.busy;
-  root.innerHTML = `<div class="login-gate">
+  root.innerHTML = `<div class="login-gate wp lg-main">
     ${brand}
+    ${HERO}
     <h1 class="lg-title">나만의 운동 기록,<br>지금 시작하세요</h1>
     <p class="lg-sub">로그인하면 어느 기기에서든 내 기록이 이어집니다.<br>처음이면 자동으로 가입됩니다.</p>
     ${local && !boundUid() ? `<div class="notice lg-note">이 기기에 있는 운동 기록 ${local}개는 로그인한 계정으로 옮겨집니다.</div>` : ''}

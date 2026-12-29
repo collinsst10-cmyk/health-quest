@@ -2,7 +2,12 @@
 body.gated .topbar, body.gated .nav, body.gated #active-bar { display: none !important; }
 body.gated .view { margin: 0 auto !important; max-width: none !important; padding: 0 !important; }
 
-.login-gate {
+html:has(body.gated) { background: #fff; }
+body.gated { background: #fff; color: #17191d; }
+body.gated .bg-fx, body.gated .bg-grid { display: none; }
+
+/* 색은 .wp(운동 화면)의 흰 바탕 팔레트를 그대로 쓴다 */
+.login-gate.wp {
   max-width: 400px; margin: 0 auto; min-height: 100dvh; box-sizing: border-box;
   display: flex; flex-direction: column; justify-content: center; gap: 14px;
   padding: calc(env(safe-area-inset-top) + 32px) 22px calc(env(safe-area-inset-bottom) + 28px);
@@ -11,9 +16,14 @@ body.gated .view { margin: 0 auto !important; max-width: none !important; paddin
 .lg-wait .brand-mark { background: #000 url('./assets/icons/icon-192.png') center / cover no-repeat; box-shadow: none; }
 .lg-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 .lg-brand .brand-mark { width: 40px; height: 40px; border-radius: 12px; }
-.lg-brand .brand-text { font-size: 1.25rem; }
-.lg-title { margin: 0; font-size: 1.75rem; line-height: 1.3; font-weight: 800; letter-spacing: -.01em; }
-.lg-sub { margin: 0 0 6px; color: var(--muted); line-height: 1.55; font-size: .95rem; }
+.lg-brand .brand-text { display: inline; font-size: 1.25rem; color: #17191d; }
+.lg-brand .brand-text span { color: var(--wp-red); text-shadow: none; }
+/* 인물 사진: 아래가 흰색으로 사라져서 제목이 바로 이어진다 */
+.lg-main .lg-brand { margin-bottom: 0; }
+.lg-hero { flex: 1 1 0; min-height: 130px; max-height: 400px; margin: 0 -22px -10px; pointer-events: none; }
+.lg-hero img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.lg-title { margin: 0; font-family: var(--disp); font-size: 1.75rem; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; }
+.lg-sub { margin: 0; color: var(--muted); line-height: 1.55; font-size: .95rem; }
 .lg-note { font-size: .84rem; }
 
 .lg-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
@@ -50,3 +60,17 @@ body.gated .view { margin: 0 auto !important; max-width: none !important; paddin
 .launch-ver { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); z-index: 90; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(20, 20, 22, .82); color: #fff; font: 700 .72rem/1 var(--num, system-ui); letter-spacing: .05em; pointer-events: none; transition: opacity .5s; white-space: nowrap; }
 .launch-ver.out { opacity: 0; }
 .login-gate ~ .launch-ver, body:has(.login-gate) .launch-ver { display: none; }
+/* 폰: 사진을 크게 두고 버튼까지 한 화면에 들어오게 간격을 줄인다 */
+@media (max-height: 960px) {
+  .lg-main.wp { gap: 10px; padding-top: calc(env(safe-area-inset-top) + 16px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  .lg-main .lg-buttons { gap: 8px; margin-top: 2px; }
+  .lg-main .lg-oauth { min-height: 50px; }
+  .lg-main .lg-or { margin: 0 0 -4px; }
+  .lg-main .lg-email { gap: 8px; }
+  .lg-main .lg-foot { margin-top: 0; font-size: .7rem; }
+  .lg-main .lg-ver { padding-top: 0; }
+}
+@media (max-height: 780px) {
+  .lg-main .lg-title { font-size: 1.45rem; }
+  .lg-main .lg-sub { font-size: .86rem; }
+}
