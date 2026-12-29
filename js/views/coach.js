@@ -37,10 +37,10 @@ export function coachBrief(st) {
 export function coachReview(st, s) {
   const r = reviewSession(st, s, { exLookup: exById, w: kg });
   const [big, more, mood] = r?.quote || ['끝까지 했습니다.', '다음에 또 봅시다.'];
-  const chips = r ? [r.aimed ? ['', `목표 ${r.hit}/${r.aimed}`] : null, r.ups.length ? ['up', `오름 ${r.ups.length}`] : null, r.same.length ? ['', `그대로 ${r.same.length}`] : null, r.downs.length ? ['down', `내림 ${r.downs.length}`] : null].filter(Boolean) : [];
+  const chips = r ? [['up', 'Up', r.ups], ['down', 'Down', r.downs], ['', 'Same', r.same]].map(([c, t, list]) => (list.length ? [c, `${t} ${list.length}`] : null)).filter(Boolean) : [];
   return `<section class="co-quote" aria-label="트레이너 ${TRAINER}의 한마디"><div class="co-q-t"><span class="co-q-n"><i>트레이너 <b>${TRAINER}</b></i></span>
     <blockquote><strong><u>${esc(big.replace('안 ', '안\u00a0'))}</u></strong><p>${esc(more)}</p></blockquote>
-    ${chips.length ? `<p class="co-q-c">${chips.map(([c, t]) => `<em class="co-tag ${c}">${t}</em>`).join('')}</p>` : ''}</div>${checkArt(mood === 'stern')}</section>`;
+    ${chips.length ? `<p class="co-q-c"><small>지난번보다</small>${chips.map(([c, t]) => `<em class="co-tag ${c}">${t}</em>`).join('')}</p>` : ''}</div>${checkArt(mood === 'stern')}</section>`;
 }
 
 /** 운동 완료 화면의 종목별 결과 */

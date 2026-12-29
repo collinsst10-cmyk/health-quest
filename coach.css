@@ -224,18 +224,19 @@ body:has(.rs) #toast-stack { top: auto; bottom: calc(env(safe-area-inset-bottom,
 .rs-p0 > h1 { text-align: left; font-size: 1.5rem; }
 .rs-p0 > .rs-sub { margin: -6px 0 0; text-align: left; font-size: .86rem; }
 .co-quote { position: relative; display: flex; align-items: flex-end; min-height: 196px; border-radius: 24px; overflow: hidden; background: repeating-linear-gradient(115deg, transparent 0 34px, rgba(229, 30, 42, .045) 34px 58px), linear-gradient(120deg, #fff6f6, #ffdfe1); text-align: left; }
-.co-q-t { position: relative; z-index: 1; align-self: stretch; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 15px 0 14px 16px; }
+.co-q-t { position: relative; z-index: 1; align-self: stretch; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 13px 0 11px 16px; }
 .co-quote .rs-tr { flex: none; width: 184px; margin: 0 -8px 0 -14px; }
 .co-quote .rs-tr circle:first-of-type { fill: #fff; opacity: .75; }
 .co-q-n { width: fit-content; padding: 4px 12px; background: var(--wp-red); color: #fff; font-size: .8rem; font-weight: 700; transform: skewX(-10deg); }
 .co-q-n i { display: block; font-style: normal; transform: skewX(10deg); }
 .co-q-n b { font-weight: 900; }
-.co-quote blockquote { margin: auto 0; padding: 8px 0; }
+.co-quote blockquote { margin: auto 0; padding: 5px 0 3px; }
 .co-quote strong { display: block; font: italic 900 1.62rem/1.22 var(--font); letter-spacing: -.055em; color: var(--wp-ink); word-break: keep-all; }
 .co-quote u { text-decoration: none; padding: 0 3px 3px 0; background: linear-gradient(var(--wp-red), var(--wp-red)) 0 100% / 100% 5px no-repeat; animation: co-line .5s 1.1s ease-out both; }
 @keyframes co-line { from { background-size: 0 5px; } }
 .co-quote blockquote p { margin: 7px 0 0; font-size: .95rem; font-weight: 800; color: #3a3f46; word-break: keep-all; }
-.co-q-c { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.co-q-c { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0; }
+.co-q-c small { flex-basis: 100%; color: #5d636b; font-size: .7rem; font-weight: 700; }
 .co-q-c .co-tag { margin: 0; padding: 4px 9px; background: #fff; font-size: .74rem; }
 .co-q-c .co-tag.up { color: #0f6b30; } .co-q-c .co-tag.down { color: #7a5300; }
 .rs.calm .co-quote u { animation: none; }

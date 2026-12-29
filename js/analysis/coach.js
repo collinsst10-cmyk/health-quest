@@ -681,17 +681,15 @@ function reviewExercise(x, cur, prevs, w) {
 }
 
 // ---------- 운동을 끝낸 뒤 한마디 ----------
-/** 완료 화면의 큰 한마디: [크게 쓸 말, 이어지는 말, 따끔한 말이면 'stern'] */
-function quoteOf(day, { hit, aimed, ups, downs, same }) {
-  if (aimed && hit === aimed) return vary(day, [['인정합니다.', '다음엔 더 올립니다.'], ['이겁니다.', '여기서 멈추지 마세요.'], ['이게 실력입니다.', '다음은 더 셉니다.'], ['제대로 했습니다.', '계속 갑니다.']]);
+/** 완료 화면의 큰 한마디: [크게 쓸 말, 이어지는 말, 따끔한 말이면 'stern']. 지난번 기록과만 견준다 (앱이 정한 목표는 회원이 모를 수 있다) */
+function quoteOf(day, { ups, downs, same, known }) {
   if (downs.length && downs.length >= ups.length) return ['이래 가지고는 안 됩니다.', '다음에 되찾습니다.', 'stern'];
-  if (aimed) return hit ? ['아직 부족합니다.', '나머지도 다음엔 잡습니다.', 'stern'] : ['이래서는 안 됩니다.', '다음엔 채웁니다.', 'stern'];
-  if (ups.length) return ['올랐습니다.', '여기서 멈추지 마세요.'];
+  if (ups.length) return vary(day, [['인정합니다.', '다음엔 더 올립니다.'], ['이겁니다.', '여기서 멈추지 마세요.'], ['이게 실력입니다.', '다음은 더 셉니다.'], ['제대로 했습니다.', '계속 갑니다.']]);
   if (same.length) return ['만족하면 안 됩니다.', '다음엔 1회 더 합니다.', 'stern'];
-  return ['첫 기록입니다.', '다음엔 이걸 넘습니다.'];
+  return known ? ['끝까지 했습니다.', '다음엔 더 올립니다.'] : ['첫 기록입니다.', '다음엔 이걸 넘습니다.'];
 }
 
-/** session 을 그 전 기록·트레이너 목표(we.coach)와 견준다 */
+/** session 을 그 전 기록과 견준다 */
 export function reviewSession(st, session, { exLookup = () => null, w = kg => `${r1(kg)}kg` } = {}) {
   const order = doneSessions(st.sessions);
   const at = order.findIndex(s => s.id === session.id);
@@ -699,15 +697,8 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
   const now = flatten([session], exLookup)[0];
   if (!now) return null;
   const ups = [], downs = [], same = [], items = [];
-  let hit = 0, aimed = 0;
   now.exercises.forEach(x => {
     items.push(reviewExercise(x, exposures([now], x.exId)[0], exposures(before, x.exId), w));
-    if (x.we.coach?.reps > 0) {
-      aimed++;
-      const c = x.we.coach;
-      const good = x.sets.filter(s => +s.reps >= c.reps && (x.track === 'assist' ? (+s.kg || 0) <= (c.kg || 0) + 0.01 : (+s.kg || 0) >= (c.kg || 0) - 0.01)).length;
-      if (good >= c.sets) hit++;
-    }
     if (x.track !== 'wr') return;
     const cur = exposures([now], x.exId)[0], prev = exposures(before, x.exId).at(-1);
     if (!prev || !cur || !(prev.volume > 0)) return;
@@ -717,10 +708,10 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
     (rise ? ups : drop ? downs : same).push({ name: x.name, exId: x.exId, from: `${w(+a.kg, x.exId)}×${a.reps}`, to: `${w(+b.kg, x.exId)}×${b.reps}`, sets: cur.sets - prev.sets });
   });
   const lines = [];
-  if (aimed) lines.push(hit === aimed ? `오늘 목표 ${aimed}개를 전부 해냈습니다. ${vary(sessionDay(session), ['인정합니다. 다음엔 더 올립니다.', '이겁니다. 여기서 멈추지 마세요.', '이게 실력입니다. 다음은 더 셉니다.', '제대로 했습니다. 계속 갑니다.'])}` : hit ? `오늘 목표 ${aimed}개 중 ${hit}개 했습니다. 부족합니다. 나머지도 다음엔 잡습니다.` : '목표를 하나도 못 채웠습니다. 이래서는 안 됩니다. 다음엔 채웁니다.');
   if (ups.length) { const u = ups[0]; lines.push(`${josa(u.name, '이', '가')} 지난번보다 늘었습니다${u.from !== u.to ? ` (${u.from} → ${u.to})` : u.sets > 0 ? ` (${u.sets}세트 더)` : ''}.${ups.length > 1 ? ` 다른 ${ups.length - 1}개도 올랐습니다.` : ''}`); }
   if (!ups.length && same.length) lines.push(`${josa(same[0].name, '은', '는')} 지난번 그대로입니다. 여기서 만족하면 안 됩니다. 다음엔 1회 더 합니다.`);
   if (downs.length) lines.push(downs.length >= 2 ? `${downs.length}개 종목이 내려갔습니다. 이래 가지고는 안 됩니다. 오늘 푹 자고, 다음에 되찾습니다.` : `${josa(downs[0].name, '은', '는')} 내려갔습니다. 이래 가지고는 안 됩니다. 다음에 되찾습니다.`);
-  if (!lines.length) lines.push('첫 기록 잡았습니다. 다음엔 이걸 넘습니다. 제가 지켜봅니다.');
-  return { hit, aimed, ups, downs, same, items, lines: lines.slice(0, 3), quote: quoteOf(sessionDay(session), { hit, aimed, ups, downs, same }) };
+  const known = now.exercises.some(x => exposures(before, x.exId).length);
+  if (!lines.length) lines.push(known ? '끝까지 했습니다. 다음엔 더 올립니다.' : '첫 기록 잡았습니다. 다음엔 이걸 넘습니다. 제가 지켜봅니다.');
+  return { ups, downs, same, items, lines, quote: quoteOf(sessionDay(session), { ups, downs, same, known }) };
 }

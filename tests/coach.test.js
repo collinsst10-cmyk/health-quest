@@ -126,12 +126,13 @@ test('4주 계획은 네 주, 종합 평가는 여섯 칸이고 묻고 답하기
   assert.ok(c.qa.length >= 5);
 });
 
-test('운동 뒤 한마디: 트레이너 목표를 해냈는지, 지난번보다 늘었는지', () => {
+test('운동 뒤 한마디: 지난번보다 늘었는지 줄었는지', () => {
   const before = upper(4);
   const now = sess(today, [we('bench-press', sets(3, 60, 9), { coach: { kg: 60, reps: 9, sets: 3 } })]);
   const r = reviewSession(state([before, now]), now, { exLookup: lookup });
-  assert.deepEqual([r.hit, r.aimed, r.ups.length], [1, 1, 1]);
-  assert.match(r.lines[0], /전부 해냈습니다/);
+  assert.equal(r.ups.length, 1);
+  assert.match(r.lines[0], /지난번보다 늘었습니다/);
+  assert.doesNotMatch(r.lines.join(), /목표/, '회원이 모르는 목표를 말하지 않는다');
   assert.ok(r.quote.length === 2 && r.quote.every(t => /[.]$/.test(t)), '잘한 날은 엄한 그림을 쓰지 않는다');
   const low = sess(today, [we('bench-press', sets(3, 45, 8))]);
   const bad = reviewSession(state([before, low]), low, { exLookup: lookup }).quote;
