@@ -179,26 +179,55 @@ test('쉬다 온 사람에게는 고칠 점을 들이밀지 않고, 기록이 �
 
 test('TIP: 피드백 하나와 다음 목표, 급한 것부터 고른다', async () => {
   const { feedback } = await import('../js/analysis/coach.js');
-  const { FEEDBACK, FORM, GOAL, formTip } = await import('../js/data/coachTips.js');
-  const item = (exId, level, extra = {}) => ({ exId, name: exId, level, before: '60kg×8', now: '62kg×8', ...extra });
-  const c = { state: { run: 1, deload: false }, nextOf: { a: { kg: 62, reps: 9, kind: 'rep' } }, fixes: [{ id: 'vol-back', m: '등', more: 3, own: '바벨 로우' }] };
-  const kind = (items, over = {}, downs = [], n = 1) => {
-    const v = feedback({ items, downs }, { ...c, ...over }, { n })[0].v;
-    return Object.keys(FEEDBACK).find(k => FEEDBACK[k].some(([t]) => new RegExp(`^${t.replace(/\{\w+\}/g, '.+')}$`).test(v))) || 'form';
+  const { FEEDBACK, LACK, PART } = await import('../js/data/coachTips.js');
+  const item = (exId, level, extra = {}) => ({ exId, name: exId, level, track: 'wr', compound: true, sets: 3, before: '60kg×8', now: '62kg×8', ...extra });
+  const c = { state: { run: 1, deload: false }, nextOf: { a: { kg: 62, reps: 9, sets: 3, kind: 'rep', track: 'wr' } }, fixes: [{ id: 'vol-back', m: '등', more: 3, own: '바벨 로우' }] };
+  const all = { ...FEEDBACK, vol: [...FEEDBACK.vol, ...LACK.back], part: Object.values(PART).flat() };
+  const kind = (items, over = {}, { downs = [], n = 1, when = {} } = {}) => {
+    const { v, sub } = feedback({ items, downs, when }, { ...c, ...over }, { n })[0];
+    assert.ok(!/[{}]|undefined/.test(v + sub), v + sub);
+    return Object.keys(all).find(k => all[k].some(([t]) => new RegExp(`^${t.replace(/\{\w+\}/g, '.+')}$`).test(v))) || 'form';
   };
-  const drop = item('a', 'up', { drop: { from: 10, to: 6, rest: '2~3분' } });
+  const drop = item('a', 'up', { drop: { from: 10, to: 6, rest: '2~3분' } }), none = { fixes: [] };
   assert.equal(kind([drop], { state: { run: 5, deload: true } }), 'deload');
   assert.equal(kind([drop], { state: { run: 5 } }), 'run');
+  assert.equal(kind([drop], {}, { when: { gap: 20 } }), 'comeback');
+  assert.equal(kind(['a', 'b', 'd'].map(x => item(x, 'down'))), 'slump');
   assert.equal(kind([drop], { fixes: [{ id: 'lift-a', exId: 'a' }] }), 'stuck');
   assert.equal(kind([drop]), 'drop');
+  assert.equal(kind([item('a', 'up', { spare: 5 })]), 'spare');
   assert.equal(kind([item('a', 'down')]), 'down');
-  assert.equal(kind([item('a', 'down')], {}, [{ exId: 'a', ordered: true }]), 'vol');
-  assert.equal(kind([item('스쿼트', 'up')], {}, [], 2), 'form');
-  assert.equal(kind([item('a', 'up')], { fixes: [] }), 'good');
+  assert.equal(kind([item('a', 'first')]), 'first');
+  assert.equal(kind([item('a', 'down')], {}, { downs: [{ exId: 'a', ordered: true }] }), 'vol', '계획대로 내린 것은 짚지 않는다');
+  // 급한 것이 없으면 자세 · 오늘 보인 것 · 모자란 것 · 회복을 번갈아
+  assert.deepEqual([0, 1, 2].map(n => kind([item('스쿼트', 'pr')], {}, { n })), ['form', 'pr', 'vol']);
+  assert.equal(kind([item('스쿼트', 'pr')], {}, { n: 3 }), 'good');
+  const spots = [[[item('a', 'up', { jump: true })], 'jump'], [[item('a', 'up', { grind: true })], 'grind'], [[item('a', 'up', { heavy: 2 })], 'heavy'], [[item('a', 'up', { light: 25 })], 'light'],
+    [[item('b', 'done', { compound: false }), item('d', 'done', { compound: false }), item('a', 'done')], 'order'], [[item('a', 'same')], 'same'], [[item('a', 'up'), item('b', 'up')], 'up'],
+    [['a', 'b', 'd'].map(x => item(x, 'done', { sets: 1 })), 'few'], [[item('a', 'done', { sets: 26 })], 'many']];
+  spots.forEach(([items, want]) => assert.equal(kind(items, none), want));
+  [[{ min: 100 }, 'long'], [{ min: 18 }, 'short'], [{ end: 23 }, 'late'], [{ start: 6, end: 7 }, 'early']].forEach(([when, want]) => assert.equal(kind([item('a', 'done')], none, { when }), want));
+  assert.equal(kind([item('a', 'done', { part: '가슴' })], none, { n: 6 }), 'part');
   assert.deepEqual(feedback({ items: [item('a', 'pr')], downs: [] }, c).map(x => x.k), ['피드백', '다음 목표']);
   assert.equal(feedback(null, null).length, 1);
-  // 카드 한 줄에 들어오는 길이
-  [...Object.values(FEEDBACK).flat(), ...FORM.flatMap(f => f[1])].forEach(([v, sub]) => assert.ok(v.length <= 15 && sub.length <= 24, `${v} / ${sub}`));
-  Object.values(GOAL).flat().forEach(t => assert.ok(t.length <= 24, t));
-  assert.notDeepEqual(formTip('케이블 리어 델트 플라이', 0), formTip('케이블 플라이', 0), '어깨 뒤 운동에 가슴 팁을 주지 않는다');
+});
+
+test('TIP 데이터: 넉넉하고, 짧고, 겹치지 않고, 모든 종목에 자세 팁이 있다', async () => {
+  const { FEEDBACK, LACK, PART, FORM, GOAL, formTip } = await import('../js/data/coachTips.js');
+  const { catalogList } = await import('../js/data/catalog.js');
+  const lists = [...Object.values(FEEDBACK), ...Object.values(LACK), ...Object.values(PART), ...FORM.map(f => f[1])];
+  const goals = Object.values(GOAL).flat();
+  assert.ok(lists.flat().length + goals.length >= 650);
+  lists.forEach(list => {
+    assert.ok(list.length >= 4);
+    assert.equal(new Set(list.map(x => x[0])).size, list.length, list[0][0]);
+    list.forEach(([v, sub]) => assert.ok(v.length <= 15 && sub.length <= 24, `${v} / ${sub}`)); // 카드 한 줄에 들어오는 길이
+  });
+  goals.forEach(t => assert.ok(t.length <= 20, t));
+  Object.values(GOAL).forEach(list => assert.ok(list.filter(t => t.length <= 13).length >= 2, list[0])); // 이름이 긴 종목 옆에 쓸 짧은 말
+  assert.ok(!/고칠|되찾|undefined/.test(JSON.stringify([lists, goals])));
+  assert.deepEqual(catalogList().filter(e => !formTip(e.ko, 0)).map(e => e.ko), []);
+  const same = (a, b) => formTip(a, 0)[0] === formTip(b, 0)[0];
+  [['케이블 리어 델트 플라이', '케이블 플라이'], ['일립티컬', '바벨 컬'], ['숄더 프레스 머신', '체스트 프레스 머신'], ['원암 푸시다운', '원암 덤벨 로우'], ['케이블 풀오버', '펙덱 플라이'], ['레그프레스 카프 레이즈', '레그프레스'], ['데드 행', '리스트 컬']]
+    .forEach(([a, b]) => assert.ok(!same(a, b), `${a}에 ${b} 팁을 주지 않는다`));
 });

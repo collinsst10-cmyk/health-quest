@@ -10,7 +10,7 @@
 // 연구 기준값은 evidence.js 를 쓴다. 여기 있는 COACH 값은 현장에서 흔히 쓰는 운영 규칙이라 근거 논문을 붙이지 않는다.
 
 import { pickQuote } from '../data/coachQuotes.js';
-import { tipOf, formTip, goalWhy } from '../data/coachTips.js';
+import { tipOf, formTip, goalWhy, PART } from '../data/coachTips.js';
 import { analyze, flatten, exposures, muscleLoad, restReport, effortReport, median, josa } from './insights.js';
 import { MUSCLES, HYPERTROPHY_TRACKS } from './muscles.js';
 import { T } from './evidence.js';
@@ -662,13 +662,18 @@ function questions(r, { st, ctx, hard, deload, goal }) {
 const fell = (cur, prev) => (cur.e1rm > 0 && prev.e1rm > 0 ? cur.e1rm < prev.e1rm * 0.95 : cur.topKg < prev.topKg * 0.9 && cur.volume < prev.volume * 0.9);
 
 function reviewExercise(x, cur, prevs, w) {
-  const out = { exId: x.exId, name: x.name, sets: x.sets.length, level: 'done', now: '', before: '', tip: '' };
+  const out = { exId: x.exId, name: x.name, part: x.part, sets: x.sets.length, compound: x.compound, track: x.track, level: 'done', now: '', before: '', tip: '' };
   if (!cur) return out;
   const main = mainSets(cur), prev = prevs.at(-1);
   const show = e => { const s = mainSets(e)[0]; return !s ? '' : +s.kg > 0 ? `${w(+s.kg, x.exId)}×${s.reps}` : `${s.reps}회`; };
   out.now = show(cur);
   if (x.track !== 'wr' || !main.length) return out;
+  const reps = main.map(s => +s.reps || 0), many = Math.min(...reps), few = Math.max(...reps);
+  if (cur.topKg > 0 && x.compound && few > 0 && few <= 3) out.heavy = few;
+  if (cur.topKg > 0 && many >= 20) out.light = many;
+  if (cur.rir != null && cur.rir <= 0.4 && main.length >= 3) out.grind = true;
   if (!prev) return { ...out, level: 'first' };
+  if (prev.topKg > 0 && cur.topKg >= prev.topKg * 1.1 && cur.topKg - prev.topKg >= 5) out.jump = true;
   out.before = show(prev);
   const best = Math.max(0, ...prevs.map(e => e.e1rm));
   out.level = prevs.length >= 2 && best > 0 && cur.e1rm > best * 1.001 ? 'pr'
@@ -688,26 +693,58 @@ function reviewExercise(x, cur, prevs, w) {
 /**
  * 완료 화면의 TIP 두 칸: 피드백 · 다음 목표. { id, k: 이름, of: 종목, v: 크게 쓸 값, sub: 이유 } (사용자 요청: 단순하게, 「고칠 점」이라고 하지 않기)
  * r = reviewSession() 결과 · c = coach() 결과(방금 끝낸 운동일 때만, 아니면 null). 말 목록은 js/data/coachTips.js, n번째 운동마다 다른 말
- * 피드백은 하나만: 지침 → 여러 날 연속 → 멈춘 기록 → 오늘 세트에서 보인 것 → 내려간 기록 → (번갈아) 종목 자세 · 최근 2주에 모자란 것
+ * 피드백은 하나만. 급한 것이 있으면 그것: 지침 → 여러 날 연속 → 오래 쉬고 옴 → 여러 종목이 내려감 → 멈춘 기록 → 세트가 뚝 떨어짐 → 힘이 남음 → 내려간 기록 → 첫 기록
+ * 없으면 넷을 번갈아: 종목 자세 · 오늘 보인 것(신기록, 순서, 시간 …) · 최근 2주에 모자란 것 · 회복과 관리(부위, 계절, 주말)
  */
+const goalKind = p => (p.track === 'assist' && p.kind === 'up' ? 'assist' : p.track !== 'wr' && p.track && ['up', 'rep'].includes(p.kind) ? `bw${p.kind}` : p.kind);
+/** 급하지 않지만 오늘 기록에서 보인 것들 */
+function noticed(items, d, say) {
+  const out = [], on = (key, kind, v = () => ({})) => { const x = items.find(key); if (x) out.push(say(kind, v(x), x.name)); };
+  on(x => x.jump, 'jump', x => ({ from: x.before, to: x.now }));
+  on(x => x.level === 'pr' && !x.jump, 'pr');
+  on(x => x.grind, 'grind');
+  on(x => x.heavy, 'heavy', x => ({ a: x.heavy }));
+  on(x => x.light, 'light', x => ({ a: x.light }));
+  // 작은 운동을 두 가지 넘게 하고 나서야 한 큰 운동
+  const wr = items.filter(x => x.track === 'wr'), big = wr.findIndex(x => x.compound);
+  if (big >= 2) out.push(say('order', {}, wr[big].name));
+  on(x => x.level === 'same', 'same');
+  const sets = items.reduce((k, x) => k + (x.sets || 0), 0), pairs = items.filter(x => ['pr', 'up', 'same', 'down'].includes(x.level));
+  if (pairs.length >= 2 && pairs.every(x => x.level === 'pr' || x.level === 'up')) out.push(say('up'));
+  if (items.length >= 3 && items.every(x => x.sets === 1)) out.push(say('few'));
+  if (sets >= 25) out.push(say('many', { a: sets }));
+  if (d.min >= 90 && d.min < 300) out.push(say('long', { a: d.min }));
+  if (d.min >= 5 && d.min <= 25) out.push(say('short', { a: d.min }));
+  if (d.end >= 22 || d.end < 3) out.push(say('late'));
+  if (d.start >= 4 && d.start < 8) out.push(say('early'));
+  return out;
+}
 export function feedback(r, c, { n = 0, amount = p => `${p.kg}kg × ${p.reps}회` } = {}) {
-  const items = r?.items || [], out = [], s = c?.state || {}, nth = Math.floor(n / 2);
+  const items = r?.items || [], out = [], s = c?.state || {}, d = r?.when || {};
+  // 네 번을 한 묶음으로: turn 은 묶음 안의 차례, lap 은 몇 번째 묶음인지. 묶음마다 차례를 하나씩 밀어 같은 요일에 같은 종류만 나오지 않게 한다
+  const lap = Math.floor(n / 4), turn = (n + lap) % 4, of = list => list[lap % list.length];
   const planned = new Set(r?.downs.filter(d => d.ordered).map(d => d.exId));
   const stuck = items.find(x => c?.fixes?.some(f => f.exId === x.exId));
-  const drop = items.find(x => x.drop), spare = items.find(x => x.spare), down = items.find(x => x.level === 'down' && !planned.has(x.exId));
+  const drop = items.find(x => x.drop), spare = items.find(x => x.spare), fell = items.filter(x => x.level === 'down' && !planned.has(x.exId)), down = fell[0];
   const say = (kind, v, of = '', k = n) => ({ of, tip: tipOf(kind, k, v) });
-  const seen = s.deload ? say('deload') : s.run >= COACH.streakRest ? say('run', { a: s.run }) : stuck ? say('stuck', {}, stuck.name)
+  const seen = s.deload ? say('deload') : s.run >= COACH.streakRest ? say('run', { a: s.run })
+    : d.gap >= 14 ? say('comeback', { a: d.gap }) : fell.length >= 3 && fell.length * 2 >= items.length ? say('slump', { a: fell.length }) : stuck ? say('stuck', {}, stuck.name)
     : drop ? say('drop', { a: drop.drop.from, b: drop.drop.to, rest: drop.drop.rest }, drop.name) : spare ? say('spare', { a: spare.spare }, spare.name)
-      : down ? say('down', { from: down.before, to: down.now }, down.name) : null;
-  const lacks = (c?.fixes || []).filter(x => !x.exId), lack = lacks.length ? lacks[nth % lacks.length] : null;
-  const known = items.filter(x => formTip(x.name, 0)), ex = known.length ? known[nth % known.length] : null;
-  const form = ex && { of: ex.name, tip: formTip(ex.name, nth) };
-  const week = lack && say(lack.id.split('-')[0], { m: lack.m, a: lack.more }, lack.own, nth);
-  const f = seen || (n % 2 ? week || form : form || week) || say(items.length && items.every(x => x.level === 'first') ? 'first' : 'good');
+      : down ? say('down', { from: down.before, to: down.now }, down.name)
+        : items.length && items.every(x => x.level === 'first') ? say('first') : null;
+  const lacks = (c?.fixes || []).filter(x => !x.exId), lack = lacks.length ? of(lacks) : null;
+  const known = items.filter(x => formTip(x.name, 0)), ex = known.length ? of(known) : null;
+  const form = ex && { of: ex.name, tip: formTip(ex.name, lap + Math.floor(lap / known.length)) };
+  const week = lack && say(lack.id, { m: lack.m, a: lack.more }, lack.own, lap);
+  const spot = noticed(items, d, (kind, v, name) => say(kind, v, name, lap)), today = spot.length ? of(spot) : null;
+  const cares = ['good', ...(PART[items[0]?.part] ? [`part-${items[0].part}`] : []), ...([12, 1, 2].includes(d.month) ? ['cold'] : [7, 8].includes(d.month) ? ['hot'] : []), ...([0, 6].includes(d.dow) ? ['weekend'] : [])];
+  const care = say(of(cares), {}, '', Math.floor(lap / cares.length));
+  const order = [[form, today, week], [today, week, form], [week, form, today], [care]][turn];
+  const f = seen || order.find(Boolean) || care;
   out.push({ id: 'fix', k: '피드백', of: f.of || '', v: f.tip[0], sub: f.tip[1] });
   const nx = c?.nextOf || {}, pick = lv => items.find(x => x.level === lv && nx[x.exId]);
   const it = (stuck && nx[stuck.exId] && stuck) || pick('down') || pick('pr') || pick('up') || pick('same') || pick('first');
-  if (it) out.push({ id: 'goal', k: '다음 목표', of: it.name, v: amount(nx[it.exId]), sub: goalWhy(nx[it.exId].kind, n, { r: nx[it.exId].reps }) });
+  if (it) out.push({ id: 'goal', k: '다음 목표', of: it.name, v: amount(nx[it.exId]), sub: goalWhy(goalKind(nx[it.exId]), n, { r: nx[it.exId].reps, s: nx[it.exId].sets }, it.name.length > 10 ? 13 : 99) });
   return out;
 }
 
@@ -744,5 +781,8 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
   const planned = downs.length > 0 && downs.every(d => d.ordered);
   const known = now.exercises.some(x => exposures(before, x.exId).length);
   if (!lines.length) lines.push(known ? '끝까지 했습니다. 다음엔 더 올립니다.' : '첫 기록 잡았습니다. 다음엔 이걸 넘습니다. 제가 지켜봅니다.');
-  return { ups, downs, same, items, lines, quote: quoteOf(before.length, { ups, downs, same, known, planned, items, part: now.exercises[0].part, day: sessionDay(session) }) };
+  const at0 = +session.startedAt, at1 = +session.endedAt, last = before.at(-1)?.day, day = sessionDay(session);
+  const when = { gap: last ? daysBetween(last, day) : 0, month: +day.slice(5, 7), dow: new Date(`${day}T00:00`).getDay(),
+    ...(at0 && at1 > at0 && !session.manual ? { start: new Date(at0).getHours(), end: new Date(at1).getHours(), min: Math.round((at1 - at0 - (+session.pausedMs || 0)) / 60000) } : {}) };
+  return { ups, downs, same, items, lines, when, quote: quoteOf(before.length, { ups, downs, same, known, planned, items, part: now.exercises[0].part, day: sessionDay(session) }) };
 }
