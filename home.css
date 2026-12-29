@@ -473,7 +473,6 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 .hm-routine .ico { flex: none; width: 11px; height: 11px; color: #e51e2a; fill: currentColor; }
 .hm-routine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-routine b { color: var(--h-text); font-weight: 800; }
-.hm-routine small { flex: none; color: #666d76; font-size: .74rem; font-weight: 600; }
 .hm-routine:active { background: #f4f5f6; }
 /* 빨간 시작 버튼이 주인공: 그 빛 번짐 밖으로 내려 둔다 */
 .hm-cta + .hm-routine { margin-top: 12px; box-shadow: none; }

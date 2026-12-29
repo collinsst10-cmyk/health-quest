@@ -7,7 +7,7 @@ import { esc } from '../utils/dom.js';
 import { icon } from '../ui/components.js';
 import { todayKey, DOW } from '../utils/date.js';
 import { elapsedSec, restLeft, exById } from '../workout/state.js';
-import { recentWeek, sessionDay, estimateMinutes, doneSessions } from '../workout/calc.js';
+import { recentWeek, sessionDay, doneSessions } from '../workout/calc.js';
 import { clock } from '../ui/format.js';
 import { muscleArt } from '../ui/muscleMap.js';
 import { PARTS } from '../data/exerciseDb.js';
@@ -76,7 +76,7 @@ function page1(st, today) {
   const sub = active
     ? `<p class="hm-note">${esc(active.name)} 진행 중</p>`
     : doneToday ? `<button type="button" class="hm-again" data-action="start-main">${icon('play')} 한 번 더 운동하기</button>`
-    : routine ? `<button type="button" class="hm-routine" data-action="start-today" data-id="${esc(routine.id)}" aria-label="오늘 루틴 ${esc(routine.name)} 바로 시작">${icon('play')}<span>오늘 루틴 <b>${esc(routine.name)}</b></span><small>${routine.items.length}종목 · 약 ${estimateMinutes(routine.items, st.settings.restDefault)}분</small></button>` : '';
+    : routine ? `<button type="button" class="hm-routine" data-action="start-today" data-id="${esc(routine.id)}" aria-label="오늘 추천 ${esc(routine.name)} 바로 시작">${icon('play')}<span>오늘 추천 <b>${esc(routine.name)}</b></span></button>` : '';
 
   return `<section class="hm-page hm-p1" id="hm-p1" aria-label="홈">
     <header class="hm-hello">
@@ -113,7 +113,7 @@ ${setup(st, routine)}
   </section>`;
 }
 
-/** 이상용 트레이너의 오늘 한 줄 (누르면 「오늘 운동」). 바로 아래 「오늘 루틴」과 같은 말이면 이름만 보인다 */
+/** 이상용 트레이너의 오늘 한 줄 (누르면 「오늘 운동」). 바로 아래 「오늘 추천」과 같은 말이면 이름만 보인다 */
 function coachPill(st, routine) {
   const brief = coachBrief(st);
   return `<a href="#/coach?p=today" class="hm-live hm-coach" aria-label="${TRAINER} 트레이너: ${esc(brief)}">${face()}<b>${TRAINER}</b><span>${esc(brief === routine?.name ? '트레이너' : brief)}</span></a>`;
