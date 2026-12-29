@@ -205,6 +205,29 @@ function bindResult(root, keep) {
   };
   box.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
   sync();
+  playResult(root, box);
+}
+/** 완료 화면 연출 (css는 coach.css): 처음 열 때 한 번만. 한마디가 찍히고 → 숫자가 올라가고 → 칭찬칸이 터진다. 2쪽은 넘겨서 보일 때 시작 */
+function playResult(root, box) {
+  if (root.querySelector('.rs-fps').classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (getState().settings.vibrate) setTimeout(() => box.isConnected && navigator.vibrate?.([35, 900, 20]), 560);
+  root.querySelectorAll('.rs-strip b').forEach((b, i) => {
+    const node = b.firstChild, end = node?.nodeType === 3 ? node.data : '', to = parseFloat(end);
+    if (!(to > 0) || !/^[\d.]+$/.test(end)) return;
+    const point = (end.split('.')[1] || '').length, from = performance.now() + 950 + i * 130;
+    node.data = (0).toFixed(point);
+    const tick = now => {
+      const t = Math.min(1, Math.max(0, (now - from) / 700));
+      node.data = t === 1 ? end : (to * (1 - (1 - t) ** 3)).toFixed(point);
+      if (t < 1 && node.isConnected) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const later = box.children[1];
+  if (!later || !window.IntersectionObserver) return;
+  later.classList.add('wait');
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { later.classList.replace('wait', 'play'); io.disconnect(); } }, { threshold: .3 });
+  io.observe(later);
 }
 function toResultPage(root, n) {
   const box = root.querySelector('.rs-fps .st-pages'), el = box?.children[n];
