@@ -1,9 +1,8 @@
-// 용원헬스 게임 레이어 — 신체 성장(부위별 레벨)과 플레이어 레벨.
-// 저장된 운동 기록(완료 세션)만으로 계산하는 순수 함수 모음. 레벨·EXP는 저장하지 않고 매번 다시 계산하므로
-// 기록을 고치거나 지우면 레벨도 그대로 따라 바뀌고, 숫자를 직접 조작할 수 없다.
+// 신체 성장 — 부위별로 완료한 세트를 센다. 저장된 운동 기록만으로 계산하는 순수 함수 모음.
+// 레벨·경험치는 쓰지 않는다 (사용자 요청 2026-12-29: 「레벨업 요소는 다 빼라」).
 
-import { doneSessions, doneSets, computeRecords } from '../workout/calc.js';
-import { addDays, weekStart, daysBetween } from '../utils/date.js';
+import { doneSessions, doneSets } from '../workout/calc.js';
+import { addDays, weekStart } from '../utils/date.js';
 
 // ---------- 부위 ----------
 // x, y: 해부도 그림(assets/game/anatomy-*.webp)에서 근육 점의 위치(%). label: 그림 속 이름표의 위치(%, 왼쪽·위·너비·높이)
@@ -29,16 +28,6 @@ export const MUSCLE_BY_ID = Object.fromEntries(MUSCLES.map(m => [m.id, m]));
 export const musclesOn = side => MUSCLES.filter(m => m.side === side || m.side === 'both')
   .map(m => (side === 'back' && m.back ? { ...m, ...m.back } : m))
   .sort((a, b) => (side === 'back' ? a.y - b.y : 0));
-
-/** 홈 화면의 큰 묶음 — 묶음 레벨은 속한 부위 레벨의 평균(내림) */
-export const GROUPS = [
-  { id: 'chest', ko: '가슴', muscles: ['chest'], focus: 'chest' },
-  { id: 'back', ko: '등', muscles: ['lats', 'traps', 'erectors'], focus: 'lats' },
-  { id: 'shoulder', ko: '어깨', muscles: ['frontDelt', 'sideDelt', 'rearDelt'], focus: 'frontDelt' },
-  { id: 'arm', ko: '팔', muscles: ['biceps', 'triceps', 'forearm'], focus: 'biceps' },
-  { id: 'core', ko: '복근', muscles: ['abs'], focus: 'abs' },
-  { id: 'legs', ko: '하체', muscles: ['quads', 'hamstrings', 'glutes', 'calves'], focus: 'quads' },
-];
 
 // 종목 데이터의 근육 이름 → 부위 id
 const NAME_RULES = [
@@ -85,154 +74,52 @@ export function exerciseTargets(ex, fallbackPart) {
   return { primary, secondary };
 }
 
-// ---------- 수치 (조정은 여기서만) ----------
-export const XP = {
-  primarySet: 10, // 주동근: 완료 세트 1개당
-  secondarySet: 4, // 보조근
-  warmupRate: 0.3, // 웜업 세트는 30%만 인정
-  stretchSet: 2, // 스트레칭 세트
-  cardioPer10Min: 8, // 유산소: 10분당 (세트 하나에 최대 60분까지)
-  muscleDayCap: 240, // 한 부위가 하루에 얻는 EXP 상한 (같은 세트 반복 입력으로 부풀리기 방지)
-  playerPerSet: 10, // 플레이어: 완료 세트 1개당
-  playerSetDayCap: 40, // 플레이어 세트 EXP는 하루 40세트까지
-  playerPerDay: 50, // 운동한 날 보너스 (하루 1회)
-  playerPerPr: 30, // 개인 기록 갱신 1회당
-};
-
-/** 부위 레벨 n → n+1에 필요한 EXP */
-export const muscleNeed = lv => 60 + lv * 20;
-/** 플레이어 레벨 n → n+1에 필요한 EXP */
-export const playerNeed = lv => 400 + lv * 50;
-
-export function levelFrom(xp, need) {
-  let lv = 1, rest = Math.max(0, Math.floor(xp));
-  while (rest >= need(lv)) { rest -= need(lv); lv++; }
-  return { lv, cur: rest, need: need(lv), p: rest / need(lv), xp: Math.max(0, Math.floor(xp)) };
-}
-
-// ---------- 캐릭터 단계 ----------
-export const STAGES = [
-  { lv: 1, title: '입문자', img: 'char-1' },
-  { lv: 5, title: '견습생', img: 'char-2' },
-  { lv: 10, title: '수련자', img: 'char-3' },
-  { lv: 16, title: '단련자', img: 'char-4' },
-  { lv: 23, title: '강자', img: 'char-5' },
-  { lv: 31, title: '괴물', img: 'char-6' },
-  { lv: 40, title: '전설', img: 'char-7' },
-];
-export const TIRED_AFTER_DAYS = 3;
-
-export function stageFor(lv) {
-  let i = 0;
-  STAGES.forEach((s, k) => { if (lv >= s.lv) i = k; });
-  return { ...STAGES[i], index: i, next: STAGES[i + 1] || null };
-}
-
 // ---------- 계산 ----------
-/** 세트 하나가 주동근에 주는 기본 EXP */
-function setUnit(we, s) {
-  if (we.track === 'cardio') return Math.min(+s.sec || 0, 3600) / 600 * XP.cardioPer10Min || (+s.km > 0 ? XP.cardioPer10Min : 0);
-  if (we.track === 'stretch') return XP.stretchSet;
-  return s.kind === 'W' ? XP.primarySet * XP.warmupRate : XP.primarySet;
-}
+export const RECENT_DAYS = 28; // 「최근 4주」
 
-/**
- * 하루 단위 부위별 EXP 기록.
- * @param sessions 저장된 세션 목록
- * @param exLookup exId → 종목 정보(primary/secondary 근육 이름). 없으면 기록의 부위로 대신한다
- * @returns {days: [{date, muscles: {id: xp}, sets, sessions, exercises: {id: {exId: xp}}}]}
- */
+/** 하루 단위 부위별 세트 수 (주로 쓰는 부위만, 준비 세트 제외): [{date, muscles: {id: 세트}, exercises: {id: {exId: 세트}}}] */
 export function dailyLog(sessions, exLookup = () => null) {
   const map = new Map();
   for (const s of doneSessions(sessions)) {
-    const day = map.get(s.date) || { date: s.date, raw: {}, sets: 0, sessions: 0, by: {} };
-    day.sessions++;
+    const day = map.get(s.date) || { date: s.date, muscles: {}, exercises: {} };
     for (const we of s.exercises || []) {
-      const sets = doneSets(we);
-      if (!sets.length) continue;
-      const { primary, secondary } = exerciseTargets(exLookup(we.exId), we.part);
-      day.sets += sets.filter(x => x.kind !== 'W').length;
-      for (const set of sets) {
-        const base = setUnit(we, set);
-        const give = (id, xp) => {
-          if (!(xp > 0)) return;
-          day.raw[id] = (day.raw[id] || 0) + xp;
-          const by = (day.by[id] ||= {});
-          by[we.exId] = (by[we.exId] || 0) + xp;
-        };
-        primary.forEach(id => give(id, base));
-        secondary.forEach(id => give(id, base * XP.secondarySet / XP.primarySet));
+      const n = doneSets(we).filter(x => x.kind !== 'W').length;
+      if (!n) continue;
+      for (const id of exerciseTargets(exLookup(we.exId), we.part).primary) {
+        day.muscles[id] = (day.muscles[id] || 0) + n;
+        const by = (day.exercises[id] ||= {});
+        by[we.exId] = (by[we.exId] || 0) + n;
       }
     }
     map.set(s.date, day);
   }
-  return [...map.values()].sort((a, b) => a.date.localeCompare(b.date)).map(d => {
-    // 하루 상한을 넘으면 그 부위의 종목별 몫도 같은 비율로 줄인다
-    const muscles = {}, exercises = {};
-    for (const [id, xp] of Object.entries(d.raw)) {
-      const rate = xp > XP.muscleDayCap ? XP.muscleDayCap / xp : 1;
-      muscles[id] = xp * rate;
-      exercises[id] = Object.fromEntries(Object.entries(d.by[id]).map(([ex, v]) => [ex, v * rate]));
-    }
-    return { date: d.date, muscles, exercises, sets: d.sets, sessions: d.sessions };
-  });
+  return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-const dayPlayerXp = (day, prs = 0) =>
-  Math.min(day.sets, XP.playerSetDayCap) * XP.playerPerSet + (day.sessions ? XP.playerPerDay : 0) + prs * XP.playerPerPr;
-
-/**
- * 게임 화면에 필요한 모든 값.
- * @param today 오늘 날짜 키 (테스트에서 고정하기 위해 받는다)
- */
+/** 부위마다 최근 4주 세트, 마지막으로 한 날, 많이 한 운동 3개. max: 가장 많이 한 부위의 세트 수 */
 export function computeGrowth(sessions, exLookup, today) {
   const days = dailyLog(sessions, exLookup);
-  const prByDate = {};
-  computeRecords(sessions).events.forEach(e => { prByDate[e.date] = (prByDate[e.date] || 0) + 1; });
-
-  const muscleXp = Object.fromEntries(MUSCLES.map(m => [m.id, 0]));
-  const byExercise = Object.fromEntries(MUSCLES.map(m => [m.id, {}]));
-  const lastTrained = {};
-  let playerXp = 0, totalSets = 0, totalSessions = 0, weekXp = 0;
-  const thisWeek = weekStart(today);
-  for (const d of days) {
-    for (const [id, xp] of Object.entries(d.muscles)) {
-      muscleXp[id] += xp;
-      lastTrained[id] = d.date;
-      for (const [ex, v] of Object.entries(d.exercises[id])) byExercise[id][ex] = (byExercise[id][ex] || 0) + v;
+  const from = addDays(today, -(RECENT_DAYS - 1));
+  const muscles = Object.fromEntries(MUSCLES.map(m => {
+    const by = {};
+    let sets = 0, last = null;
+    for (const d of days) {
+      if (!d.muscles[m.id] || d.date > today) continue;
+      last = d.date;
+      if (d.date < from) continue;
+      sets += d.muscles[m.id];
+      for (const [ex, n] of Object.entries(d.exercises[m.id])) by[ex] = (by[ex] || 0) + n;
     }
-    const px = dayPlayerXp(d, prByDate[d.date] || 0);
-    playerXp += px;
-    if (d.date >= thisWeek && d.date <= today) weekXp += px;
-    totalSets += d.sets;
-    totalSessions += d.sessions;
-  }
-
-  const player = levelFrom(playerXp, playerNeed);
-  const muscles = Object.fromEntries(MUSCLES.map(m => [m.id, {
-    ...levelFrom(muscleXp[m.id], muscleNeed),
-    last: lastTrained[m.id] || null,
-    top: Object.entries(byExercise[m.id]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([exId, xp]) => ({ exId, xp: Math.round(xp) })),
-  }]));
-  const groups = Object.fromEntries(GROUPS.map(g => [g.id, Math.floor(g.muscles.reduce((s, id) => s + muscles[id].lv, 0) / g.muscles.length)]));
-  const lastDay = days.at(-1)?.date || null;
-  const restDays = lastDay ? daysBetween(lastDay, today) : null;
-  return {
-    player, stage: stageFor(player.lv), muscles, groups,
-    totalSets, totalSessions, weekXp: Math.round(weekXp),
-    lastDay, restDays, tired: restDays != null && restDays >= TIRED_AFTER_DAYS,
-    days,
-  };
+    return [m.id, { sets, last, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([exId, n]) => ({ exId, sets: n })) }];
+  }));
+  return { days, muscles, max: Math.max(0, ...Object.values(muscles).map(m => m.sets)) };
 }
 
-/** 부위 레벨의 주간 추이: 최근 weeks주, 각 주 마지막 날(오늘 이전)의 레벨 */
+/** 최근 weeks주의 주별 세트 수 (월요일 시작, 마지막은 이번 주) */
 export function muscleTrend(days, muscleId, today, weeks = 4) {
-  const out = [];
   const start = weekStart(today);
-  for (let i = weeks - 1; i >= 0; i--) {
-    const end = i === 0 ? today : addDays(addDays(start, -7 * i), 6);
-    const xp = days.reduce((s, d) => s + (d.date <= end ? d.muscles[muscleId] || 0 : 0), 0);
-    out.push({ x: end, y: levelFrom(xp, muscleNeed).lv, xp: Math.round(xp), week: weeks - i });
-  }
-  return out;
+  return Array.from({ length: weeks }, (_, i) => {
+    const from = addDays(start, -7 * (weeks - 1 - i)), to = addDays(from, 6);
+    return { from, sets: days.reduce((n, d) => n + (d.date >= from && d.date <= to && d.date <= today ? d.muscles[muscleId] || 0 : 0), 0) };
+  });
 }

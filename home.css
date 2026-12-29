@@ -450,8 +450,11 @@ body.home-white .install-bar .ib-inner { background: #fff; color: #20242a; borde
 .pz-note { margin: 14px 2px 0; color: var(--dim); font-size: .76rem; line-height: 1.5; }
 
 /* 지금 운동 중인 멤버 (히어로 오른쪽 아래, 누르면 크루) */
-.hm-live { position: absolute; right: 2px; bottom: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; max-width: 62%; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #5f6670; font-size: .74rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .35); backdrop-filter: blur(6px); }
+.hm-pills { position: absolute; left: 0; right: 2px; bottom: 10px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hm-live { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; box-sizing: border-box; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #5f6670; font-size: .74rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .35); backdrop-filter: blur(6px); }
+.hm-live:last-child { flex: none; max-width: 62%; margin-left: auto; }
 .hm-live.on { color: #17191d; }
+@media (pointer: coarse) { .hm-live::after { content: ''; position: absolute; inset: -6px 0; } }
 .hm-live b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-live > span:not(.hl-faces) { white-space: nowrap; }
 .hm-live:focus-visible { outline: 3px solid #22c55e; outline-offset: 2px; }

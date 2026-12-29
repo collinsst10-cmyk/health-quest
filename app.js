@@ -11,7 +11,6 @@ import { initSortable } from './js/ui/sortable.js';
 import { clock } from './js/ui/format.js';
 import { esc } from './js/utils/dom.js';
 import { initSocial, onSocial, onLive, social, chatUnread } from './js/social/social.js';
-import { checkLevelUp } from './js/views/game.js';
 import { initInstall, refresh as refreshInstall, installEnv } from './js/ui/install.js';
 import { mirror, mirrorAll, startMirror, flushNow, restoreIfWiped, requestPersist } from './js/workout/backup.js';
 import { KEYS } from './js/workout/store.js';
@@ -520,8 +519,6 @@ subscribe(ev => {
   void syncWakeLock();
   if (ev.external && !sheetOpen()) toast('다른 창에서 바뀐 기록을 반영했습니다');
   renderView();
-  // 운동을 마치거나 기록을 추가해 레벨이 오르면 연출 (계산은 기록이 바뀔 때만 다시 함, 미리보기 창에서는 생략)
-  if (!inPreview && !gate) checkLevelUp(getState(), !!ev.remote);
 });
 onAdmin(() => { if (route?.id === 'admin') renderView(); else renderNav(); });
 onSocial(() => { if (route) renderView(); if (social.status !== 'in') resetPush(); else autoRegisterPush(); void syncRestPush(getState().active, { notify: getState().settings.notify }); });
@@ -534,7 +531,6 @@ window.addEventListener('hashchange', navigate);
 if (isAdminReturn()) { history.replaceState(null, '', `${location.pathname}${location.search}#/admin`); initAdmin(); }
 else if (!location.hash) history.replaceState(null, '', '#/home');
 navigate();
-if (!inPreview) checkLevelUp(getState());
 setInterval(tick, 250);
 if (navigator.serviceWorker) {
   // 알림을 눌렀을 때 서비스워커가 갈 화면을 알려 준다 (예: 크루 모임 알림 → #/community?tab=meet)

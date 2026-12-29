@@ -82,7 +82,6 @@ function page1(st, today) {
     <header class="hm-hello">
       <p class="hm-date">${ICONS.count}<span>${dateText}</span></p>
       <h1 class="hm-title">오늘도 <em>강하게.</em></h1>
-      <a href="#/coach?p=today" class="hm-lead hm-coach" aria-label="${TRAINER} 트레이너: ${esc(coachBrief(st))}">${face()}<b>${TRAINER}</b><span>${esc(coachBrief(st))}</span>${icon('chevron')}</a>
     </header>
 
     <div class="hm-hero">
@@ -93,7 +92,7 @@ function page1(st, today) {
           <i class="hm-rule" aria-hidden="true"></i>
         </div>
         <img class="hm-athlete" src="./assets/home/athlete.png" alt="" width="364" height="384" fetchpriority="high">
-        ${livePill()}
+        <div class="hm-pills">${coachPill(st, routine)}${livePill()}</div>
       </div>
       ${cta}
       ${sub}
@@ -112,6 +111,12 @@ ${setup(st, routine)}
       <button type="button" class="hm-down" data-action="to-p2" aria-label="다음 페이지로">${DOWN2}</button>
     </div>
   </section>`;
+}
+
+/** 이상용 트레이너의 오늘 한 줄 (누르면 「오늘 운동」). 바로 아래 「오늘 루틴」과 같은 말이면 이름만 보인다 */
+function coachPill(st, routine) {
+  const brief = coachBrief(st);
+  return `<a href="#/coach?p=today" class="hm-live hm-coach" aria-label="${TRAINER} 트레이너: ${esc(brief)}">${face()}<b>${TRAINER}</b><span>${esc(brief === routine?.name ? '트레이너' : brief)}</span></a>`;
 }
 
 /** 지금 운동 중인 다른 멤버 (로그인했을 때만, 누르면 크루 화면) — 사용자 요청(2026-12-05) */

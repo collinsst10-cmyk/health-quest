@@ -304,7 +304,7 @@ export function onAction(action, el, root, st) {
     case 'delete-all': {
       const n = doneSessions(st.sessions).length;
       if (!n) return false;
-      confirmSheet('기록 전체 삭제', `저장된 운동 기록 ${n}건을 모두 삭제할까요? 삭제하면 되돌릴 수 없고, 통계·개인 최고 기록·성장 레벨이 모두 처음으로 돌아갑니다. 진행 중인 운동은 지워지지 않습니다.`, { ok: '동의하고 모두 삭제', danger: true }).then(ok => {
+      confirmSheet('기록 전체 삭제', `저장된 운동 기록 ${n}건을 모두 삭제할까요? 삭제하면 되돌릴 수 없고, 통계와 개인 최고 기록이 모두 처음으로 돌아갑니다. 진행 중인 운동은 지워지지 않습니다.`, { ok: '동의하고 모두 삭제', danger: true }).then(ok => {
         if (!ok) return;
         Sx.removeAll();
         ui.pick = null; ui.openId = null;

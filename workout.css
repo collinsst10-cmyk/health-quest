@@ -1325,9 +1325,8 @@ dialog.rest-dock.full.expired .rest-go { animation: rest-go-glow 1.2s ease-in-ou
 .gw .xp-bar { background: #eceef1; }
 .gw .xp-bar i { background: linear-gradient(90deg, #ff4a55, var(--wp-red)); box-shadow: 0 0 10px rgba(229, 30, 42, .4); }
 .gw .md-top li { background: var(--wp-gray); color: var(--wp-ink); }
-.gw .mdetail .line-p { stroke: var(--wp-red); }
-.gw .mdetail .dot { fill: var(--wp-red); }
-.gw .mdetail #lc-fill stop { stop-color: var(--wp-red); }
+.gw .chart { --primary: #f7a8ad; --accent-ink: var(--wp-red); }
+.gw .md-lv i { margin-left: 3px; font-style: normal; }
 .gw .growth-foot { color: #666d76; }
 .an .chart { --primary: var(--wp-red); --accent-ink: var(--wp-ink); }
 .an .hm.l0 { fill: #eceef1; }
