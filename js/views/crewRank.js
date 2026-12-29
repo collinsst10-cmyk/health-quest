@@ -78,16 +78,16 @@ export function rankPages({ members, ava }) {
   const href = id => `#/community?user=${encodeURIComponent(id)}`;
 
   const KING_WHY = { 출석왕: '운동한 날이 가장 많은', 증량왕: '최고 기록이 가장 많이 오른', 상체왕: '상체로 가장 많이 든', 하체왕: '하체로 가장 많이 든' };
-  const king = (label, x, val, top) => {
+  const king = (art, label, x, val, top) => {
     const m = x && byId.get(x.id);
-    const inner = `<span class="cr-k-label">${top ? '<i aria-hidden="true">👑</i>' : ''}${label}</span>${m ? ava(m) : '<span class="ava">–</span>'}<b>${m ? nameOf(m, x.id === me) : '아직 없음'}</b>${m ? `<em>${val}</em>` : '<em>&nbsp;</em>'}<small>${KING_WHY[label]}</small>`;
+    const inner = `<img class="cr-k-art" src="./assets/crew/king-${art}.webp" alt="" width="96" height="96" decoding="async"><span class="cr-k-label">${label}</span><b>${m ? `${ava(m)}<span>${nameOf(m, x.id === me)}</span>` : '아직 없음'}</b>${m ? `<em>${val}</em>` : '<em>&nbsp;</em>'}<small>${KING_WHY[label]}</small>`;
     return m ? `<a class="cr-king ${top ? 'gold' : ''}" href="${href(x.id)}">${inner}</a>` : `<div class="cr-king none">${inner}</div>`;
   };
   const kings = `<div class="cr-kings">
-      ${king('출석왕', days[0], days[0] ? `${days[0].days}일` : '', true)}
-      ${king('증량왕', grow.ranked[0], grow.ranked[0] ? pct(grow.ranked[0].pct) : '')}
-      ${king('상체왕', upper[0], upper[0] ? vol(upper[0].vol) : '')}
-      ${king('하체왕', lower[0], lower[0] ? vol(lower[0].vol) : '')}
+      ${king('days', '출석왕', days[0], days[0] ? `${days[0].days}일` : '', true)}
+      ${king('growth', '증량왕', grow.ranked[0], grow.ranked[0] ? pct(grow.ranked[0].pct) : '')}
+      ${king('upper', '상체왕', upper[0], upper[0] ? vol(upper[0].vol) : '')}
+      ${king('lower', '하체왕', lower[0], lower[0] ? vol(lower[0].vol) : '')}
     </div>`;
 
   const top3 = list.slice(0, 3);
