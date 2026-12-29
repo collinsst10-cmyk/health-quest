@@ -192,7 +192,7 @@ test('운동 완료 화면: 평소(최근 같은 부위 평균)와 견준 차이
   assert.match(page(), /총 볼륨[\s\S]*<em class=""[^>]*>0%/);
   save(60);
   assert.match(page(), /총 볼륨[\s\S]*<em class="up"[^>]*>\+20%/);
-  assert.match(page(), /상용이의 TIP[\s\S]*고칠 점[\s\S]*다음 목표[\s\S]*다음 운동/, '끝나면 고칠 점과 다음 목표, 다음 운동을 알려 준다');
+  assert.match(page(), /상용이의 TIP[\s\S]*피드백[\s\S]*다음 목표/, '끝나면 피드백과 다음 목표를 알려 준다');
   save(40);
   assert.match(page(), /총 볼륨[\s\S]*<em class="down"[^>]*>−[\s\S]*aria-label="칭찬"[\s\S]*<b>[^<]+<\/b>/, '기록이 내려간 날에도 성취를 하나 보여 준다');
 });

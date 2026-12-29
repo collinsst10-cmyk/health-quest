@@ -163,7 +163,7 @@ function resultView(st) {
     ${coachReview(st, s)}
     ${statStrip(st, s, sm, third, minutes)}
     ${coachPraise(st, s, records().events, { pr: fmtPr, vol: v => { const x = volShort(v); return `${x.n}${x.u}`; } })}
-    ${coachTip(st, s, sm.parts)}`,
+    ${coachTip(st, s)}`,
     `<h2 class="rs-h">오늘의 <em>성과</em></h2>
     ${winHtml(st, s)}
     ${coachItems(st, s)}
