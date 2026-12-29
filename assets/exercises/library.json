@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-29T11:04:54.477Z",
+  "updatedAt": "2026-12-29T11:19:26.962Z",
   "images": {
     "assisted-pull-up": {
       "category": "back",
@@ -238,7 +238,7 @@
       "category": "back",
       "slug": "iso-lateral-row",
       "name": "해머 아이소래터럴 로우",
-      "current": 1,
+      "current": 2,
       "versions": [
         {
           "v": 1,
@@ -253,6 +253,21 @@
           "hashes": {
             "original": "5eff3ec9e8e37a9bb995083a17280d3fb584ac6b38ea4b4cc7d2828e725512fe",
             "thumbnail": "0c7fc307a418ea73ef77e5d2131f1a3e26311351341576a21fb9af027cb22998"
+          }
+        },
+        {
+          "v": 2,
+          "createdAt": "2026-12-29T11:19:26.962Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "사용자 제작 (Higgsfield Nano Banana 3 · 기준 그림 machine-row · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "829efbeea308354ef04a8b118c342dd2f992cd2b628d4b9b0f05aa5ab9f2e9ba",
+            "thumbnail": "8586653105f4fecb13c3f8ac71d3e975e3c4632b9724522099b4065dc16bbfb9"
           }
         }
       ]
