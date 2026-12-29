@@ -150,12 +150,10 @@ function resultView(st) {
   const s = st.sessions.find(x => x.id === ui.resultId);
   if (!s) { ui.resultId = null; return pickerHtml(st, null); }
   const sm = sessionSummary(s);
-  const prs = records().events.filter(e => e.sessionId === s.id);
   const fromRoutine = s.routineId && st.routines.some(r => r.id === s.routineId);
   const v = volShort(sm.volume);
   const third = sm.volume || !sm.cardioKm ? { ic: 'weight', k: '총 볼륨', n: v.n, u: v.u } : { ic: 'run', k: '총 거리', n: dist(sm.cardioKm).replace(/[a-z]+$/i, ''), u: dist(sm.cardioKm).match(/[a-z]+$/i)?.[0] || '' };
   const minutes = Math.max(1, Math.round(sm.durationSec / 60));
-  const party = !celebrated.has(s.id) && (prs.length > 0 || resultWins(st, s).goalHit);
   const calm = celebrated.has(s.id);
   celebrated.add(s.id);
   // 한 화면씩 넘기는 3쪽: ① 체크(끝났다는 확인·오늘 숫자) ② 성과(이번 주·신기록·평소와 비교) ③ 마무리(다음 운동·메모·공유)
@@ -183,7 +181,6 @@ function resultView(st) {
   const nextBtn = i => (i < pages.length - 1 ? `<button type="button" class="st-next" data-action="rs-page" data-v="${i + 1}">${RS_PAGES[i + 1]} ${icon('chevron')}</button>` : '');
   return `
   <div class="wp rs st-fps rs-fps ${calm ? 'calm' : ''}">
-    ${party ? `<div class="rs-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}
     <div class="st-pages">${pages.map((p, i) => `<section class="st-page rs-p${i}" aria-label="${RS_PAGES[i]}">${p}${nextBtn(i)}</section>`).join('')}</div>
     <div class="rs-foot"><button type="button" class="btn primary big rs-save" data-action="close-result">확인</button></div>
     <nav class="st-dots" aria-label="완료 화면 쪽">${RS_PAGES.map((l, i) => `<button type="button" data-action="rs-page" data-v="${i}" aria-label="${i + 1}쪽: ${l}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>
