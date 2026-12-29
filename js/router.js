@@ -21,7 +21,7 @@ import * as updates from './views/updates.js';
 export const ROUTES = [
   { id: 'home', en: 'HOME', ko: '홈', tab: '홈', icon: 'home', view: home, mobile: true },
   { id: 'training', en: 'TRAIN', ko: '운동', tab: '운동', icon: 'training', view: training, mobile: true },
-  { id: 'coach', en: 'COACH', ko: `${TRAINER} 트레이너`, tab: TRAINER, icon: 'trainer', view: coachView, mobile: true },
+  { id: 'coach', en: 'COACH', ko: `${TRAINER} 트레이너`, icon: 'trainer', view: coachView, hidden: true },
   { id: 'status', en: 'STATUS', ko: '나의 현황', tab: '현황', icon: 'pulse', view: status, mobile: true },
   { id: 'routine', en: 'ROUTINE', ko: '루틴', icon: 'routine', view: routine, hidden: true },
   { id: 'growth', en: 'GROWTH', ko: '신체 성장', icon: 'body', view: growth },
