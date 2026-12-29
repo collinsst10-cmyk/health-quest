@@ -17,9 +17,6 @@
 .cr-kpage .cr-king em { font: 800 1.15rem/1.2 Poppins, "Pretendard Variable", sans-serif; font-style: normal; color: var(--wp-red, #e51e2a); }
 .cr-kpage .cr-king small { color: #666d76; font-size: .7rem; font-weight: 700; }
 .cr-k-label { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 99px; background: #fff; color: #4a5058; font-size: .76rem; font-weight: 900; box-shadow: 0 0 0 1px #eceef1; }
-/* 출석왕은 금빛 (흰 디자인 유지) */
-.cr-kpage .cr-king.gold { background: linear-gradient(160deg, #fff8dc, #ffe7a3); box-shadow: inset 0 0 0 1.5px #f0c04a, 0 6px 18px -8px rgba(220, 160, 0, .6); color: var(--wp-ink); }
-.cr-kpage .cr-king.gold small { color: #9a6a00; }
 .cr-kpage .cr-king.none { opacity: .8; }
 .cr-king.none .cr-k-art { filter: grayscale(1); opacity: .45; }
 .cr-kpage .cr-note { margin-top: 12px; }
@@ -32,25 +29,22 @@
   .cr-kpage .cr-note { margin-top: 6px; }
 }
 
-/* 등장 효과 (2026-12-29): 증량왕 → 상체왕 → 하체왕이 차례로 찍히고, 마지막에 출석왕 뒤로 금빛이 한 번 퍼진다. 떨어지는 장식은 쓰지 않는다 */
+/* 등장 효과 (2026-12-29): 출석왕 → 증량왕 → 상체왕 → 하체왕 순서로 하나씩 찍히고, 그때마다 아이콘 뒤로 금빛이 한 번 퍼진다. 네 카드는 모양이 똑같다 (사용자 요청). 떨어지는 장식은 쓰지 않는다 */
 @media (prefers-reduced-motion: no-preference) {
   .cr-kpage.wait .cr-king { opacity: 0; }
   .cr-kpage.play .cr-king { --d: calc(0ms - var(--el, 0ms)); animation: ck-in .4s var(--d) cubic-bezier(.2, .9, .3, 1) both; }
-  .cr-kpage.play .cr-king:nth-child(3) { --d: calc(160ms - var(--el, 0ms)); }
-  .cr-kpage.play .cr-king:nth-child(4) { --d: calc(320ms - var(--el, 0ms)); }
-  .cr-kpage.play .cr-king:nth-child(1) { --d: calc(700ms - var(--el, 0ms)); }
+  .cr-kpage.play .cr-king:nth-child(2) { --d: calc(280ms - var(--el, 0ms)); }
+  .cr-kpage.play .cr-king:nth-child(3) { --d: calc(560ms - var(--el, 0ms)); }
+  .cr-kpage.play .cr-king:nth-child(4) { --d: calc(840ms - var(--el, 0ms)); }
   .cr-kpage.play .cr-k-art { animation: ck-stamp .5s calc(var(--d) + 80ms) cubic-bezier(.2, .9, .3, 1) both; }
   .cr-kpage.play .cr-king em { animation: ck-num .4s calc(var(--d) + 260ms) cubic-bezier(.3, 1.5, .5, 1) both; }
-  .cr-kpage.play .cr-king.gold { overflow: hidden; }
-  .cr-kpage.play .cr-king.gold > :not(.cr-k-ic) { position: relative; z-index: 1; }
-  .cr-kpage.play .cr-king.gold:not(.none) .cr-k-ic::before { content: ""; position: absolute; inset: -46px; border-radius: 50%; background: radial-gradient(circle, #fff, rgba(255, 214, 92, .75) 38%, transparent 68%); animation: ck-glow 1.4s calc(var(--d) + 180ms) ease-out both; }
-  .cr-kpage.play .cr-king.gold:not(.none)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .8) 50%, transparent 65%); animation: ck-sweep .8s calc(var(--d) + 480ms) ease-out both; }
+  .cr-kpage.play .cr-king > :not(.cr-k-ic) { position: relative; z-index: 1; }
+  .cr-kpage.play .cr-king:not(.none) .cr-k-ic::before { content: ""; position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 200, 70, .75), rgba(255, 200, 70, .28) 42%, transparent 68%); animation: ck-glow 1.4s calc(var(--d) + 180ms) ease-out both; }
 }
 @keyframes ck-in { from { opacity: 0; transform: scale(.88); } }
 @keyframes ck-stamp { from { opacity: 0; transform: scale(1.45); } }
 @keyframes ck-num { from { opacity: 0; transform: scale(.5); } }
-@keyframes ck-glow { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
-@keyframes ck-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes ck-glow { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
 
 /* ---------- 랭킹 ---------- */
 .cr-board .cr-chips { margin-top: 10px; }
@@ -99,7 +93,7 @@
   .cm-weeks .wk { aspect-ratio: auto; min-height: 30px; }
   .cm-recent .cm-act-more { margin-top: auto; }
 }
-.cr-kpage .cr-king.gold b, .cr-kpage .cr-king b { color: var(--wp-ink); }
+.cr-kpage .cr-king b { color: var(--wp-ink); }
 
 /* ---------- 오른쪽 위 내 계정: 첫 글자 대신 이름 전체 (2026-12-19 사용자 요청: 「ID 자리니까 이름으로」) ---------- */
 body .top-avatar.named { display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 128px; height: 34px; padding: 0 13px; border-radius: 999px; font-size: .86rem; font-weight: 800; white-space: nowrap; }
