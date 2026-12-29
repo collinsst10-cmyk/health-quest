@@ -2,7 +2,7 @@
 // 판단은 전부 js/analysis/coach.js 가 하고, 여기서는 보여 주기와 누르기만 맡는다.
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
-import { todayKey, shortDate } from '../utils/date.js';
+import { todayKey, shortDate, addDays, dowOf } from '../utils/date.js';
 import { exById, updateSettings, getState, workout } from '../workout/state.js';
 import { doneSessions, sessionDay } from '../workout/calc.js';
 import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '../analysis/coach.js';
@@ -43,13 +43,36 @@ export function coachReview(st, s) {
     ${chips.length ? `<p class="co-q-c"><small>지난번보다</small>${chips.map(([c, t]) => `<em class="co-tag ${c}">${t}</em>`).join('')}</p>` : ''}</div>${checkArt(mood === 'stern')}</section>`;
 }
 
-/** 운동 완료 화면의 종목별 결과 */
-export function coachItems(st, s, max) {
+/** 마지막 운동이면 종목마다 다음번 목표, 지난 운동이면 없음 (목표는 늘 가장 최근 기록에서 나온다) */
+const nextTargets = (st, s) => (doneSessions(st.sessions).at(-1)?.id === s.id ? current(st, modeNow()).nextOf : {});
+
+/** 운동 완료 화면의 종목별 결과와 다음 목표 */
+export function coachItems(st, s) {
   const items = reviewSession(st, s, { exLookup: exById, w: kg })?.items || [];
-  if (!items.length || max < 1) return '';
-  const rest = items.length - max;
-  return `<section class="rs-items"><h2>종목별 결과${rest > 0 ? ` <small>외 ${rest}종목은 자세히 보기에</small>` : ''}</h2><ul>${items.slice(0, max).map(x => `<li><b>${esc(x.name)}</b><span>${x.before ? `${esc(x.before)} → ` : ''}<strong>${esc(x.now || `${x.sets}세트`)}</strong></span><em class="co-tag ${LEVEL[x.level][1]}">${LEVEL[x.level][0]}</em></li>`).join('')}</ul></section>`;
+  if (!items.length) return '';
+  const max = items.length > 6 ? 5 : 6, rest = items.length - max, nx = nextTargets(st, s);
+  return `<section class="rs-items"><ul>${items.slice(0, max).map(x => `<li><div><b>${esc(x.name)}</b><em class="co-tag ${LEVEL[x.level][1]}">${LEVEL[x.level][0]}</em></div>
+    <p><span>${x.before ? `${esc(x.before)} → ` : ''}<strong>${esc(x.now || `${x.sets}세트`)}</strong></span>${nx[x.exId] ? `<small>다음엔 <b>${esc(amount(nx[x.exId]))}</b></small>` : ''}</p></li>`).join('')}</ul>${rest > 0 ? `<p class="co-fin">외 ${rest}종목은 「자세히 보기」에 있어요.</p>` : ''}</section>`;
 }
+
+/** 운동 완료 화면의 Tip: 오늘 기록에서 가장 도움이 될 것 하나 + 언제까지 쉬게 할지 */
+export function coachTip(st, s, parts = []) {
+  const items = reviewSession(st, s, { exLookup: exById, w: kg })?.items || [], nx = nextTargets(st, s);
+  const fix = items.find(x => x.tip), pick = lv => items.find(x => x.level === lv && nx[x.exId]);
+  const it = pick('down') || pick('pr') || pick('up') || pick('same') || pick('first');
+  const tip = fix ? [fix.name, fix.tip] : it ? [it.name, `다음엔 ${amount(nx[it.exId])}${it.level === 'down' ? '로 되찾아요.' : '에 도전해요.'}`] : null;
+  const body = parts.filter(p => BODY_PARTS.includes(p)).slice(0, 2), until = addDays(sessionDay(s), 1);
+  const rest = body.length ? `${body.join('·')}는 ${shortDate(until)}(${dowOf(until)})까지 쉬게 해요. 쉴 때 커져요.`.replace(/([가-힣])는 /, (m, c) => `${c}${(c.charCodeAt(0) - 0xac00) % 28 ? '은' : '는'} `) : '';
+  if (!tip && !rest) return '';
+  return `<section class="rs-tip" aria-label="${TRAINER}의 Tip">${face()}<div><h2>${TRAINER}의 Tip</h2>${tip ? `<p><b>${esc(tip[0])}</b> ${esc(tip[1])}</p>` : ''}${rest ? `<p>${esc(rest)}</p>` : ''}</div></section>`;
+}
+
+/** 지난번보다 가장 나아진 종목 하나 */
+export function coachBest(st, s) {
+  const u = reviewSession(st, s, { exLookup: exById, w: kg })?.ups[0];
+  return u ? { name: u.name, what: u.from !== u.to ? `${u.from} → ${u.to}` : u.sets > 0 ? `${u.sets}세트 더 했어요` : '더 많이 했어요' } : null;
+}
+const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '이두', '삼두', '복근'];
 
 export { face };
 

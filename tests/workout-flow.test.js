@@ -176,7 +176,7 @@ test('운동일지: 맨 위 달력 → 고른 날의 기록 → 전체 일지, �
   assert.equal(getState().sessions.length, 0);
 });
 
-test('운동 완료 화면: 평소(최근 같은 부위 평균)와 견준 막대 비교', () => {
+test('운동 완료 화면: 평소(최근 같은 부위 평균)와 견준 차이, 성취, Tip', () => {
   initState(storage());
   updateSettings({ autoRest: false });
   const save = kg => {
@@ -186,10 +186,13 @@ test('운동 완료 화면: 평소(최근 같은 부위 평균)와 견준 막대
     return workout.finish();
   };
   save(50);
-  assert.match(page(), /평소와 비교[\s\S]*첫 기록이에요/, '지난 기록이 없으면 다음부터 비교');
+  assert.match(page(), /첫 기록이에요. 다음부터 평소와 비교해 드려요/, '지난 기록이 없으면 다음부터 비교');
   save(50);
   save(50);
-  assert.match(page(), /평소 가슴 운동 2번 평균[\s\S]*평소 가슴 운동과 비슷하게 했어요/);
+  assert.match(page(), /총 볼륨[\s\S]*평소만큼[\s\S]*평소 가슴 운동과 비교한 값이에요/);
   save(60);
-  assert.match(page(), /평소 가슴 운동보다 <b>20%<\/b> 더 했어요[\s\S]*볼륨[\s\S]*\+20%[\s\S]*오늘[\s\S]*평소/);
+  assert.match(page(), /총 볼륨[\s\S]*\+20%/);
+  assert.match(page(), /이상용의 Tip[\s\S]*다음엔[\s\S]*가슴은 [\s\S]*까지 쉬게 해요/, '끝나면 다음 목표와 쉬는 날을 알려 준다');
+  save(40);
+  assert.match(page(), /일째 쌓았어요/, '기록이 내려간 날에도 성취를 하나 보여 준다');
 });

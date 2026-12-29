@@ -1,5 +1,5 @@
 // TRAINING — 운동 시작, 실시간 기록, 완료 결과
-import { coachReview, coachNext, coachItems } from './coach.js';
+import { coachReview, coachNext, coachItems, coachTip, coachBest } from './coach.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
@@ -164,16 +164,13 @@ function resultView(st) {
     `<h1>운동을 완료했어요!</h1>
     <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 · ${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
     ${coachReview(st, s)}
-    <div class="rs-stats">
-      <div>${icon('timer')}<small>운동 시간</small><b>${minutes}<i>분</i></b></div>
-      <div>${icon(third.ic)}<small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b></div>
-      <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
-    </div>
-    ${winHtml(st, s)}
-    ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b><span><i>${esc(prs[0].name)} ${esc(prLabel(prs[0].kind))} ${fmtPr(prs[0].kind, prs[0].value)}</i>${prUp(prs[0])}</span></div></section>` : ''}`,
+    ${statStrip(st, s, sm, third, minutes)}
+    ${featHtml(st, s, prs)}
+    ${coachTip(st, s, sm.parts)}`,
     `<h2 class="rs-h">오늘의 <em>성과</em></h2>
-    ${coachItems(st, s, 6)}
-    ${compareHtml(st, s, sm)}`,
+    ${winHtml(st, s)}
+    ${coachItems(st, s)}
+    ${liftedHtml(sm.volume)}`,
     `<h2 class="rs-h">다음을 <em>준비해요</em></h2>
     ${coachNext(st, s)}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
@@ -259,44 +256,46 @@ function winHtml(st, s) {
 }
 
 /**
- * 평소와 비교: 이 운동 전에 한 같은 부위 운동(최근 5번) 평균과 오늘을 막대로 견준다.
- * 같은 부위 기록이 없으면 최근 운동 5번과 견주고, 지난 기록이 아예 없으면 다음부터 보여준다고 알린다.
+ * 평소와의 차이(%): 이 운동 전에 한 같은 부위 운동(최근 5번) 평균과 견준다.
+ * 같은 부위 기록이 없으면 최근 운동 5번과 견주고, 지난 기록이 아예 없으면 null
  */
-function compareHtml(st, s, sm) {
+function usualDiff(st, s, sm) {
   const all = doneSessions(st.sessions);
   const at = all.findIndex(x => x.id === s.id);
   const before = at < 0 ? all : all.slice(0, at); // 이 운동보다 먼저 한 운동만
-  const main = sm.parts[0];
-  const same = main ? before.filter(x => sessionSummary(x).parts.includes(main)) : [];
-  const base = (same.length ? same : before).slice(-5);
-  if (!base.length) return `<section class="rs-cmp empty"><h2>평소와 비교</h2><p>첫 기록이에요. 다음 운동부터 평소보다 얼마나 했는지 보여드릴게요.</p></section>`;
-  const sums = base.map(sessionSummary);
-  const avg = k => sums.reduce((n, x) => n + (x[k] || 0), 0) / sums.length;
-  const cardio = !sm.volume && sm.cardioKm;
-  const rows = [
-    ['운동 시간', sm.durationSec, avg('durationSec'), x => dur(Math.round(x))],
-    cardio ? ['거리', sm.cardioKm, avg('cardioKm'), x => dist(x)] : ['볼륨', sm.volume, avg('volume'), x => vol(Math.round(x))],
-    ['세트', sm.sets, avg('sets'), x => `${Math.round(x * 10) / 10}세트`],
-  ].filter(([, today, usual]) => today > 0 || usual > 0);
-  const pct = (today, usual) => (usual > 0 ? Math.round((today / usual - 1) * 100) : null);
-  const tag = p => (p == null ? '<em class="new">새 기록</em>' : Math.abs(p) < 5 ? '<em class="same">비슷</em>' : `<em class="${p > 0 ? 'up' : 'down'}">${p > 0 ? '+' : '−'}${Math.abs(p)}%</em>`);
-  // 한 줄 요약: 볼륨(유산소는 거리) 기준
-  const [, t0, u0] = rows.find(r => r[0] === '볼륨' || r[0] === '거리') || rows[0] || [];
-  const p0 = u0 ? pct(t0, u0) : null;
-  const who = same.length ? `평소 ${esc(main)} 운동` : '최근 운동';
-  const lead = p0 == null ? `${who}과 견줘 봤어요` : Math.abs(p0) < 5 ? `${who}과 비슷하게 했어요` : p0 > 0 ? `${who}보다 <b>${p0}%</b> 더 했어요` : `${who}보다 <b>${Math.abs(p0)}%</b> 가볍게 했어요`;
-  return `<section class="rs-cmp">
-    <h2>평소와 비교 <small>${who} ${base.length}번 평균</small></h2>
-    <p class="rs-cmp-lead">${lead}</p>
-    ${rows.map(([k, today, usual, f]) => {
-      const max = Math.max(today, usual) || 1;
-      return `<div class="rs-bar">
-        <div class="rs-bar-h"><span>${k}</span>${tag(pct(today, usual))}</div>
-        <div class="rs-bar-r today"><i style="width:${Math.max(2, (today / max) * 100)}%"></i><b>${esc(f(today))}</b><small>오늘</small></div>
-        <div class="rs-bar-r usual"><i style="width:${Math.max(2, (usual / max) * 100)}%"></i><b>${esc(f(usual))}</b><small>평소</small></div>
-      </div>`;
-    }).join('')}
-  </section>`;
+  const same = sm.parts[0] ? before.filter(x => sessionSummary(x).parts.includes(sm.parts[0])) : [];
+  const base = (same.length ? same : before).slice(-5).map(sessionSummary);
+  if (!base.length) return null;
+  const pct = k => { const usual = base.reduce((n, x) => n + (x[k] || 0), 0) / base.length; return usual > 0 ? Math.round(((sm[k] || 0) / usual - 1) * 100) : null; };
+  return { who: same.length ? `평소 ${sm.parts[0]} 운동` : '최근 운동', pct };
+}
+
+/** 오늘 숫자 한 줄: 시간·볼륨(유산소는 거리)·세트와 평소와의 차이 */
+function statStrip(st, s, sm, third, minutes) {
+  const d = usualDiff(st, s, sm);
+  const diff = k => { const p = d?.pct(k); return p == null ? '' : Math.abs(p) < 5 ? '<em>평소만큼</em>' : `<em class="${p > 0 ? 'up' : ''}">${p > 0 ? '+' : '−'}${Math.abs(p)}%</em>`; };
+  return `<section class="rs-strip"><div><small>운동 시간</small><b>${minutes}<i>분</i></b>${diff('durationSec')}</div>
+      <div><small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b>${diff(third.ic === 'run' ? 'cardioKm' : 'volume')}</div>
+      <div><small>총 세트</small><b>${sm.sets}<i>세트</i></b>${diff('sets')}</div>
+      <p>${d ? `%는 ${esc(d.who)}과 비교한 값이에요` : '첫 기록이에요. 다음부터 평소와 비교해 드려요'}</p></section>`;
+}
+
+/** 오늘의 성취 하나: 신기록 → 가장 많이 늘린 종목 → 쌓인 운동일. 기록이 내려간 날에도 남는 게 있게 한다 */
+function featHtml(st, s, prs) {
+  if (prs.length) return `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b><span><i>${esc(prs[0].name)} ${esc(prLabel(prs[0].kind))} ${fmtPr(prs[0].kind, prs[0].value)}</i>${prUp(prs[0])}</span></div></section>`;
+  const up = coachBest(st, s);
+  if (up) return `<section class="rs-pr">${icon('trophy')}<div><b>${esc(up.name)} 성장!</b><span><i>지난번보다 ${esc(up.what)}</i></span></div></section>`;
+  const { total } = achievements(st, s.date);
+  return `<section class="rs-pr">${icon('fire')}<div><b>${total}일째 쌓았어요</b><span><i>지금까지 운동한 날이에요. 이건 줄지 않아요</i></span></div></section>`;
+}
+
+// 오늘 든 무게를 눈에 보이는 것으로 (한 개 무게는 어림값, kg)
+const HEAVY = [['승용차', 1500, '대'], ['그랜드피아노', 450, '대'], ['쌀 한 가마', 80, '개']];
+function liftedHtml(volume) {
+  const x = HEAVY.find(([, v]) => volume >= v * 2);
+  if (!x) return '';
+  const v = volShort(volume);
+  return `<section class="rs-lift">${icon('weight')}<div><small>오늘 든 무게를 다 더하면 ${v.n}${v.u}</small><b>${x[0]} 약 <em>${Math.round(volume / x[1])}${x[2]}</em></b></div></section>`;
 }
 
 const fmtPr = (k, v) => (k === 'e1rm' || k === 'kg' ? w(v) : k === 'reps' ? `${v}회` : k === 'sec' ? secText(v) : k === 'km' ? dist(v) : v);
