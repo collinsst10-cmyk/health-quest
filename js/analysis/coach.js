@@ -75,7 +75,7 @@ const DEFAULTS = {
 // ---------- 아픈 곳: 그 관절에 부담이 큰 종목은 뺀다 ----------
 const PAIN_RULES = {
   shoulder: (id, w) => ['chest', 'frontDelt', 'sideDelt', 'rearDelt'].some(m => w[m] === 1) || /dip|overhead|pull-up|chin-up|pulldown|pullover|push-up|snatch|jm-press|close-grip-bench/.test(id),
-  back: (id, w) => /deadlift|good-morning|barbell-row|pendlay|t-bar|rack-pull|back-extension|swing|clean|thruster|overhead-press|push-press|meadows|superman|ab-wheel|russian/.test(id) || /^(squat|front-squat|smith-squat|goblet-squat)$/.test(id),
+  back: (id, w) => /deadlift|good-morning|barbell-row|pendlay|t-bar|rack-pull|back-extension|swing|clean|thruster|overhead-press|push-press|viking-press|meadows|superman|ab-wheel|russian/.test(id) || /^(squat|front-squat|smith-squat|goblet-squat)$/.test(id),
   knee: (id, w) => w.quads === 1 || /lunge|squat|step-up|jump/.test(id),
   elbow: (id, w) => ['biceps', 'triceps', 'forearms'].some(m => w[m] === 1) || /pull-up|chin-up|dip|hang/.test(id),
 };
