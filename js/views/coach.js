@@ -70,10 +70,11 @@ export function coachTip(st, s, parts = []) {
   return `<section class="rs-tip" aria-label="상용이의 TIP"><h2>${face()}상용이의 TIP</h2><div>${tips.map(([k, v, sub]) => `<p><small>${esc(k)}</small><b>${esc(v)}</b><span>${esc(sub)}</span></p>`).join('')}</div></section>`;
 }
 
-/** 지난번보다 가장 나아진 종목 하나와, 이름으로 오늘 기록(무게×횟수) 찾기 */
+/** 지난번보다 가장 나아진 종목 이름과, 이름으로 오늘·지난번 기록(무게 × 횟수) 찾기 */
 export function coachChange(st, s) {
-  const r = reviewSession(st, s, { exLookup: exById, w: kg }), of = name => r?.items.find(x => x.name === name)?.now || '';
-  return { best: r?.ups[0] || null, of };
+  const r = reviewSession(st, s, { exLookup: exById, w: kg }), wide = t => (t && t.includes('×') ? `${t.replace('×', ' × ')}회` : t || '');
+  const of = name => { const x = r?.items.find(i => i.name === name); return { now: wide(x?.now), before: wide(x?.before) }; };
+  return { best: r?.ups[0]?.name || '', of };
 }
 const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '이두', '삼두', '복근'];
 

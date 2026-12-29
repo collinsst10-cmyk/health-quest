@@ -278,12 +278,19 @@ function statStrip(st, s, sm, third, minutes) {
       <div><small>총 세트</small><b>${sm.sets}<i>세트</i>${diff('sets')}</b></div></section>`;
 }
 
-/** 오늘 기록: 가장 큰 성취 하나만 크게 (신기록 → 성장한 종목 → 쌓인 운동일). 긴 설명은 넣지 않는다 (사용자 요청) */
+/** 오늘 제일 잘한 것 하나 (신기록 → 성장한 종목 → 쌓인 운동일). 왼쪽은 무엇을, 오른쪽은 얼마나(크게)와 지난번 */
 function commentHtml(st, s, prs) {
-  const { best, of } = coachChange(st, s), pr = prs[0], total = achievements(st, s.date).total;
-  const [head, name, val] = pr ? [prs.length > 1 ? `신기록 ${prs.length}개!` : '신기록!', pr.name, of(pr.name) || fmtPr(pr.kind, pr.value)]
-    : best ? ['기록 상승!', best.name, best.to] : [`${total}일째 운동`, '쌓인 날은 줄지 않아요', ''];
-  return `<section class="rs-say">${icon(pr || best ? 'trophy' : 'fire')}<div><small>${pr || best ? '오늘 제일 잘한 것' : '지금까지'}</small><h2>${head}</h2><p>${esc(name)}${val ? ` <b>${esc(val)}</b>` : ''}</p></div></section>`;
+  const { best, of } = coachChange(st, s), pr = prs[0], name = pr?.name || best;
+  let tag, what = name, val, sub;
+  if (name) {
+    const x = of(name);
+    tag = !pr ? '기록 상승' : prs.length > 1 ? `신기록 ${prs.length}개` : '신기록';
+    val = x.now || (pr ? fmtPr(pr.kind, pr.value) : ''); sub = x.before ? `지난번 ${x.before}` : '';
+  } else {
+    const days = new Set(doneSessions(st.sessions).map(q => q.date).filter(d => d.slice(0, 7) === s.date.slice(0, 7) && d <= s.date)).size;
+    tag = '꾸준함'; what = '지금까지 운동한 날'; val = `${achievements(st, s.date).total}일`; sub = `이번 달 ${days}일`;
+  }
+  return `<section class="rs-say ${pr ? 'pr' : ''}"><div><small>${icon(name ? 'trophy' : 'fire')}${tag}</small><h2>${esc(what)}</h2></div><p><b>${esc(val)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</p></section>`;
 }
 
 // 오늘 든 무게를 눈에 보이는 것으로 (한 개 무게는 어림값, kg)
