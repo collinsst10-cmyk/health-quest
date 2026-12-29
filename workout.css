@@ -153,7 +153,9 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 }
 
 /* 운동 시범 이미지는 동작 전체가 보이도록 잘라내지 않는다 */
-.ex-thumb.demo img, .exercise-picture img[src*="assets/exercises/"] { object-fit: contain; background: #eef0f2; }
+.ex-thumb.demo img, .exercise-picture img[src*="assets/exercises/"] { object-fit: contain; background: #fff; }
+/* 시범 그림은 흰 배경이라 칸도 흰색으로 (양옆 회색 띠가 보이지 않게) */
+.wl-art:has(img[src*="assets/exercises/"]) { background: #fff; border: 1px solid #e7e9ec; }
 .wp :is(.panel, .list-card, .rcard) { border-color: #e7e9ec; }
 .wp .empty-card { border-color: #dfe2e6; color: var(--muted); }
 
