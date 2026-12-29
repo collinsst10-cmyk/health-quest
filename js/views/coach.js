@@ -42,7 +42,7 @@ export function coachReview(st, s) {
     : n.down ? `${n.down === all ? '' : `${all}종목 중 `}<b class="down">${n.down}종목</b> 줄었어요` : `<b>${n.same}종목</b> 그대로예요`;
   return `<section class="co-quote" aria-label="트레이너 ${TRAINER}의 한마디"><div class="co-q-t">
     <blockquote><strong><u>${esc(big.replace('안 ', '안\u00a0'))}</u></strong><p>${esc(more)}</p></blockquote>
-    ${all ? `<div class="co-q-c"><small>지난번보다</small><p>${say}</p><span class="co-q-b" aria-hidden="true">${['up', 'same', 'down'].map(k => `<i class="${k}"></i>`.repeat(n[k])).join('')}</span></div>` : ''}</div><div class="co-q-a">${checkArt(mood === 'stern')}<span class="co-q-n"><i>트레이너 <b>${TRAINER}</b></i></span></div></section>`;
+    ${all ? `<div class="co-q-c"><small>지난번보다</small><p>${say}</p><span class="co-q-b" aria-hidden="true">${['up', 'same', 'down'].map(k => `<i class="${k}"></i>`.repeat(n[k])).join('')}</span></div>` : ''}</div><div class="co-q-a">${checkArt(mood === 'stern')}<p class="co-q-n">트레이너<b>${TRAINER}</b></p></div></section>`;
 }
 
 /** 마지막 운동이면 종목마다 다음번 목표, 지난 운동이면 없음 (목표는 늘 가장 최근 기록에서 나온다) */
@@ -64,15 +64,17 @@ export function coachTip(st, s, parts = []) {
   const it = pick('down') || pick('pr') || pick('up') || pick('same') || pick('first');
   const tip = fix ? [fix.name, fix.tip] : it ? [it.name, `다음엔 ${amount(nx[it.exId])}${it.level === 'down' ? '로 되찾아요.' : '에 도전해요.'}`] : null;
   const body = parts.filter(p => BODY_PARTS.includes(p)).slice(0, 2), until = addDays(sessionDay(s), 1);
-  const rest = body.length ? `${body.join('·')}는 ${shortDate(until)}(${dowOf(until)})까지 쉬게 해요. 쉴 때 커져요.`.replace(/([가-힣])는 /, (m, c) => `${c}${(c.charCodeAt(0) - 0xac00) % 28 ? '은' : '는'} `) : '';
+  const rest = body.length ? `${body.join('·')}는 ${shortDate(until)}(${dowOf(until)})까지 쉬게 해요.${body.length > 1 ? '' : ' 쉴 때 커져요.'}`.replace(/([가-힣])는 /, (m, c) => `${c}${(c.charCodeAt(0) - 0xac00) % 28 ? '은' : '는'} `) : '';
   if (!tip && !rest) return '';
-  return `<section class="rs-tip" aria-label="${TRAINER}의 Tip">${face()}<div><h2>${TRAINER}의 Tip</h2>${tip ? `<p><b>${esc(tip[0])}</b> ${esc(tip[1])}</p>` : ''}${rest ? `<p>${esc(rest)}</p>` : ''}</div></section>`;
+  return `<section class="rs-tip" aria-label="상용이의 TIP">${face()}<div><h2>상용이의 TIP</h2>${tip ? `<p><b>${esc(tip[0])}</b> ${esc(tip[1])}</p>` : ''}${rest ? `<p>${esc(rest)}</p>` : ''}</div></section>`;
 }
 
-/** 지난번보다 가장 나아진 종목 하나 */
-export function coachBest(st, s) {
-  const u = reviewSession(st, s, { exLookup: exById, w: kg })?.ups[0];
-  return u ? { name: u.name, what: u.from !== u.to ? `${u.from} → ${u.to}` : u.sets > 0 ? `${u.sets}세트 더 했어요` : '더 많이 했어요' } : null;
+/** 지난번보다 가장 나아진 종목(best)과 내려간 종목 이야기(down) */
+export function coachChange(st, s) {
+  const r = reviewSession(st, s, { exLookup: exById, w: kg }), u = r?.ups[0], d = r?.downs || [];
+  const best = u ? { name: u.name, what: u.from !== u.to ? `${u.from} → ${u.to}` : u.sets > 0 ? `${u.sets}세트 더 했어요` : '더 많이 했어요' } : null;
+  const down = d.length > 1 ? `${d[0].name} 외 ${d.length - 1}종목은 지난번보다 줄었어요.` : d.length ? `${d[0].name}${(d[0].name.charCodeAt(d[0].name.length - 1) - 0xac00) % 28 ? '은' : '는'} 지난번보다 줄었어요.` : '';
+  return { best, down };
 }
 const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '이두', '삼두', '복근'];
 

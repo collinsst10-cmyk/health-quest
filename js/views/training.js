@@ -1,5 +1,5 @@
 // TRAINING — 운동 시작, 실시간 기록, 완료 결과
-import { coachReview, coachNext, coachItems, coachTip, coachBest } from './coach.js';
+import { coachReview, coachNext, coachItems, coachTip, coachChange } from './coach.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
@@ -164,7 +164,7 @@ function resultView(st) {
     `<header class="rs-top"><h1>운동 완료!</h1><p><b>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</b></p></header>
     ${coachReview(st, s)}
     ${statStrip(st, s, sm, third, minutes)}
-    ${featHtml(st, s, prs)}
+    ${commentHtml(st, s, sm, prs)}
     ${coachTip(st, s, sm.parts)}`,
     `<h2 class="rs-h">오늘의 <em>성과</em></h2>
     ${winHtml(st, s)}
@@ -266,7 +266,7 @@ function usualDiff(st, s, sm) {
   const base = (same.length ? same : before).slice(-5).map(sessionSummary);
   if (!base.length) return null;
   const pct = k => { const usual = base.reduce((n, x) => n + (x[k] || 0), 0) / base.length; return usual > 0 ? Math.round(((sm[k] || 0) / usual - 1) * 100) : null; };
-  return { pct };
+  return { who: same.length ? `평소 ${sm.parts[0]} 운동` : '최근 운동', pct };
 }
 
 /** 오늘 숫자 한 줄: 시간·볼륨(유산소는 거리)·세트와 평소와의 차이 */
@@ -278,13 +278,13 @@ function statStrip(st, s, sm, third, minutes) {
       <div><small>총 세트</small><b>${sm.sets}<i>세트</i>${diff('sets')}</b></div></section>`;
 }
 
-/** 오늘의 성취 하나: 신기록 → 가장 많이 늘린 종목 → 쌓인 운동일. 기록이 내려간 날에도 남는 게 있게 한다 */
-function featHtml(st, s, prs) {
-  if (prs.length) return `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b><span><i>${esc(prs[0].name)} ${esc(prLabel(prs[0].kind))} ${fmtPr(prs[0].kind, prs[0].value)}</i>${prUp(prs[0])}</span></div></section>`;
-  const up = coachBest(st, s);
-  if (up) return `<section class="rs-pr">${icon('trophy')}<div><b>${esc(up.name)} 성장!</b><span><i>지난번보다 ${esc(up.what)}</i></span></div></section>`;
-  const { total } = achievements(st, s.date);
-  return `<section class="rs-pr">${icon('fire')}<div><b>${total}일째 쌓았어요</b><span><i>지금까지 운동한 날이에요. 이건 줄지 않아요</i></span></div></section>`;
+/** 오늘 기록 코멘트: 제목은 가장 큰 성취 하나(신기록 → 성장한 종목 → 쌓인 운동일), 아래는 무엇이 달랐는지 */
+function commentHtml(st, s, sm, prs) {
+  const { best, down } = coachChange(st, s), d = usualDiff(st, s, sm), p = sm.volume ? d?.pct('volume') : null;
+  const head = prs.length ? `개인 기록 ${prs.length}개를 깼어요` : best ? `${best.name} 성장!` : `${achievements(st, s.date).total}일째 쌓았어요`;
+  const usual = !d ? '첫 기록이에요. 다음부터 비교해 드릴게요.' : p == null ? '' : Math.abs(p) < 5 ? `${d.who}만큼 들었어요.` : `${d.who}보다 ${Math.abs(p)}% ${p > 0 ? '더' : '덜'} 들었어요.`;
+  const lines = [prs.length ? `${esc(prs[0].name)} ${esc(prLabel(prs[0].kind))} ${fmtPr(prs[0].kind, prs[0].value)}${prUp(prs[0])}` : best ? `지난번보다 ${esc(best.what)}` : '', esc(usual), esc(down)].filter(Boolean);
+  return `<section class="rs-say">${icon(prs.length || best ? 'trophy' : 'fire')}<div><small>오늘 기록</small><h2>${esc(head)}</h2>${lines.map(t => `<p>${t}</p>`).join('')}</div></section>`;
 }
 
 // 오늘 든 무게를 눈에 보이는 것으로 (한 개 무게는 어림값, kg)

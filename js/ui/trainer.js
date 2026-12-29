@@ -20,8 +20,11 @@ const SMIRK = '<path d="M93 122q16 9 34-4" fill="none" stroke="#6e2f22" stroke-w
 export const face = (stern = false) => `<span class="co-face" aria-hidden="true">${PICS.face ? `<img src="${stern ? PICS.faceStern : PICS.face}" alt="">`
   : `<svg viewBox="30 0 160 160"><circle cx="110" cy="80" r="80" fill="#e51e2a"/><svg x="30" y="0" width="160" height="160" viewBox="8 -4 204 204" style="border-radius:50%">${BODY}${HEAD}${FIRM}</svg></svg>`}</span>`;
 
-/** 그림 파일로 만든 상반신 (사용자 요청: 그림 위에 체크 표시를 얹지 않는다) */
-const picArt = src => `<div class="rs-tr pic" aria-hidden="true"><svg viewBox="${BOX}"><circle cx="640" cy="720" r="600" fill="#fff"/><image href="${src}" width="1280" height="1707"/></svg></div>`;
+/** 그림 파일로 만든 상반신 (사용자 요청: 체크 표시를 얹지 않는다). 아래로 갈수록 그림만 어두워져 흰 이름이 또렷하다 */
+const picArt = src => `<div class="rs-tr pic" aria-hidden="true"><svg viewBox="${BOX}">
+  <defs><linearGradient id="rs-tr-g" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#0c0d0f" stop-opacity="0"/><stop offset="1" stop-color="#0c0d0f" stop-opacity=".88"/></linearGradient>
+  <mask id="rs-tr-m" style="mask-type:alpha"><image href="${src}" width="1280" height="1707"/></mask></defs>
+  <image href="${src}" width="1280" height="1707"/><rect x="-40" y="560" width="1360" height="760" fill="url(#rs-tr-g)" mask="url(#rs-tr-m)"/></svg></div>`;
 
 /** 운동 완료 화면의 트레이너 (stern: 따끔하게 말하는 날은 팔짱 낀 모습) */
 export const checkArt = (stern = false) => (PICS.check ? picArt(stern ? PICS.stern : PICS.check) : `<div class="rs-tr" aria-hidden="true"><svg viewBox="0 0 300 200">
