@@ -161,7 +161,7 @@ function resultView(st) {
   // 한 화면씩 넘기는 3쪽: ① 체크(끝났다는 확인·오늘 숫자) ② 성과(이번 주·신기록·평소와 비교) ③ 마무리(다음 운동·메모·공유)
   // 「확인」은 쪽 밖에 고정해 어느 쪽에서나 바로 끝낼 수 있다. 한 쪽은 반드시 한 화면에 들어와야 한다.
   const pages = [
-    `<header class="rs-top"><h1>운동 완료!</h1><p><b>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</b><span>${esc(s.name)} · ${sm.exercises}종목</span></p></header>
+    `<header class="rs-top"><h1>운동 완료!</h1><p><b>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</b></p></header>
     ${coachReview(st, s)}
     ${statStrip(st, s, sm, third, minutes)}
     ${featHtml(st, s, prs)}

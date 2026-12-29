@@ -226,7 +226,7 @@ body:has(.rs) #toast-stack { top: auto; bottom: calc(env(safe-area-inset-bottom,
 .rs-top h1 { flex: none; margin: 0; font-size: 1.6rem; }
 .rs-top p { min-width: 0; margin: 0; text-align: right; line-height: 1.35; }
 .rs-top p > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-top p b { color: var(--wp-ink); font-size: .92rem; font-weight: 800; } .rs-top p span { color: #5d636b; font-size: .78rem; font-weight: 600; }
+.rs-top p b { color: var(--wp-ink); font-size: .92rem; font-weight: 800; }
 .co-quote { position: relative; display: flex; align-items: flex-end; min-height: 196px; border-radius: 24px; overflow: hidden; background: repeating-linear-gradient(115deg, transparent 0 34px, rgba(255, 255, 255, .5) 34px 58px), linear-gradient(120deg, #f7f8f9, #dfe2e6); text-align: left; }
 .co-q-t { position: relative; z-index: 1; align-self: stretch; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 13px 0 11px 16px; }
 .co-quote .rs-tr { flex: none; width: 184px; margin: 0 -8px 0 -14px; }
