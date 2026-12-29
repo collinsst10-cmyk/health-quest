@@ -172,3 +172,22 @@
   :root body[data-route] .nav .nav-item[aria-current="page"] { gap: 5px; padding: 0 13px 0 11px; }
 }
 @media (max-width: 380px) { :root body[data-route] .nav .nav-item { width: 43px; } :root body[data-route] .nav { gap: 3px; } }
+
+/* 운동 완료: 트레이너가 직접 체크해 준다 (그림은 js/ui/trainer.js) */
+.rs-tr { position: relative; width: min(260px, 72vw); margin: -4px auto -6px; }
+.rs .rs-saved { margin-top: -6px; }
+.rs .co-review p { text-wrap: balance; }
+/* 레벨 업 알림이 트레이너가 체크하는 모습을 가리지 않게, 완료 화면에서는 확인 단추 위에 띄운다 */
+body:has(.rs) #toast-stack { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); }
+.rs-tr svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rs-tr img { position: absolute; left: 0; bottom: 0; width: 76%; height: 100%; object-fit: contain; object-position: bottom; }
+.co-face img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.rs .co-review { margin: 0; justify-content: center; text-align: center; padding: 12px 14px; }
+.rs-tr .tick { stroke-dasharray: 1; animation: co-tick .55s .55s ease-in-out both; }
+.rs-tr .disc { transform-box: fill-box; transform-origin: center; animation: co-disc .35s .1s cubic-bezier(.3, 1.6, .5, 1) both; }
+.rs-tr .hand { animation: co-hand .55s .55s ease-in-out both; }
+@keyframes co-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes co-disc { from { opacity: 0; transform: scale(.5); } }
+@keyframes co-hand { 0% { transform: translate(-45px, 16px); } 34% { transform: translate(-29px, 32px); } 100% { transform: none; } }
+.rs.calm .rs-tr * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rs-tr * { animation: none !important; } }

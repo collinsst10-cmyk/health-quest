@@ -26,6 +26,7 @@ const assets = [
   './js/ui/components.js',
   './js/ui/format.js',
   './js/ui/share.js',
+  './js/ui/trainer.js',
   './js/ui/sheet.js',
   './js/ui/sortable.js',
   './js/utils/date.js',

@@ -9,6 +9,7 @@ import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '
 import { SOURCES } from '../analysis/evidence.js';
 import { w as wU, withUnit, exUnit, secText } from '../ui/format.js';
 import { choose } from '../ui/sheet.js';
+import { face } from '../ui/trainer.js';
 
 const ui = { mode: 'normal', modeDay: '', open: null, back: 0, goto: null }; // back: 몇 번 전 운동을 보는가 · goto: 들어올 때 열 구역
 const kg = (v, exId) => withUnit(exUnit(exId), () => wU(v));
@@ -32,14 +33,14 @@ export function coachBrief(st) {
     : kind === 'deload' ? '이번 주는 회복 주' : kind === 'return' ? '가볍게 다시 시작' : c.plan.name;
 }
 
-/** 운동 완료 화면의 「트레이너 한마디」 */
+/** 운동 완료 화면의 「트레이너 한마디」. 그림은 바로 위에서 체크해 주는 모습(checkArt)이라 얼굴을 또 넣지 않는다 */
 export function coachReview(st, s) {
   const r = reviewSession(st, s, { exLookup: exById, w: kg });
   if (!r) return '';
-  return `<section class="co-review" aria-label="${TRAINER} 트레이너 한마디">${face()}<div><b>${TRAINER} 트레이너 한마디</b>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></section>`;
+  return `<section class="co-review" aria-label="${TRAINER} 트레이너 한마디"><div><b>${TRAINER} 트레이너 한마디</b>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></section>`;
 }
 
-export const face = () => '<span class="co-face" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#e51e2a"/><path d="M10 48c0-9 6-14 14-14s14 5 14 14z" fill="#fff"/><path d="M20 34l4 6 4-6z" fill="#e51e2a"/><circle cx="24" cy="23" r="9.5" fill="#ffd9bd"/><path d="M13.5 20c0-6.5 4.5-10.5 10.5-10.5S34.5 13.5 34.5 20z" fill="#17191d"/><path d="M12 20h25c2 0 3 .8 3 2H14c-1.2 0-2-.9-2-2z" fill="#17191d"/><circle cx="20.5" cy="25" r="1.3" fill="#17191d"/><circle cx="27.5" cy="25" r="1.3" fill="#17191d"/><path d="M20.5 28.5c1 1.3 6 1.3 7 0" fill="none" stroke="#17191d" stroke-width="1.4" stroke-linecap="round"/></svg></span>';
+export { face };
 
 // ---------- 쪽 ----------
 // 위 칸막이(구역)를 누르면 그 구역 첫 쪽으로 간다. 지도 구역은 세 쪽(고칠 점·다음 목표·4주 계획), 오늘 구역은 두 쪽.

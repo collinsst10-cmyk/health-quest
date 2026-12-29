@@ -1,5 +1,6 @@
 // TRAINING — 운동 시작, 실시간 기록, 완료 결과
 import { coachReview } from './coach.js';
+import { checkArt } from '../ui/trainer.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
@@ -161,17 +162,17 @@ function resultView(st) {
   return `
   <div class="wp rs ${calm ? 'calm' : ''}">
     ${party ? `<div class="rs-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}
-    <div class="rs-check" aria-hidden="true">${icon('check')}</div>
+    ${checkArt()}
     <h1>운동을 완료했어요!</h1>
     <p class="rs-saved">기록은 운동일지에 저장됐어요</p>
     <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 <span>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span></p>
+    ${coachReview(st, s)}
     <div class="rs-stats">
       <div>${icon('timer')}<small>운동 시간</small><b>${minutes}<i>분</i></b></div>
       <div>${icon(third.ic)}<small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b></div>
       <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
     </div>
     ${winHtml(st, s)}
-    ${coachReview(st, s)}
     ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}${prUp(e)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
     ${compareHtml(st, s, sm)}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
