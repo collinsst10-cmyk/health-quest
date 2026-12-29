@@ -132,6 +132,11 @@ test('운동 뒤 한마디: 트레이너 목표를 해냈는지, 지난번보다
   const r = reviewSession(state([before, now]), now, { exLookup: lookup });
   assert.deepEqual([r.hit, r.aimed, r.ups.length], [1, 1, 1]);
   assert.match(r.lines[0], /전부 해냈습니다/);
+  assert.ok(r.quote.length === 2 && r.quote.every(t => /[.]$/.test(t)), '잘한 날은 엄한 그림을 쓰지 않는다');
+  const low = sess(today, [we('bench-press', sets(3, 45, 8))]);
+  const bad = reviewSession(state([before, low]), low, { exLookup: lookup }).quote;
+  assert.match(bad[0], /이래 가지고는 안 됩니다/, '기록이 내려가면 강하게 말한다');
+  assert.equal(bad[2], 'stern', '이때는 엄한 그림');
   const first = reviewSession(state([now]), now, { exLookup: lookup });
   assert.equal(first.ups.length, 0);
 });

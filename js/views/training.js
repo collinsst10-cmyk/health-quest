@@ -1,6 +1,5 @@
 // TRAINING — 운동 시작, 실시간 기록, 완료 결과
-import { coachReview, coachNext } from './coach.js';
-import { checkArt } from '../ui/trainer.js';
+import { coachReview, coachNext, coachItems } from './coach.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
 import { confirmSheet, promptSheet, choose } from '../ui/sheet.js';
@@ -162,18 +161,18 @@ function resultView(st) {
   // 한 화면씩 넘기는 3쪽: ① 체크(끝났다는 확인·오늘 숫자) ② 성과(이번 주·신기록·평소와 비교) ③ 마무리(다음 운동·메모·공유)
   // 「확인」은 쪽 밖에 고정해 어느 쪽에서나 바로 끝낼 수 있다. 한 쪽은 반드시 한 화면에 들어와야 한다.
   const pages = [
-    `${checkArt()}
-    <h1>운동을 완료했어요!</h1>
+    `<h1>운동을 완료했어요!</h1>
     <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 · ${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
     ${coachReview(st, s)}
     <div class="rs-stats">
       <div>${icon('timer')}<small>운동 시간</small><b>${minutes}<i>분</i></b></div>
       <div>${icon(third.ic)}<small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b></div>
       <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
-    </div>`,
-    `<h2 class="rs-h">오늘의 <em>성과</em></h2>
+    </div>
     ${winHtml(st, s)}
-    ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}${prUp(e)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
+    ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b><span><i>${esc(prs[0].name)} ${esc(prLabel(prs[0].kind))} ${fmtPr(prs[0].kind, prs[0].value)}</i>${prUp(prs[0])}</span></div></section>` : ''}`,
+    `<h2 class="rs-h">오늘의 <em>성과</em></h2>
+    ${coachItems(st, s, 6)}
     ${compareHtml(st, s, sm)}`,
     `<h2 class="rs-h">다음을 <em>준비해요</em></h2>
     ${coachNext(st, s)}

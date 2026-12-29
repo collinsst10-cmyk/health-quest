@@ -656,6 +656,9 @@ function questions(r, { st, ctx, hard, deload, goal }) {
 
 // ---------- 한 운동을 종목별로 되짚기 ----------
 /** tip: 고칠 점이 있을 때만. level: pr(최고 기록) | up | same | down | first | done(무게·횟수로 견줄 수 없는 종목) */
+// 내려갔는가: 추정 1RM 5% 이상, 추정할 수 없는 많은 횟수면 무게와 볼륨이 함께 10% 넘게 줄었을 때
+const fell = (cur, prev) => (cur.e1rm > 0 && prev.e1rm > 0 ? cur.e1rm < prev.e1rm * 0.95 : cur.topKg < prev.topKg * 0.9 && cur.volume < prev.volume * 0.9);
+
 function reviewExercise(x, cur, prevs, w) {
   const out = { exId: x.exId, name: x.name, sets: x.sets.length, level: 'done', now: '', before: '', tip: '' };
   if (!cur) return out;
@@ -668,7 +671,7 @@ function reviewExercise(x, cur, prevs, w) {
   const best = Math.max(0, ...prevs.map(e => e.e1rm));
   out.level = prevs.length >= 2 && best > 0 && cur.e1rm > best * 1.001 ? 'pr'
     : cur.e1rm > prev.e1rm * 1.005 || (cur.topKg >= prev.topKg && cur.volume > prev.volume * 1.03) ? 'up'
-      : cur.e1rm > 0 && prev.e1rm > 0 && cur.e1rm < prev.e1rm * 0.95 ? 'down' : 'same';
+      : fell(cur, prev) ? 'down' : 'same';
   // 고칠 점은 가장 중요한 것 하나만
   const even = main.length >= 3 && main.every(s => +s.kg === +main[0].kg);
   const a = +main[0].reps, z = +main.at(-1).reps;
@@ -678,6 +681,16 @@ function reviewExercise(x, cur, prevs, w) {
 }
 
 // ---------- 운동을 끝낸 뒤 한마디 ----------
+/** 완료 화면의 큰 한마디: [크게 쓸 말, 이어지는 말, 따끔한 말이면 'stern'] */
+function quoteOf(day, { hit, aimed, ups, downs, same }) {
+  if (aimed && hit === aimed) return vary(day, [['인정합니다.', '다음엔 더 올립니다.'], ['이겁니다.', '여기서 멈추지 마세요.'], ['이게 실력입니다.', '다음은 더 셉니다.'], ['제대로 했습니다.', '계속 갑니다.']]);
+  if (downs.length && downs.length >= ups.length) return ['이래 가지고는 안 됩니다.', '다음에 되찾습니다.', 'stern'];
+  if (aimed) return hit ? ['아직 부족합니다.', '나머지도 다음엔 잡습니다.', 'stern'] : ['이래서는 안 됩니다.', '다음엔 채웁니다.', 'stern'];
+  if (ups.length) return ['올랐습니다.', '여기서 멈추지 마세요.'];
+  if (same.length) return ['만족하면 안 됩니다.', '다음엔 1회 더 합니다.', 'stern'];
+  return ['첫 기록입니다.', '다음엔 이걸 넘습니다.'];
+}
+
 /** session 을 그 전 기록·트레이너 목표(we.coach)와 견준다 */
 export function reviewSession(st, session, { exLookup = () => null, w = kg => `${r1(kg)}kg` } = {}) {
   const order = doneSessions(st.sessions);
@@ -699,7 +712,7 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
     const cur = exposures([now], x.exId)[0], prev = exposures(before, x.exId).at(-1);
     if (!prev || !cur || !(prev.volume > 0)) return;
     const rise = cur.e1rm > prev.e1rm * 1.005 || (cur.topKg >= prev.topKg && cur.volume > prev.volume * 1.03);
-    const drop = cur.e1rm > 0 && prev.e1rm > 0 && cur.e1rm < prev.e1rm * 0.95;
+    const drop = fell(cur, prev);
     const a = mainSets(prev)[0], b = mainSets(cur)[0];
     (rise ? ups : drop ? downs : same).push({ name: x.name, exId: x.exId, from: `${w(+a.kg, x.exId)}×${a.reps}`, to: `${w(+b.kg, x.exId)}×${b.reps}`, sets: cur.sets - prev.sets });
   });
@@ -709,5 +722,5 @@ export function reviewSession(st, session, { exLookup = () => null, w = kg => `$
   if (!ups.length && same.length) lines.push(`${josa(same[0].name, '은', '는')} 지난번 그대로입니다. 여기서 만족하면 안 됩니다. 다음엔 1회 더 합니다.`);
   if (downs.length) lines.push(downs.length >= 2 ? `${downs.length}개 종목이 내려갔습니다. 이래 가지고는 안 됩니다. 오늘 푹 자고, 다음에 되찾습니다.` : `${josa(downs[0].name, '은', '는')} 내려갔습니다. 이래 가지고는 안 됩니다. 다음에 되찾습니다.`);
   if (!lines.length) lines.push('첫 기록 잡았습니다. 다음엔 이걸 넘습니다. 제가 지켜봅니다.');
-  return { hit, aimed, ups, downs, same, items, lines: lines.slice(0, 3) };
+  return { hit, aimed, ups, downs, same, items, lines: lines.slice(0, 3), quote: quoteOf(sessionDay(session), { hit, aimed, ups, downs, same }) };
 }

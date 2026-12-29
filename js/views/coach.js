@@ -9,7 +9,7 @@ import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '
 import { SOURCES } from '../analysis/evidence.js';
 import { w as wU, withUnit, exUnit, secText } from '../ui/format.js';
 import { choose } from '../ui/sheet.js';
-import { face } from '../ui/trainer.js';
+import { face, checkArt } from '../ui/trainer.js';
 
 const ui = { mode: 'normal', modeDay: '', open: null, back: 0, goto: null }; // back: 몇 번 전 운동을 보는가 · goto: 들어올 때 열 구역
 const kg = (v, exId) => withUnit(exUnit(exId), () => wU(v));
@@ -33,11 +33,22 @@ export function coachBrief(st) {
     : kind === 'deload' ? '이번 주는 회복 주' : kind === 'return' ? '가볍게 다시 시작' : c.plan.name;
 }
 
-/** 운동 완료 화면의 「트레이너 한마디」. 그림은 바로 위에서 체크해 주는 모습(checkArt)이라 얼굴을 또 넣지 않는다 */
+/** 운동 완료 화면의 한마디: 펜으로 체크해 주는 트레이너 + 크게 쓴 말(빨간 펜 밑줄) + 결과 표시 */
 export function coachReview(st, s) {
   const r = reviewSession(st, s, { exLookup: exById, w: kg });
-  if (!r) return '';
-  return `<section class="co-review" aria-label="${TRAINER} 트레이너 한마디"><div><b>${TRAINER} 트레이너 한마디</b>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</div></section>`;
+  const [big, more, mood] = r?.quote || ['끝까지 했습니다.', '다음에 또 봅시다.'];
+  const chips = r ? [r.aimed ? ['', `목표 ${r.hit}/${r.aimed}`] : null, r.ups.length ? ['up', `오름 ${r.ups.length}`] : null, r.same.length ? ['', `그대로 ${r.same.length}`] : null, r.downs.length ? ['down', `내림 ${r.downs.length}`] : null].filter(Boolean) : [];
+  return `<section class="co-quote" aria-label="트레이너 ${TRAINER}의 한마디"><div class="co-q-t"><span class="co-q-n"><i>트레이너 <b>${TRAINER}</b></i></span>
+    <blockquote><strong><u>${esc(big.replace('안 ', '안\u00a0'))}</u></strong><p>${esc(more)}</p></blockquote>
+    ${chips.length ? `<p class="co-q-c">${chips.map(([c, t]) => `<em class="co-tag ${c}">${t}</em>`).join('')}</p>` : ''}</div>${checkArt(mood === 'stern')}</section>`;
+}
+
+/** 운동 완료 화면의 종목별 결과 */
+export function coachItems(st, s, max) {
+  const items = reviewSession(st, s, { exLookup: exById, w: kg })?.items || [];
+  if (!items.length || max < 1) return '';
+  const rest = items.length - max;
+  return `<section class="rs-items"><h2>종목별 결과${rest > 0 ? ` <small>외 ${rest}종목은 자세히 보기에</small>` : ''}</h2><ul>${items.slice(0, max).map(x => `<li><b>${esc(x.name)}</b><span>${x.before ? `${esc(x.before)} → ` : ''}<strong>${esc(x.now || `${x.sets}세트`)}</strong></span><em class="co-tag ${LEVEL[x.level][1]}">${LEVEL[x.level][0]}</em></li>`).join('')}</ul></section>`;
 }
 
 export { face };
@@ -57,7 +68,7 @@ const firstPage = sec => PAGES.findIndex(([s]) => s === sec);
 const next = i => (i < PAGES.length - 1 ? `<button type="button" class="st-next" data-action="co-page" data-v="${i + 1}" aria-label="다음: ${PAGES[i + 1][1]}">${PAGES[i + 1][1]} ${icon('chevron')}</button>` : '');
 const page = (i, body, more = true) => `<section class="st-page co-page co-p${i}" aria-label="${PAGES[i][1]}">${body}${more ? next(i) : ''}</section>`;
 /** 트레이너가 말하는 칸. 왼쪽은 트레이너 그림 자리 */
-const says = (title, lines = []) => `<div class="co-hero">${face()}<div class="co-say"><h2>${esc(title)}</h2>${lines.map(t => `<p>${esc(t)}</p>`).join('')}</div></div>`;
+const says = (title, lines = [], stern = false) => `<div class="co-hero">${face(stern)}<div class="co-say"><h2>${esc(title)}</h2>${lines.map(t => `<p>${esc(t)}</p>`).join('')}</div></div>`;
 
 const LEVEL = { pr: ['최고 기록', 'pr'], up: ['늘었어요', 'up'], same: ['비슷해요', ''], down: ['내려갔어요', 'down'], first: ['첫 기록', 'new'], done: ['완료', ''] };
 const MAX_ROWS = 6;
@@ -72,9 +83,9 @@ function pageAnalysis(c, st) {
   const r = reviewSession(st, s, { exLookup: exById, w: kg });
   const items = r?.items || [], sets = items.reduce((n, x) => n + x.sets, 0);
   const n = lv => items.filter(x => x.level === lv).length, better = n('pr') + n('up');
-  const head = n('pr') ? `최고 기록 ${n('pr')}개. 이겁니다.` : better ? `${better}종목 늘었습니다. 더 갑니다.` : n('down') >= 2 ? '이래 가지고는 안 됩니다.' : n('first') && n('first') >= items.length / 2 ? '시작했으면 끝을 봅니다.' : '제자리입니다. 더 나와야 합니다.';
+  const head = n('pr') ? `최고 기록 ${n('pr')}개. 이겁니다.` : n('down') > better ? '이래 가지고는 안 됩니다.' : better ? `${better}종목 늘었습니다. 더 갑니다.` : n('first') && n('first') >= items.length / 2 ? '시작했으면 끝을 봅니다.' : '제자리입니다. 더 나와야 합니다.';
   const step = (d, label, off) => `<button type="button" data-action="co-session" data-v="${back + d}" aria-label="${label}" ${off ? 'disabled' : ''}>${icon(d > 0 ? 'back' : 'chevron')}</button>`;
-  return page(0, `${says(head, r?.lines || [])}
+  return page(0, `${says(head, (r?.lines || []).map(l => (head.startsWith('이래') ? l.replace(' 이래 가지고는 안 됩니다.', '') : l)), r?.quote[2] === 'stern')}
     <div class="co-pick">${step(1, '이전 운동 보기', at === 0)}<p aria-live="polite"><b>${shortDate(sessionDay(s))} ${esc(s.name)}</b><small>${back ? `${back}번 전 운동` : '가장 최근 운동'} · ${items.length}종목 ${sets}세트</small></p>${step(-1, '다음 운동 보기', back === 0)}</div>
     <ul class="co-rows">${items.slice(0, MAX_ROWS).map(x => {
       const [t, cls] = LEVEL[x.level], nx = back ? null : c.nextOf[x.exId];
