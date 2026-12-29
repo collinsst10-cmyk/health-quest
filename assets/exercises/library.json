@@ -1,7 +1,53 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-29T11:19:26.962Z",
+  "updatedAt": "2026-12-29T13:08:37.362Z",
   "images": {
+    "ab-wheel": {
+      "category": "abs",
+      "slug": "ab-wheel",
+      "name": "앱 롤아웃",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "17f88fccc2ada8f983a672e6bac3c697f4122e3515773ec98fae6908624368e2",
+            "thumbnail": "0ba8933caa844e4a9c5539b8147cc39f43a719ad5243b4faed58ca8b9fb9bc9b"
+          }
+        }
+      ]
+    },
+    "arnold-press": {
+      "category": "shoulders",
+      "slug": "arnold-press",
+      "name": "아놀드 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "a0d5dd5d8a8ceeb4b580fc062c337ed9d2e7b404d4a9b74a249e3868f497b90c",
+            "thumbnail": "11ebea77d5784bfa8c4e524c49db9db1bdc28cc280fd0f3775c54a28ed486cf1"
+          }
+        }
+      ]
+    },
     "assisted-pull-up": {
       "category": "back",
       "slug": "assisted-pull-up",
@@ -21,6 +67,52 @@
           "hashes": {
             "original": "d367e3785647739e4992fa0c297129f71517b61564e67eaf8a966a3d9d63a936",
             "thumbnail": "2481398e4a5490c5e0c8ccb7f68ef946f6ca669810f106522d77d19205099967"
+          }
+        }
+      ]
+    },
+    "band-pull-apart": {
+      "category": "shoulders",
+      "slug": "band-pull-apart",
+      "name": "밴드 풀어파트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "8119e187a5e0f861f2482292a674fbc08cb5528128c32759b600d9f63497de65",
+            "thumbnail": "db9a00e886b5fa1388df2994b9f85593fbbc91d046499b73b2c9edda74e5049f"
+          }
+        }
+      ]
+    },
+    "barbell-curl": {
+      "category": "arms",
+      "slug": "barbell-curl",
+      "name": "바벨 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "48216a04f2a9fe7dd30f41694c7faa98e34cee4c309d56d97997c986830faf78",
+            "thumbnail": "a3827d3b04ee46790658c272797ddd6d0fb1d787dac7fa42bf0077c2362b56cc"
           }
         }
       ]
@@ -48,6 +140,98 @@
         }
       ]
     },
+    "barbell-shrug": {
+      "category": "back",
+      "slug": "barbell-shrug",
+      "name": "바벨 슈러그",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "a0e38ee339a531055fb703572f8d8b587d94b0172e175ba07bc0705235e993e7",
+            "thumbnail": "6e77c23bbe45d17b6490d56aa285ad5d2c14dafff6867b63db8e2d9e950ec091"
+          }
+        }
+      ]
+    },
+    "bayesian-curl": {
+      "category": "arms",
+      "slug": "bayesian-curl",
+      "name": "베이지안 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7052bbba4332a0744d81d118116c100bd905a4cd3cf6f00d8330a3ed306cad9c",
+            "thumbnail": "797998b9c3334df14c146899607f15c68fd6f3215d9800061c047cb5f7b97804"
+          }
+        }
+      ]
+    },
+    "belt-squat": {
+      "category": "legs",
+      "slug": "belt-squat",
+      "name": "벨트 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1663a5d86d0e75ee594722a9f19e9bada6d8c4418df1c3be0957e5ba6aea6dac",
+            "thumbnail": "5b9f978f38972eabbe6d1451cf32844817c1cb0895ca70415cc3da8c275370f7"
+          }
+        }
+      ]
+    },
+    "bench-dips": {
+      "category": "arms",
+      "slug": "bench-dips",
+      "name": "벤치 딥스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "9eca17d03bc80e967415795ecadcc81ecac0202a9d2f02a3b9a233cf8c8adc7a",
+            "thumbnail": "2fec42f25c1652991e0c9e3f0b4d941cac59ee1051241d2c2d0796bce4b888f9"
+          }
+        }
+      ]
+    },
     "bench-press": {
       "category": "chest",
       "slug": "bench-press",
@@ -67,6 +251,259 @@
           "hashes": {
             "original": "e37133ff7ed5e22d596b8b36a45f3aeecd38d81ccfe6aee0647efee66c44a338",
             "thumbnail": "fc6177891b348c15ed9ae4e23d7e5c4fc58f567d7a17557d459ca9bf9311a494"
+          }
+        }
+      ]
+    },
+    "bulgarian-split-squat": {
+      "category": "legs",
+      "slug": "bulgarian-split-squat",
+      "name": "불가리안 스플릿 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "5419b57b46b2cae6b57856d4e62e29b6b6ea75f38e82f73d573efdfd4df6db77",
+            "thumbnail": "1549af158255ce49cdfd74800440e0f8c8152b8f96bc3ee304e3289f5ce0a461"
+          }
+        }
+      ]
+    },
+    "cable-crossover": {
+      "category": "chest",
+      "slug": "cable-crossover",
+      "name": "케이블 크로스오버",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "428608f708f93016cbd7f3f7533a6ecca81668e96b5ffb068e85cd16c2041e41",
+            "thumbnail": "b6f643ce307dd761ee87179ed8df8054da8cb2a47aa1edc9c2254f64a7d9a218"
+          }
+        }
+      ]
+    },
+    "cable-fly": {
+      "category": "chest",
+      "slug": "cable-fly",
+      "name": "케이블 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "4eaff7d0b2b320c90a26eae47e87e1fb772acd62c3f9bac6cd5dd7242f69b253",
+            "thumbnail": "f2973e8470c84d604c9465d9fbee4d2561cdb671fc7776b41cf35d68df09cc5d"
+          }
+        }
+      ]
+    },
+    "cable-kickback": {
+      "category": "legs",
+      "slug": "cable-kickback",
+      "name": "케이블 킥백",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "e59165f60ea8ef9c9056ded0f8e1db0d5ce77a1996be670643fc298468b02100",
+            "thumbnail": "bd1a02bd8f1bdc674335894128ac7b66c168833d662e67b653ac232ccae523e9"
+          }
+        }
+      ]
+    },
+    "cable-lateral-raise": {
+      "category": "shoulders",
+      "slug": "cable-lateral-raise",
+      "name": "케이블 레터럴 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "ee2f071b4578312375c4398b4d0edd83307ecfe790427aa99b34a691a75e175a",
+            "thumbnail": "b0163361500f218d39a70ad18d7daee4f6034c952936dcebda861faa5be00507"
+          }
+        }
+      ]
+    },
+    "cable-pullover": {
+      "category": "back",
+      "slug": "cable-pullover",
+      "name": "케이블 풀오버",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d4fa2e59f170c46c7008272213fb75ffd6bf16258c1258194627797579ac5566",
+            "thumbnail": "c181637e040722b98635e77f1a1b501c5c5f51413ee95eeba05045881427a1c1"
+          }
+        }
+      ]
+    },
+    "cable-rear-delt-fly": {
+      "category": "shoulders",
+      "slug": "cable-rear-delt-fly",
+      "name": "케이블 리어 델트 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1fd086f2bf1b95674425f6486e30883f28e6dc0dc786e3186aa001f1fb236166",
+            "thumbnail": "5059cf844652bdb41a987bed1ba3ed1a7b289f7362f383b1778985b4b3664e0e"
+          }
+        }
+      ]
+    },
+    "calf-raise": {
+      "category": "legs",
+      "slug": "calf-raise",
+      "name": "카프 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "582a8b41a91d66d335561b17c1a5694df4dd065b4f5062ccd6e2401b53784c95",
+            "thumbnail": "93df783d8a627721406d23038d4420fee398a5a3ecfbed96e0c43575372b51af"
+          }
+        }
+      ]
+    },
+    "captains-chair-raise": {
+      "category": "abs",
+      "slug": "captains-chair-raise",
+      "name": "캡틴스 체어 레그 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3f123206ff0fab997f6a79ce372c748134762488203b8ebc417db53af9619e18",
+            "thumbnail": "ac24fce625a75491bac6fb908b916e86feb6cf013da88c9c7d5dc9da53f5bb11"
+          }
+        }
+      ]
+    },
+    "chest-press-machine": {
+      "category": "chest",
+      "slug": "chest-press-machine",
+      "name": "체스트 프레스 머신",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "dd2f486eac2d1b72e091eeeb26627bc1db9ebc3ebced4d3a441149b529a308b3",
+            "thumbnail": "ae0f93bb0fa1bcdb920140788eb4c847561e186ac12b83d72246555b1bb0bae5"
+          }
+        }
+      ]
+    },
+    "chest-supported-row": {
+      "category": "back",
+      "slug": "chest-supported-row",
+      "name": "체스트 서포티드 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7d95a920fe9701d68ef1790699e253371f71073d7944c9472c35c86bc87bc8bd",
+            "thumbnail": "407f3f70be1e714b0820e8964dad417f3c31e12feaac41109f7325d52c942ca8"
           }
         }
       ]
@@ -94,6 +531,29 @@
         }
       ]
     },
+    "close-grip-bench": {
+      "category": "arms",
+      "slug": "close-grip-bench",
+      "name": "클로즈그립 벤치프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7c831e37740de4e579e92d7a2f7ab6aeb1a51b4879120680077d9f9a099d9d89",
+            "thumbnail": "0909d8d1fbcc6b12942484ef6b1a13d263ef4c9ad29cc97d81751a662e2ea748"
+          }
+        }
+      ]
+    },
     "close-grip-pulldown": {
       "category": "back",
       "slug": "close-grip-pulldown",
@@ -113,6 +573,190 @@
           "hashes": {
             "original": "519993114a03d7797dd2773ca80897169f0e54234661bff001d831e5ea5bb628",
             "thumbnail": "3d6c305f71d1ddd8f8aec055f34f0a2a9f58241a5b583c97c7d9febd75352ee9"
+          }
+        }
+      ]
+    },
+    "concentration-curl": {
+      "category": "arms",
+      "slug": "concentration-curl",
+      "name": "컨센트레이션 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7ce47700dc3b9dc28cd4d3c053434de6b916df60a28863bc279348a91115d495",
+            "thumbnail": "c1c85fc5e10ad8f4afb5bae2b411a286da6ae1d7ca55d56635029ace6637c35f"
+          }
+        }
+      ]
+    },
+    "crunch-machine": {
+      "category": "abs",
+      "slug": "crunch-machine",
+      "name": "크런치 머신",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "70b7b9f06a331593c5f8ceec6b622c37c95f88afde89b031e145ca433dd7cc1b",
+            "thumbnail": "b4879480f92a1d3a677ad5a04cdc64f0d31e80e77e542941df0224512c4c83cc"
+          }
+        }
+      ]
+    },
+    "db-bench-press": {
+      "category": "chest",
+      "slug": "db-bench-press",
+      "name": "덤벨 벤치프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "142f59a1d285edc1f3c8b5978f33893917042b0f550e151f5480eada7435ff57",
+            "thumbnail": "4e6f180e18bd94abc1a765d8229d476d9cafefc0528225fa72d48d9941be8051"
+          }
+        }
+      ]
+    },
+    "db-curl": {
+      "category": "arms",
+      "slug": "db-curl",
+      "name": "덤벨 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "a68654341435df4b2bc27baf8c70761ebe84ba76928451aaf54f64242918923e",
+            "thumbnail": "cd7a8ac5d38291e6e76260c07599af1051d1cd0fb97d494958564092169c5459"
+          }
+        }
+      ]
+    },
+    "db-fly": {
+      "category": "chest",
+      "slug": "db-fly",
+      "name": "덤벨 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "fbb7c51511ae4edb092ba16398a3211b7926e5cc0b5671cec3577844f73c9029",
+            "thumbnail": "11c2cdfbcb2bb52771ca130cc296d389f1b7790475336662a5723c18a16d5c39"
+          }
+        }
+      ]
+    },
+    "db-kickback": {
+      "category": "arms",
+      "slug": "db-kickback",
+      "name": "덤벨 킥백",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "03e4f006c56d9c21209ffad1cd68a8d2b1c2b6591032a79ce85f825477b97df1",
+            "thumbnail": "ecaad157d987d5383874b199ea67ba022e8b4fbbf2de0e9440553e7d5d6a9bfc"
+          }
+        }
+      ]
+    },
+    "db-pullover": {
+      "category": "chest",
+      "slug": "db-pullover",
+      "name": "덤벨 풀오버",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "2ddb9ac83cf2fd526a8a408295b5ac19ebf224d6ac33dd0cc68b62492bd8bbe3",
+            "thumbnail": "f0b47d122ec4b5e5e9c1be1de14a7741bd2035b9c95b482bcd096ef7a05626a0"
+          }
+        }
+      ]
+    },
+    "db-romanian-deadlift": {
+      "category": "legs",
+      "slug": "db-romanian-deadlift",
+      "name": "덤벨 루마니안 데드리프트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "b47a59d74f6e8c3dd0b99142ec27159e76306f109d5079fe77b4cf3f5469c225",
+            "thumbnail": "1ff8cb85149cef37f9f981d4036f6bbec27180469703041db9f4a6b94c1f46c4"
           }
         }
       ]
@@ -140,6 +784,75 @@
         }
       ]
     },
+    "db-shoulder-press": {
+      "category": "shoulders",
+      "slug": "db-shoulder-press",
+      "name": "덤벨 숄더프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "14a5f657b632858872e1d712d24aa007cb0f9aece1cc3818e7ea9df16c43f234",
+            "thumbnail": "fab258af7412ee8cdf06e61677ca35d411c8ffdb9d98ce8a5fe834dab2a15421"
+          }
+        }
+      ]
+    },
+    "db-shrug": {
+      "category": "back",
+      "slug": "db-shrug",
+      "name": "덤벨 슈러그",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "af5d8a8d10177aad45f16b628f2f99781388fe3b23737560f3f0294ca218808e",
+            "thumbnail": "8e54cf15e05240a39def9452f7e3b380b26dbc7db3ec0d5abe2aff569b97c05f"
+          }
+        }
+      ]
+    },
+    "dead-bug": {
+      "category": "abs",
+      "slug": "dead-bug",
+      "name": "데드버그",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "8c4adbf50c1d6a92f2f1ac3c4d1113be2a2b606659c474d159bb4aa23eefefe0",
+            "thumbnail": "19eb9b6a6cec7853d8e1ad743eb78a77828f4c89178248b092c98c41257d49ab"
+          }
+        }
+      ]
+    },
     "deadlift": {
       "category": "back",
       "slug": "deadlift",
@@ -159,6 +872,52 @@
           "hashes": {
             "original": "b62c07891407139db89dfed7060533ff8152850b613ed9d05bb20b300b79f0b3",
             "thumbnail": "700e84b4f478349aa4f0e6d948450b90fdc7167b8ad76a7ab3c277bd8939174b"
+          }
+        }
+      ]
+    },
+    "decline-crunch": {
+      "category": "abs",
+      "slug": "decline-crunch",
+      "name": "디클라인 크런치",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "455c16fd04ffd99753b5977b20e30c9ec0bbc1ffcdbbe583d726364ccf9e4cd4",
+            "thumbnail": "356184dd51cba9c2e1fee14d99f57bf444dce059b73d8a1a10c16fdd3db6959f"
+          }
+        }
+      ]
+    },
+    "decline-db-press": {
+      "category": "chest",
+      "slug": "decline-db-press",
+      "name": "디클라인 덤벨프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "b4db2e470ca8a182dd66a37cc3d8f2b3f53e4103fd97b62b26cd080a829e9481",
+            "thumbnail": "672aadeff2e8bdb9e33732fbd24d569e219d723bd8f27fbb06049d4cafc06af8"
           }
         }
       ]
@@ -184,6 +943,512 @@
             "thumbnail": "8745ccc2d4692baa117e4dc6f2edefe23283db66167cb686f138e2b73c1cb487"
           },
           "reviewedAt": "2026-12-05T00:10:17.032Z"
+        }
+      ]
+    },
+    "diamond-push-up": {
+      "category": "arms",
+      "slug": "diamond-push-up",
+      "name": "다이아몬드 푸시업",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "ebe211f12b412bafe795f6dda7430db7dc9dc51250ed4d73cbb8613662a11c52",
+            "thumbnail": "c999bde48a62a931cb3695ac9b5a426ada98131a468e96b55a001229609cafc5"
+          }
+        }
+      ]
+    },
+    "dip-machine": {
+      "category": "arms",
+      "slug": "dip-machine",
+      "name": "딥스 머신",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "e8d05a942a3f3a65373c431c883116a329136e9b46654eda3a0fc92ef9edd27b",
+            "thumbnail": "931d7527764380132839d7237692b23fd87da6dc94d3f96a815d549585e48d0c"
+          }
+        }
+      ]
+    },
+    "dips": {
+      "category": "chest",
+      "slug": "dips",
+      "name": "딥스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "fd764b82944f9e39ec7072b07ec77c3d6a9c6dc075c82ee2221162abd3367afa",
+            "thumbnail": "3d2f8b1d48f02584e0ee80eeea0952004546eceb2fc556f9e4c68e8ef22d2eec"
+          }
+        }
+      ]
+    },
+    "ez-bar-curl": {
+      "category": "arms",
+      "slug": "ez-bar-curl",
+      "name": "이지바 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "cc70962451ef2090e95a33457ea98baa351d6db39069e9470506ff32b953ecc7",
+            "thumbnail": "77e9cc4990071c16b0eaeef1da25671a22a6bcfe250071dc57503096f47ab3db"
+          }
+        }
+      ]
+    },
+    "face-pull": {
+      "category": "shoulders",
+      "slug": "face-pull",
+      "name": "페이스풀",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "4b741f24c7d8cdd85f046cb13c41d2a1ef44f9f7320e35da2fc4e7400ece560b",
+            "thumbnail": "454087e4232a0686821d4a7b800aad3f856beac03366e0c67e6192b92fefc284"
+          }
+        }
+      ]
+    },
+    "floor-press": {
+      "category": "chest",
+      "slug": "floor-press",
+      "name": "플로어 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d2f2a51cab77217703b00444bbc0ce3095b67add058b0f8050f405468de40d8a",
+            "thumbnail": "ada96a848efec73111dfae81fcfaa44bf59d5537312c199d29f93d16220b1d8d"
+          }
+        }
+      ]
+    },
+    "front-raise": {
+      "category": "shoulders",
+      "slug": "front-raise",
+      "name": "프론트 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "cf7381f975df77e3c5f6e1d7cfb13777dd0b81dd2db8e4d370d7121326dccb83",
+            "thumbnail": "d9cb108f2f9bf9066b4df95d6215a1bf718b17fd71a1d4dbc698632dcff4bab0"
+          }
+        }
+      ]
+    },
+    "front-squat": {
+      "category": "legs",
+      "slug": "front-squat",
+      "name": "프론트 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "9006ac211d613ab9a9cb10f552f0714b8ba4894c48a2dbd278ba43b1717936df",
+            "thumbnail": "52a7a6a7576c2c781da17c8f43bc269eb5b2375384db3d6698d778dfe7f9afb3"
+          }
+        }
+      ]
+    },
+    "glute-bridge": {
+      "category": "legs",
+      "slug": "glute-bridge",
+      "name": "글루트 브릿지",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3c7639cf5fc1f6ece085ce529f9c2ec63f8302e4228c30a8f1f84d93ae391132",
+            "thumbnail": "6a8904f2d4d593781abe232abf4e5b5b80676e01100b238838b5d3b2c210da00"
+          }
+        }
+      ]
+    },
+    "goblet-squat": {
+      "category": "legs",
+      "slug": "goblet-squat",
+      "name": "고블릿 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "c7a6e42bef5252801cbd2522768a2d88f05b1b121e8dcc97a3476e28e065887e",
+            "thumbnail": "5b2664d16595fe31166be172a0d27f957c3c38f7f7e463e2a39660a2d65ff4c9"
+          }
+        }
+      ]
+    },
+    "good-morning": {
+      "category": "legs",
+      "slug": "good-morning",
+      "name": "굿모닝",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "63ad2c7400e588b96895fd5f4cc3a67834cae2d21ba2d3c6dc9a66e24cf3d029",
+            "thumbnail": "6d1b1e7ad5131ec16479dbd79cd9355ee41ba1509f3789424b9dbc672702dfc1"
+          }
+        }
+      ]
+    },
+    "hack-squat": {
+      "category": "legs",
+      "slug": "hack-squat",
+      "name": "핵 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "ca3f52b3406ca56b42f745784faea0df22ef515e3af0da2503f665a85a723d95",
+            "thumbnail": "772718daa7aff3df1e84a7826492e66b7e6440ff09a7e4fc87a915c85161e032"
+          }
+        }
+      ]
+    },
+    "hammer-curl": {
+      "category": "arms",
+      "slug": "hammer-curl",
+      "name": "해머 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "fe27309de6ac0121253b30c321fb3bea2813bafc1e198b7b29234768278152f3",
+            "thumbnail": "e731527ea9feedc192e9ed6fe06776c420e7fda075abcd3683ffcab133c9e89c"
+          }
+        }
+      ]
+    },
+    "hanging-knee-raise": {
+      "category": "abs",
+      "slug": "hanging-knee-raise",
+      "name": "행잉 니 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1a2fa3be7fb110acd23b03da794e32779a696006514c8b43b4ecaa82ed030403",
+            "thumbnail": "90b4e68ef6c55bcea3c98818ccbc3156a7fafc6464177f7ccc66a6dab81f047e"
+          }
+        }
+      ]
+    },
+    "high-row-machine": {
+      "category": "back",
+      "slug": "high-row-machine",
+      "name": "하이 로우 머신",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1bf52164104878cffb78b7cf70d3c6ab810427677b1877ac8693e545aeddc635",
+            "thumbnail": "73c55c758c9ffae95f4091ad8ef4e3ddd4b06b559d2bf2cfd673e027957c1eaa"
+          }
+        }
+      ]
+    },
+    "hip-abduction": {
+      "category": "legs",
+      "slug": "hip-abduction",
+      "name": "힙 어브덕션",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "34363433e012c97a474d92239fe5154f924bd8e0b3d9ba564f990c8993812ef2",
+            "thumbnail": "c500872aa5cb87b21f7b7afe223851722ee8825d854994fff2c1f3071d7095e1"
+          }
+        }
+      ]
+    },
+    "hip-adduction": {
+      "category": "legs",
+      "slug": "hip-adduction",
+      "name": "힙 어덕션",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3ed9161fd7f98188b35fece8857cdd3cbaa35015e84fe0f8c29f0b35a2ca1bdc",
+            "thumbnail": "a0b608f75ac7e1f975bc09375d0d93d7414311da7e7b4932713d423658a5bb63"
+          }
+        }
+      ]
+    },
+    "hip-thrust": {
+      "category": "legs",
+      "slug": "hip-thrust",
+      "name": "힙 쓰러스트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "4ff3695ee6e53ae9a4f13e3e002b70ba89c14ac55a21d3ea453209452a144430",
+            "thumbnail": "abec5a4569fa9324c5466da6c753f361afab84e7ab47ffaef74f34c849bc6cf8"
+          }
+        }
+      ]
+    },
+    "hip-thrust-machine": {
+      "category": "legs",
+      "slug": "hip-thrust-machine",
+      "name": "힙 쓰러스트 머신",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "cc822043cd734522e3036fe7f4fe32c4269d2344849f617cb95a0c12502f2bdf",
+            "thumbnail": "58556e54a7a01df37a668fb636fb0c5b7066ed70132a6f8e3affee19cacdbdbd"
+          }
+        }
+      ]
+    },
+    "incline-bench-press": {
+      "category": "chest",
+      "slug": "incline-bench-press",
+      "name": "인클라인 벤치프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "748e5a4542b8a81e483ed74df35603cd3e972280bde20aee74d0bc0dbf7ffb32",
+            "thumbnail": "b9078696bdfc775ad64eb54bf386177215f76e51b0761bcbde54825f1ad60111"
+          }
+        }
+      ]
+    },
+    "incline-chest-press-machine": {
+      "category": "chest",
+      "slug": "incline-chest-press-machine",
+      "name": "인클라인 체스트 프레스 머신",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "f7c5dd260486de29a8e513eb699dab0c1d18682d1cf6bf8f5c7ea3f94e09616b",
+            "thumbnail": "5af9c1113a975b379f0998789bbb4ac202141c856ded0e5ae49daa4ac3366303"
+          }
+        }
+      ]
+    },
+    "incline-db-curl": {
+      "category": "arms",
+      "slug": "incline-db-curl",
+      "name": "인클라인 덤벨 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "011cf215851a198e1cc2e31be661db4d311ae6a809c4b9cafa3984aebcf2453b",
+            "thumbnail": "a06d96e4b6ee8a0b925394c91415475d200bb8115ded95d1aea7eba83124ad72"
+          }
         }
       ]
     },
@@ -230,6 +1495,29 @@
           "hashes": {
             "original": "acc7588d0ee020c2e5d99274039270ac2d7fca48ba157369595aa1496438e6cf",
             "thumbnail": "7311a4d0bc2facda8c19eb5cd334417cf0f0e9053141765111ac15c09c488ed2"
+          }
+        }
+      ]
+    },
+    "inverted-row": {
+      "category": "back",
+      "slug": "inverted-row",
+      "name": "인버티드 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "84489843b555ac50a12c20c4e3856eb3c9acb7e8572d473a574dc9440ac85545",
+            "thumbnail": "962c73bc8a028d67e7b09ebce2d07143c7e9cee8742bb0562cf7d37f764bce4a"
           }
         }
       ]
@@ -295,6 +1583,98 @@
         }
       ]
     },
+    "leg-curl": {
+      "category": "legs",
+      "slug": "leg-curl",
+      "name": "레그 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "8fb3e896a50873f6650166a257b5dd34737ed64e068cc1c236a3b4dd7d5bd298",
+            "thumbnail": "4966cbfa079ebd96221b014551fca5538c72c9a915462fea9d4fe295e77c2014"
+          }
+        }
+      ]
+    },
+    "leg-extension": {
+      "category": "legs",
+      "slug": "leg-extension",
+      "name": "레그 익스텐션",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "75082f672b70e880101ae46911303963e31fdef3cfb3b7408197d061bae848e7",
+            "thumbnail": "1e0e7960b52484ec58bb46d8460b3fef80de85702409750f102a54fd630cd403"
+          }
+        }
+      ]
+    },
+    "leg-press": {
+      "category": "legs",
+      "slug": "leg-press",
+      "name": "레그프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3ffd1621598fd3c293eaa075ff794930a31c665e4c4b3c3f3c5af5e839ae4644",
+            "thumbnail": "4b3f42edc4f84729a4f32a7d2727a2c2c0bb22f1bbb1fc4f489e10ebe142c8bc"
+          }
+        }
+      ]
+    },
+    "leg-press-calf-raise": {
+      "category": "legs",
+      "slug": "leg-press-calf-raise",
+      "name": "레그프레스 카프 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "e91b80f5843985caa3ae46e39958a63aff4cf2a1618cd50ff30c5708544041d2",
+            "thumbnail": "14642746a15849d413a310de5411ea6a65404e72e2f1ec7527cecfc2e8b3c1bc"
+          }
+        }
+      ]
+    },
     "low-cable-fly": {
       "category": "chest",
       "slug": "low-cable-fly",
@@ -316,6 +1696,75 @@
             "thumbnail": "9d89a391b1dbdf171a768016965b60af31d1f23d4839fdcf6e1fe097313911fa"
           },
           "reviewedAt": "2026-12-05T00:10:18.940Z"
+        }
+      ]
+    },
+    "lunge": {
+      "category": "legs",
+      "slug": "lunge",
+      "name": "런지",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "5172152ca27e2201764dc76561660db969a05ad0e54950912fe59e5474a09bae",
+            "thumbnail": "ed5abd5a007e497538dc183c35e6ae1ab74a6aac67f77657859bd7ef1d46e523"
+          }
+        }
+      ]
+    },
+    "lying-leg-raise": {
+      "category": "abs",
+      "slug": "lying-leg-raise",
+      "name": "라잉 레그 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "28c2ec75a02db5a69b44e022b148c4f022cd9b41728918c50ec2d8e2fe4efff4",
+            "thumbnail": "15993cec478de50b64441ab9883e29beb3a1a61587534a1a1c79f9645fa6faf7"
+          }
+        }
+      ]
+    },
+    "machine-lateral-raise": {
+      "category": "shoulders",
+      "slug": "machine-lateral-raise",
+      "name": "머신 레터럴 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "5e3de82cd320ecbddf8b9fb7078b60bea9f0f3a6ef018300935cd33076550bc9",
+            "thumbnail": "d77b839f256fca1ea13598fda05e8e88d6b2b00082edd7d28ed8d3949253c384"
+          }
         }
       ]
     },
@@ -365,6 +1814,167 @@
         }
       ]
     },
+    "nordic-curl": {
+      "category": "legs",
+      "slug": "nordic-curl",
+      "name": "노르딕 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "93dd034df735b2708357a9e7dee2d1086a82aadbf2a186c733b64dfd00a5f64e",
+            "thumbnail": "088f095fc24ef924f56352eff98082b0fc1870371d4a54076bcef52de223be5c"
+          }
+        }
+      ]
+    },
+    "overhead-cable-ext": {
+      "category": "arms",
+      "slug": "overhead-cable-ext",
+      "name": "케이블 오버헤드 익스텐션",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3d1be2b3cd5232fb49e66d13d6d54dbe6835df9e5f3eb66ed60f5ff8f3dac10e",
+            "thumbnail": "c153ad318ae87572bebc352f0214a8334ff18572c06807faa77c37393136358a"
+          }
+        }
+      ]
+    },
+    "overhead-press": {
+      "category": "shoulders",
+      "slug": "overhead-press",
+      "name": "오버헤드 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "19e3991a05495566cc4b85af03bc05407cfd8679a1f6bb77e84eaad75ba75c97",
+            "thumbnail": "291791724b0cf6c779fcc2390c7a033b442fb5ab40fa05b7978cb438e062b029"
+          }
+        }
+      ]
+    },
+    "pec-deck": {
+      "category": "chest",
+      "slug": "pec-deck",
+      "name": "펙덱 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1bf7cd686ac95aa658312f8fe7658255f48aa2124d77d2984c3aefd8d48b9d0f",
+            "thumbnail": "6e03eaa7f7c29f10f9efc2ad590668dc82dffa076b2584876dff1c6a709af86d"
+          }
+        }
+      ]
+    },
+    "pendulum-squat": {
+      "category": "legs",
+      "slug": "pendulum-squat",
+      "name": "펜듈럼 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "4049d5f4c121d2553fb96e6e9e7309294230c4e70e8cf1ecd8781d1c877f8aac",
+            "thumbnail": "6e001e8a707bdf1da808ad1623f9a1ac891f44b2d8a8bab991c5eff0305151ac"
+          }
+        }
+      ]
+    },
+    "plate-loaded-chest-press": {
+      "category": "chest",
+      "slug": "plate-loaded-chest-press",
+      "name": "해머 체스트 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7d158f02afda6256573d86d0077c7206b1b7e3bed347c37d1fd14463bd600608",
+            "thumbnail": "3fc83527b8e223783ab59e268db2e44347990322d17f2178f28ebeede5c96dec"
+          }
+        }
+      ]
+    },
+    "preacher-curl": {
+      "category": "arms",
+      "slug": "preacher-curl",
+      "name": "프리처 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "223ad4b2b546030ef2a2975193122de3a90c65eebbe96de7dcd48892eb666fe1",
+            "thumbnail": "37aab7acbfbfd6ce5c5e9162d18f91bba13f45f960ee77052f371a4352e6a576"
+          }
+        }
+      ]
+    },
     "pull-up": {
       "category": "back",
       "slug": "pull-up",
@@ -384,6 +1994,213 @@
           "hashes": {
             "original": "04e0b795bbea19fe4e5bdde01204b50b4072578ad8dfb43ccafeb31a095c8e8f",
             "thumbnail": "fc63ce55dc6e0b6f1ecb5b28dff9992f64e1226ca5c3215ae91f15a7f464e836"
+          }
+        }
+      ]
+    },
+    "push-press": {
+      "category": "shoulders",
+      "slug": "push-press",
+      "name": "푸시 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "7c38149af83523e8330e8d19415e14821ea8f9f05c5d226346f2023a37c9d2d8",
+            "thumbnail": "4e7fe8672f4ebd7ac8182ef0dbfa1b9ffecd8261167c1f1c766b3b05c6f5dc75"
+          }
+        }
+      ]
+    },
+    "push-up": {
+      "category": "chest",
+      "slug": "push-up",
+      "name": "푸시업",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "b62e9709c974b2a5e290e7f349a47e8c5e69a50ff96f776e3b393131c6c7b8e2",
+            "thumbnail": "260f4d6a9c782526d4d9887bbca7b9f80e2200e3c343d9dcbf871b6305de45d6"
+          }
+        }
+      ]
+    },
+    "rear-delt-fly": {
+      "category": "shoulders",
+      "slug": "rear-delt-fly",
+      "name": "리어 델트 플라이",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "cb46d1e615d6093b974f09973a9c9322a6267abcdd12d8bd3701c7c6c73a72b1",
+            "thumbnail": "459c58c02d66a4ace10a447e00bc1a20329d253e5e1d7c968c5f199af96f4705"
+          }
+        }
+      ]
+    },
+    "reverse-crunch": {
+      "category": "abs",
+      "slug": "reverse-crunch",
+      "name": "리버스 크런치",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "bc14e744cf0f2e56ac34932e51c2509d185091c1e5c01482f2b3adc729d75b09",
+            "thumbnail": "ebaa9a381af50938e828482f8fd86f42d6124d228455159a42a83109ecd75dad"
+          }
+        }
+      ]
+    },
+    "reverse-lunge": {
+      "category": "legs",
+      "slug": "reverse-lunge",
+      "name": "리버스 런지",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1f87bc4db784c8b15ea11545a66047f4262b142f10fbfa66a9b9d624890cad85",
+            "thumbnail": "59ae86a1cf08b5ad28e74d28903d90dd2b444f26f4cc02b05f59d99d90b5f639"
+          }
+        }
+      ]
+    },
+    "reverse-pec-deck": {
+      "category": "shoulders",
+      "slug": "reverse-pec-deck",
+      "name": "리버스 펙덱",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "0d90f20640e08bc2c608eacd65e544f922db8a0afc9e5b1f43c44593c78c06bc",
+            "thumbnail": "afcd9ddd61302506ea1f5289b06a86ad14625d2bd08569d377b47e15f14ae7f2"
+          }
+        }
+      ]
+    },
+    "romanian-deadlift": {
+      "category": "legs",
+      "slug": "romanian-deadlift",
+      "name": "루마니안 데드리프트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "f75f5863362ab28bc717a7d6558043368a2785965773d1f0814b3e4e4235b3e9",
+            "thumbnail": "fd8a622ccf8e05664bc4e8e92808d0a1a46ee8210c1ea49a52ab24550bf3e3e5"
+          }
+        }
+      ]
+    },
+    "rope-hammer-curl": {
+      "category": "arms",
+      "slug": "rope-hammer-curl",
+      "name": "로프 해머 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d660b884aafbda23314a7d2b6474b0d791674e5b956d3983fa0b743f6f3bfa7f",
+            "thumbnail": "689c1621eb1cebc9a7f01c795200d5c59be591928279aeb8a7979a721ed7131c"
+          }
+        }
+      ]
+    },
+    "russian-twist": {
+      "category": "abs",
+      "slug": "russian-twist",
+      "name": "러시안 트위스트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "09b34bae456ea6cef811f19c8bf0ff9973da9bdee1f31ca7f3baab89ab20863e",
+            "thumbnail": "f3ea4b17e7302cb3efe82c4a4dec08c087691a618d788eb4db2b2e15f1eab5e2"
           }
         }
       ]
@@ -411,6 +2228,52 @@
         }
       ]
     },
+    "seated-calf-raise": {
+      "category": "legs",
+      "slug": "seated-calf-raise",
+      "name": "시티드 카프 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "41f6f6e530cb53b61c250ff3cd49029255a9838db83ab70f7514c153848dae0d",
+            "thumbnail": "d5b02209d65e8b157768d4dc4673496f5f19be7f03d3dfb315b0bdec299bf733"
+          }
+        }
+      ]
+    },
+    "seated-leg-curl": {
+      "category": "legs",
+      "slug": "seated-leg-curl",
+      "name": "시티드 레그컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "ecbe1d4203d6b4ad25eb064af8e42a5b917cf8a9c612e1c99d65555ec4b8d8f8",
+            "thumbnail": "9a74da2904d00caa85231a6ef5e6a2b57bbe26e1caf33a401eddea875ab7d03e"
+          }
+        }
+      ]
+    },
     "seated-row": {
       "category": "back",
       "slug": "seated-row",
@@ -430,6 +2293,121 @@
           "hashes": {
             "original": "c09219b1bd351be1e13d5d5fcd066035ae4d152d1f284fe8f02a3e03d098b926",
             "thumbnail": "72afa0e7bc3c46e228b689a36aead911550b0e8c045f34fcb1886802c2c375c3"
+          }
+        }
+      ]
+    },
+    "side-plank": {
+      "category": "abs",
+      "slug": "side-plank",
+      "name": "사이드 플랭크",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "bfd21b9d81f520b9c58aa306e16830739e0bea220f877d397edb8a2f5874f818",
+            "thumbnail": "59f1b6607bda0c06f92e43eff5ca4b2dd3a11d840133754453097c3d4d82e400"
+          }
+        }
+      ]
+    },
+    "single-arm-pulldown": {
+      "category": "back",
+      "slug": "single-arm-pulldown",
+      "name": "원암 케이블 풀다운",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "3978bc14505970ea47526af5f6c317f4c23ab80965a21c07f5b9e266077f2bcd",
+            "thumbnail": "cbd70b4c0ebdc20e01f97af3719728a7deef0ef03a72febb04ca238811dc3c51"
+          }
+        }
+      ]
+    },
+    "single-arm-pushdown": {
+      "category": "arms",
+      "slug": "single-arm-pushdown",
+      "name": "원암 푸시다운",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "b3b1d11f5245e43383b7d991f4dc791b2a7b7a54ea2dc2331f32ecf6886ee557",
+            "thumbnail": "49f29e300cf35c8bd73ae909e744f861643ac33132a01735dd766d426ebaaff7"
+          }
+        }
+      ]
+    },
+    "sissy-squat": {
+      "category": "legs",
+      "slug": "sissy-squat",
+      "name": "시시 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "1c907cfa6ad8067f6aa88c1fcbde3055d424af9abe3b10c7c1fa79fdd3ad0ffa",
+            "thumbnail": "aefaa93c0dc89af4170538a889cbcf0930cffaea2c853cd16996e8c408c0afac"
+          }
+        }
+      ]
+    },
+    "smith-bench-press": {
+      "category": "chest",
+      "slug": "smith-bench-press",
+      "name": "스미스 벤치프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "81a693925124bf2538e9f21c74ed98bb30dbd0572cc9849a035e09c0b5ccb71c",
+            "thumbnail": "bd38c35e61088bdb322a16d70834e70869ce7be8e7a16fd8ba6d5f9c1ac7e1dc"
           }
         }
       ]
@@ -455,6 +2433,98 @@
             "thumbnail": "cc66dcaecff108883e61331a195b9c8a5a0ff28b8671c2d49b13b8a8803adb82"
           },
           "reviewedAt": "2026-12-05T00:10:19.914Z"
+        }
+      ]
+    },
+    "smith-shoulder-press": {
+      "category": "shoulders",
+      "slug": "smith-shoulder-press",
+      "name": "스미스 숄더프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "91cc2b92ec2837aecfcdd8b2eccd16f5dd16896e34a7fb20862a07dc0d1dadc1",
+            "thumbnail": "cd285d132ccb25f86825797a19c04cea29d60f0ead57536e39bb2cb181554dda"
+          }
+        }
+      ]
+    },
+    "smith-squat": {
+      "category": "legs",
+      "slug": "smith-squat",
+      "name": "스미스 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "43ae452863ca56d22bda15ce05e82c336ff2f255fce19fb34209cdc87ac89a7f",
+            "thumbnail": "4fd6fdfb5cb51ef3e853e45d90d4e65115ea03796205e701939cb0b72253451f"
+          }
+        }
+      ]
+    },
+    "spider-curl": {
+      "category": "arms",
+      "slug": "spider-curl",
+      "name": "스파이더 컬",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d157a1f792b839a063a47292a9f40978e7d8cbf822907bda5206c8461c305a18",
+            "thumbnail": "32f13561d6ebb5cce3efc04c350ea01cb93aed8e3f1cb44869b8eaa9583fa8b8"
+          }
+        }
+      ]
+    },
+    "split-squat": {
+      "category": "legs",
+      "slug": "split-squat",
+      "name": "스플릿 스쿼트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "0d68ca406cccd80ce8b604f313fd16be6f8ff32fd8b95dd0e5a3bf3e279f719a",
+            "thumbnail": "a314eeac017dfecf26324edc63389cc39b44c381e502efd850934655f13c6ed5"
+          }
         }
       ]
     },
@@ -496,6 +2566,52 @@
         }
       ]
     },
+    "step-up": {
+      "category": "legs",
+      "slug": "step-up",
+      "name": "스텝업",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "99023c8b979e97503e125b5f1ff4595a5037303acb9cea624cf92e964409deea",
+            "thumbnail": "45d2c7800f8cefccc4bdccd2c6accdf2ed126e2b07c919f320f1371f2695ce72"
+          }
+        }
+      ]
+    },
+    "stiff-leg-deadlift": {
+      "category": "legs",
+      "slug": "stiff-leg-deadlift",
+      "name": "스티프 레그 데드리프트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "dc84053cbfa57aa1f64402d0ebc339547dec02aef189906c9ed869837c34cf26",
+            "thumbnail": "1808cdbe66a9d4ac91a9703e4f990a6313809990850e04f9ecbae534985cfcf8"
+          }
+        }
+      ]
+    },
     "straight-arm-pulldown": {
       "category": "back",
       "slug": "straight-arm-pulldown",
@@ -519,6 +2635,52 @@
         }
       ]
     },
+    "sumo-deadlift": {
+      "category": "legs",
+      "slug": "sumo-deadlift",
+      "name": "스모 데드리프트",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "f3ad21e326d0570769f625319a4a399324181cc4940083a76e4ac38d8cfe3d62",
+            "thumbnail": "9778ad68ee8dfbad54c85cdde5cef3f049cf13a8e0544ec75804e61fe0ea52d0"
+          }
+        }
+      ]
+    },
+    "svend-press": {
+      "category": "chest",
+      "slug": "svend-press",
+      "name": "스벤드 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "d9475e56c1606df52b1fa7c3771e48493e0293541509bae647d06cbcc347a54c",
+            "thumbnail": "cee7c041d885d0de2de3d1124843ea0290b36ce354f1771d86aef71fbd210373"
+          }
+        }
+      ]
+    },
     "t-bar-row": {
       "category": "back",
       "slug": "t-bar-row",
@@ -538,6 +2700,98 @@
           "hashes": {
             "original": "d1044841a07c75d1c178b236c67d8d1035e39a7732d217b9fd99b9db22f8ca23",
             "thumbnail": "0039211f0e30e760092fe1f9df83325ea9b3ae53327662f6990e0010b64a4f8a"
+          }
+        }
+      ]
+    },
+    "upright-row": {
+      "category": "shoulders",
+      "slug": "upright-row",
+      "name": "업라이트 로우",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "ce1b2cd9f048b89810b7d8b8897fda16eeabf5ad74395071a46233db1c765ac3",
+            "thumbnail": "fb73ef778f77fe154e3463031d5eac52f1ae41903b7367941f95a96af9d2319f"
+          }
+        }
+      ]
+    },
+    "viking-press": {
+      "category": "shoulders",
+      "slug": "viking-press",
+      "name": "바이킹 프레스",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "6178329f56db315ecf835ade11f4aa8799975ed08e0945bfa7b486490a5b21ef",
+            "thumbnail": "2c6ce4474f4db1e992ab6d91033edb57f67af16c9e999a9b93df28bc093ae49d"
+          }
+        }
+      ]
+    },
+    "walking-lunge": {
+      "category": "legs",
+      "slug": "walking-lunge",
+      "name": "워킹 런지",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "250327943317a2ad56344b91ba9cc1dbf6fd09605bffa75a2946130d97f60bdb",
+            "thumbnail": "4316d659b6fcae26ebd7aa3f2a438a442f1ba9efc935779021b1eda3f7cc36ad"
+          }
+        }
+      ]
+    },
+    "y-raise": {
+      "category": "shoulders",
+      "slug": "y-raise",
+      "name": "Y 레이즈",
+      "current": 1,
+      "versions": [
+        {
+          "v": 1,
+          "createdAt": "2026-12-29T13:08:37.362Z",
+          "status": "approved",
+          "prompt": null,
+          "source": "AI 생성 (CapCut Nano Banana 3 · 기준 그림 squat · 2026-12-29)",
+          "files": {
+            "original": "original.webp",
+            "thumbnail": "thumbnail.webp"
+          },
+          "hashes": {
+            "original": "94530a5c1a820124450892266bb929019aa1c76ae17ecee2e52c3dbb4fc16d1c",
+            "thumbnail": "09d33ae6cb614e5502e5882bb79d88ea31631014843facba61979bedd2bc82be"
           }
         }
       ]
