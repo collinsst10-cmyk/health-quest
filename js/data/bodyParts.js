@@ -14,7 +14,8 @@ export const BODY_PARTS = [
 ];
 
 export const bodyPartById = id => BODY_PARTS.find(p => p.id === id) || null;
-export const bodyPartImage = id => `./assets/workout/body-parts/${id}.jpg`;
+// 흰 배경 그림(2026-12-29 사용자가 만든 그림, 8:5, 사람은 오른쪽)
+export const bodyPartImage = id => `./assets/workout/body-parts/${id}.webp`;
 
 /** 이 종목이 부위 카드에 속하는가. 유산소 종목은 유산소 카드에만 둔다 */
 export function inBodyPart(ex, bp) {

@@ -7,25 +7,28 @@
 
 /* ---------- 이달의 왕 (2x2 큰 카드) ---------- */
 .cr-kpage .cr-kings { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.cr-kpage .cr-king { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px 10px 14px; border-radius: 20px; background: #f6f7f8; color: var(--wp-ink); text-align: center; text-decoration: none; }
+.cr-kpage .cr-king { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 12px 10px; border-radius: 20px; background: #f6f7f8; color: var(--wp-ink); text-align: center; text-decoration: none; }
 /* 왕마다 그림 아이콘 (2026-12-29 사용자가 만든 그림), 프로필은 이름 옆에 작게 */
 .cr-k-ic { position: relative; display: block; }
-.cr-k-art { position: relative; display: block; width: 96px; height: 96px; object-fit: contain; }
-.cr-kpage .cr-king b { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; margin-top: 2px; font-size: 1rem; }
+.cr-k-art { position: relative; display: block; width: 88px; height: 88px; object-fit: contain; }
+.cr-kpage .cr-king b { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; margin-top: 8px; font-size: .98rem; }
 .cr-kpage .cr-king b > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cr-kpage .cr-king .ava { width: 24px; height: 24px; font-size: .72rem; margin: 0; }
-.cr-kpage .cr-king em { font: 800 1.15rem/1.2 Poppins, "Pretendard Variable", sans-serif; font-style: normal; color: var(--wp-red, #e51e2a); }
-.cr-kpage .cr-king small { color: #666d76; font-size: .7rem; font-weight: 700; }
-.cr-k-label { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 99px; background: #fff; color: #4a5058; font-size: .76rem; font-weight: 900; box-shadow: 0 0 0 1px #eceef1; }
+.cr-kpage .cr-king em { font: 800 1.5rem/1.2 Poppins, "Pretendard Variable", sans-serif; font-style: normal; color: var(--wp-red, #e51e2a); }
+.cr-kpage .cr-king small { color: #4a5058; font-size: .84rem; font-weight: 700; line-height: 1.3; }
+.cr-k-label { margin-top: 6px; font-size: 1.16rem; font-weight: 900; line-height: 1.25; letter-spacing: -.02em; }
 .cr-kpage .cr-king.none { opacity: .8; }
 .cr-king.none .cr-k-art { filter: grayscale(1); opacity: .45; }
 .cr-kpage .cr-note { margin-top: 12px; }
 /* 작은 폰(아이폰 SE 등): 왕 카드 4장이 한 화면에 들어오게 */
 @media (max-width: 959px) and (max-height: 720px) {
   .cr-kpage .cr-kings { gap: 8px; }
-  .cr-kpage .cr-king { min-height: 0; gap: 3px; padding: 8px 6px; }
+  .cr-kpage .cr-king { min-height: 0; gap: 0; padding: 6px; }
+  .cr-k-label { margin-top: 2px; font-size: 1rem; }
+  .cr-kpage .cr-king b { margin-top: 3px; font-size: .9rem; }
+  .cr-kpage .cr-king em { font-size: 1.2rem; }
   .cr-k-art { width: 52px; height: 52px; }
-  .cr-kpage .cr-king small { font-size: .64rem; letter-spacing: -.03em; }
+  .cr-kpage .cr-king small { font-size: .78rem; }
   .cr-kpage .cr-note { margin-top: 6px; }
 }
 
