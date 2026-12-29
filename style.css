@@ -4,6 +4,8 @@
    카드 안: Text #141416 · Card #FFFFFF · Soft #F2F2F4 / 무대: #0B0B0D · Accent #E51B23
    색 토큰은 '카드 안(--c-*)'과 '무대(--s-*)' 두 벌이며, 요소가 놓인 곳에 따라 자동으로 바뀐다.
    ========================================================= */
+/* 큰 제목 글꼴 페이퍼로지 ExtraBold (SIL OFL 1.1, assets/fonts/OFL-Paperlogy.txt) */
+@font-face { font-family: "Paperlogy"; src: url("assets/fonts/paperlogy-800.woff2") format("woff2"); font-weight: 800 900; font-display: swap; }
 :root {
   /* 카드 안 */
   --c-text: #141416; --c-muted: #6E6E76; --c-dim: #A9A9B0;
@@ -43,6 +45,7 @@
   --radius-sm: 16px;
   --font: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --num: "Poppins", "Pretendard Variable", "Pretendard", "Malgun Gothic", sans-serif;
+  --disp: "Paperlogy", "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 큰 제목·숫자용 */
 
   --top-h: 60px;
   --nav-h: 68px;

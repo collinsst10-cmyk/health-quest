@@ -109,7 +109,7 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp-hero-back .ico { width: 20px; height: 20px; }
 .wp-hero-txt { position: absolute; left: 18px; right: 18px; bottom: 12px; display: grid; }
 .wp-hero-txt small { color: #d3141f; font: italic 800 .74rem/1.2 var(--num); letter-spacing: .08em; }
-.wp-hero-txt h1 { margin: 0; font-size: 1.8rem; font-weight: 900; letter-spacing: -.04em; line-height: 1.1; }
+.wp-hero-txt h1 { margin: 0; font-family: var(--disp); font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .wp-hero-txt span { font-size: .8rem; color: #5d636b; font-weight: 600; }
 .wp-part .wp-search { margin: 12px 0 10px; }
 .wp-filters { display: flex; gap: 8px; margin: 0 -4px 12px; padding: 0 4px 2px; overflow-x: auto; scrollbar-width: none; }
@@ -161,7 +161,7 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
    1단계 · 부위 선택: 8개 부위를 스크롤 없이 한 화면에 (v1.4.0)
    ====================================================================== */
 .wp-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
-.wp-head h1 { flex: 1; min-width: 0; margin: 0; word-break: keep-all; font-size: clamp(1.2rem, 5.4vw, 1.6rem); font-weight: 900; line-height: 1.2; letter-spacing: -.035em; }
+.wp-head h1 { flex: 1; min-width: 0; margin: 0; word-break: keep-all; font-family: var(--disp); font-size: clamp(1.25rem, 6.1vw, 1.7rem); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
 .wp-head h1 em { color: var(--wp-red); font-style: normal; }
 .wp-tools { display: flex; gap: 6px; flex: none; }
 .wp-tool {
@@ -174,8 +174,10 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
 .wp .wp-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(96px, 1fr); gap: 10px; }
 .wp-card { min-height: 96px; border-radius: 20px; }
 /* 글자는 비어 있는 왼쪽 위에 둔다 (아래쪽은 팔·몸과 겹친다) */
-.wp-card-txt { left: 13px; top: 12px; bottom: auto; }
-.wp-card-txt b { font-size: 1.28rem; }
+.wp-card-txt { left: 13px; top: 12px; bottom: auto; gap: 0; }
+.wp-card-txt small { font-size: .66rem; letter-spacing: .08em; }
+.wp-card-txt em { margin-top: 1px; font-size: .76rem; }
+.wp-card-txt b { font-family: var(--disp); font-size: 1.56rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
 .wp-card-go { right: 10px; bottom: 11px; width: 28px; height: 28px; }
 @media (max-width: 959px) {
   /* 상단바·하단 메뉴를 뺀 남은 높이를 4줄이 나눠 갖는다 */
@@ -188,6 +190,8 @@ body.pick-white .nav-item[aria-current="page"] { color: #e51e2a; background: non
   .wp-pick .wp-card { min-height: 0; }
 }
 @media (max-height: 640px) and (max-width: 959px) { .wp-card-txt em { display: none; } }
+/* 폭이 좁은 폰: 사람을 조금 더 오른쪽으로 밀어 글자와 겹치지 않게 */
+@media (max-width: 380px) { .wp-card img { right: -22px; } .wp-card-txt b { font-size: 1.4rem; } }
 @media (min-width: 960px) {
   .wp .wp-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: auto; }
   .wp-card { aspect-ratio: 8 / 5; }

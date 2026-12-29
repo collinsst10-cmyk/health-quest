@@ -5,7 +5,7 @@ const version = prefix + (new URL(self.location.href).searchParams.get('v') || '
 const mediaCache = 'yongwon-gym-media-v1';
 const isLibraryImage = url => /\/assets\/exercises\/[a-z0-9-]+\/[a-z0-9-]+\/v\d+\/[a-z]+\.(?:png|jpe?g|webp)$/.test(url.pathname);
 const assets = [
-  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './chat.css', './crew.css', './coach.css', './assets/home/athlete.png', './assets/crew/king-days.webp', './assets/crew/king-growth.webp', './assets/crew/king-upper.webp', './assets/crew/king-lower.webp', './assets/coach/trainer-check.webp', './assets/coach/trainer-face.webp', './assets/coach/trainer-stern.webp', './assets/coach/trainer-face-stern.webp', './assets/coach/praise-trophy.webp', './assets/coach/praise-flag.webp', './assets/coach/praise-up.webp', './assets/coach/praise-barbell.webp', './assets/coach/praise-target.webp', './assets/coach/praise-flame.webp', './assets/coach/praise-helmet.webp', './assets/coach/praise-shield.webp', './assets/coach/praise-moon.webp', './manifest.webmanifest', './gym-icon.svg',
+  './', './index.html', './app.js', './style.css', './gym.css', './game.css', './mobile.css', './login.css', './home.css', './workout.css', './mypage.css', './poke.css', './meet.css', './chat.css', './crew.css', './coach.css', './assets/home/athlete.png', './assets/fonts/paperlogy-800.woff2', './assets/crew/king-days.webp', './assets/crew/king-growth.webp', './assets/crew/king-upper.webp', './assets/crew/king-lower.webp', './assets/coach/trainer-check.webp', './assets/coach/trainer-face.webp', './assets/coach/trainer-stern.webp', './assets/coach/trainer-face-stern.webp', './assets/coach/praise-trophy.webp', './assets/coach/praise-flag.webp', './assets/coach/praise-up.webp', './assets/coach/praise-barbell.webp', './assets/coach/praise-target.webp', './assets/coach/praise-flame.webp', './assets/coach/praise-helmet.webp', './assets/coach/praise-shield.webp', './assets/coach/praise-moon.webp', './manifest.webmanifest', './gym-icon.svg',
   './js/config.js',
   './js/version.js',
   './js/data/exerciseDb.js',
@@ -113,7 +113,7 @@ self.addEventListener('install', event => {
     const cache = await caches.open(version);
     const fresh = [];
     await Promise.all(assets.map(async file => {
-      const old = /\.(?:png|jpe?g|webp|svg)(?:\?|$)/.test(file) && await caches.match(file).catch(() => null);
+      const old = /\.(?:png|jpe?g|webp|svg|woff2)(?:\?|$)/.test(file) && await caches.match(file).catch(() => null);
       if (old) await cache.put(file, old); else fresh.push(file);
     }));
     await cache.addAll(fresh);
@@ -149,7 +149,7 @@ self.addEventListener('fetch', event => {
   const navigation = request.mode === 'navigate' && !url.search && url.href.startsWith(self.registration.scope);
   if (!inShell && !navigation) return;
   // 앱 안 그림(사진·아이콘)은 저장해 둔 것을 바로 보여 주고, 새 파일은 뒤에서 받아 둔다 — 켤 때 사진이 늦게 뜨며 끊기지 않게
-  if (inShell && /\.(?:png|jpe?g|webp|svg)$/.test(url.pathname)) {
+  if (inShell && /\.(?:png|jpe?g|webp|svg|woff2)$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(version);
       const hit = await cache.match(request);
