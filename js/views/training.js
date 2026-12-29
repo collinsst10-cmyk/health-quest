@@ -161,8 +161,7 @@ function resultView(st) {
   // 한 화면씩 넘기는 3쪽: ① 체크(끝났다는 확인·오늘 숫자) ② 성과(이번 주·신기록·평소와 비교) ③ 마무리(다음 운동·메모·공유)
   // 「확인」은 쪽 밖에 고정해 어느 쪽에서나 바로 끝낼 수 있다. 한 쪽은 반드시 한 화면에 들어와야 한다.
   const pages = [
-    `<h1>운동을 완료했어요!</h1>
-    <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 · ${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
+    `<header class="rs-top"><h1>운동 완료!</h1><p><b>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</b><span>${esc(s.name)} · ${sm.exercises}종목</span></p></header>
     ${coachReview(st, s)}
     ${statStrip(st, s, sm, third, minutes)}
     ${featHtml(st, s, prs)}
@@ -267,17 +266,16 @@ function usualDiff(st, s, sm) {
   const base = (same.length ? same : before).slice(-5).map(sessionSummary);
   if (!base.length) return null;
   const pct = k => { const usual = base.reduce((n, x) => n + (x[k] || 0), 0) / base.length; return usual > 0 ? Math.round(((sm[k] || 0) / usual - 1) * 100) : null; };
-  return { who: same.length ? `평소 ${sm.parts[0]} 운동` : '최근 운동', pct };
+  return { pct };
 }
 
 /** 오늘 숫자 한 줄: 시간·볼륨(유산소는 거리)·세트와 평소와의 차이 */
 function statStrip(st, s, sm, third, minutes) {
   const d = usualDiff(st, s, sm);
-  const diff = k => { const p = d?.pct(k); return p == null ? '' : Math.abs(p) < 5 ? '<em>평소만큼</em>' : `<em class="${p > 0 ? 'up' : ''}">${p > 0 ? '+' : '−'}${Math.abs(p)}%</em>`; };
-  return `<section class="rs-strip"><div><small>운동 시간</small><b>${minutes}<i>분</i></b>${diff('durationSec')}</div>
-      <div><small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b>${diff(third.ic === 'run' ? 'cardioKm' : 'volume')}</div>
-      <div><small>총 세트</small><b>${sm.sets}<i>세트</i></b>${diff('sets')}</div>
-      <p>${d ? `%는 ${esc(d.who)}과 비교한 값이에요` : '첫 기록이에요. 다음부터 평소와 비교해 드려요'}</p></section>`;
+  const diff = k => { const p = d?.pct(k); return p == null ? '' : `<em class="${p > 0 ? 'up' : p < 0 ? 'down' : ''}" aria-label="평소보다 ${Math.abs(p)}% ${p < 0 ? '적게' : '더'}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%</em>`; };
+  return `<section class="rs-strip"><div><small>운동 시간</small><b>${minutes}<i>분</i></b></div>
+      <div><small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i>${diff(third.ic === 'run' ? 'cardioKm' : 'volume')}</b></div>
+      <div><small>총 세트</small><b>${sm.sets}<i>세트</i>${diff('sets')}</b></div></section>`;
 }
 
 /** 오늘의 성취 하나: 신기록 → 가장 많이 늘린 종목 → 쌓인 운동일. 기록이 내려간 날에도 남는 게 있게 한다 */
