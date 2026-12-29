@@ -72,12 +72,14 @@ export function coachTip(st, s, parts = []) {
 }
 
 /** 칭찬칸: 그날 가장 특별한 것 하나 (고르는 규칙은 analysis/praise.js) */
+/** 칭찬 종류 → 아이콘 그림 (assets/coach/praise-*.webp) */
+const PRAISE_ART = { pr: 'trophy', days: 'flag', tons: 'flag', step: 'flag', body: 'flag', kg: 'up', reps: 'up', all: 'up', grow: 'up', vol: 'barbell', sets: 'barbell', more: 'barbell', goal: 'target', month: 'target', run: 'flame', total: 'flame', back: 'helmet', new: 'helmet', even: 'shield', part: 'shield', off: 'moon' };
 export function coachPraise(st, s, events, { pr, vol }) {
   const num = (v, exId) => withUnit(exUnit(exId), () => +toW(v));
   const fmt = { w: kg, num, unit: exUnit, pr, vol, up: (a, b, exId) => `+${Math.round((num(a, exId) - num(b, exId)) * 10) / 10}${exUnit(exId)}` };
   const p = praiseOf(st.sessions, s, { goal: st.settings.weeklyGoal || 3, body: st.body, events, fmt });
   if (!p) return '';
-  return `<section class="rs-say${p.id === 'pr' ? ' gold' : ''}" aria-label="칭찬"><div><small>${icon(['total', 'run', 'back', 'off', 'days'].includes(p.id) ? 'fire' : 'trophy')}${esc(p.tag)}</small><h2>${esc(p.what)}</h2></div><p><b>${esc(p.val)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ''}</p></section>`;
+  return `<section class="rs-say${p.id === 'pr' ? ' gold' : ''}" aria-label="칭찬" data-kind="${p.id}"><img src="./assets/coach/praise-${PRAISE_ART[p.id] || 'trophy'}.webp" alt="" width="56" height="56"><div><small>${esc(p.tag)}</small><h2>${esc(p.what)}</h2></div><p><b>${esc(p.val)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ''}</p></section>`;
 }
 const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '이두', '삼두', '복근'];
 

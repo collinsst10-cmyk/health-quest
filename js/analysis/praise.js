@@ -43,7 +43,7 @@ function candidates(all, at, { goal, body, events, fmt }) {
     add('pr', n > 1 ? `신기록 ${n}종목` : '신기록', e.name, l ? set(l) : fmt.pr(e.kind, e.value), l?.old[0] ? `지난번 ${set(l.old[0])}` : `전 기록 ${fmt.pr(e.kind, e.prev)}`);
   }
   // 15 운동한 날 돌파
-  if (newDay && DAYS.includes(total)) add('days', '돌파', '지금까지 운동한 날', `${total}일`, '여기까지 온 사람 많지 않아요');
+  if (newDay && DAYS.includes(total)) add('days', '돌파', '지금까지 운동한 날', `${total}일`, '아무나 못 와요');
   // 11 누적 무게 돌파
   const sumT = past.reduce((n, x) => n + sessionSummary(x).volume, 0) / 1000, nowT = sumT + sm.volume / 1000;
   const ton = TONS.filter(t => sumT < t && nowT >= t).at(-1);
@@ -58,7 +58,7 @@ function candidates(all, at, { goal, body, events, fmt }) {
   // 7 몸무게만큼 들기 (체중을 적어 둔 사람만)
   const bw = +[...(body || [])].filter(b => +b.weight > 0 && b.date <= day).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.weight || 0;
   const own = bw && known.find(l => l.kg >= bw && l.old.every(o => o.kg < bw));
-  if (own) add('body', '내 몸무게 돌파', own.name, fmt.w(own.kg, own.exId), '처음으로 몸무게만큼 들었어요');
+  if (own) add('body', '몸무게 돌파', own.name, fmt.w(own.kg, own.exId), '처음 넘었어요');
   // 16 복귀
   const gap = days.length && newDay ? daysBetween(days.at(-1), day) : 0;
   if (gap >= 14) add('back', '복귀', '다시 시작했어요', `${gap}일 만`, '돌아온 게 제일 커요');
@@ -67,7 +67,7 @@ function candidates(all, at, { goal, body, events, fmt }) {
   if (newDay && week === goal) add('goal', '목표 달성', '이번 주 운동', `${week}번`, `목표 ${goal}번을 채웠어요`);
   // 5 여러 종목 모두 성장
   const better = l => l.e1 > l.old[0].e1 * 1.005 || (l.kg >= l.old[0].kg && l.vol > l.old[0].vol * 1.03);
-  if (known.length >= 3 && known.every(better)) add('all', '전부 상승', '지난번보다 늘어난 종목', `${known.length}종목`, '하나도 안 빠졌어요');
+  if (known.length >= 3 && known.every(better)) add('all', '전부 상승', '늘어난 종목', `${known.length}종목`, '하나도 안 빠졌어요');
   // 9·10 하루 최고 볼륨·세트
   if (past.length >= 5) {
     const sums = past.map(sessionSummary), v = Math.max(...sums.map(x => x.volume)), n = Math.max(...sums.map(x => x.sets));
@@ -107,7 +107,7 @@ function candidates(all, at, { goal, body, events, fmt }) {
   if (run >= 2) add('run', '연속 달성', '매주 목표를 채운 기간', `${run}주`, '이 흐름 그대로예요');
   // 17 마지막 세트까지 횟수 유지
   const even = lifts.filter(l => l.sets.length >= 3 && l.sets.every(x => +x.kg === +l.sets[0].kg) && +l.sets.at(-1).reps >= +l.sets[0].reps).sort((a, b) => b.sets.length - a.sets.length)[0];
-  if (even) add('even', '끝까지 버팀', even.name, `${even.sets.length}세트`, '마지막까지 횟수가 안 줄었어요');
+  if (even) add('even', '끝까지 버팀', even.name, `${even.sets.length}세트`, '횟수가 안 줄었어요');
   // 20 남들 쉬는 날·시간 (직접 적은 기록은 시각을 모르므로 새벽은 빼고 본다)
   const dow = new Date(`${day}T00:00`).getDay(), hour = s.source === 'manual' || !(+s.startedAt > 0) ? 12 : new Date(+s.startedAt).getHours();
   if (hour >= 4 && hour < 7) add('off', '남들 잘 때', '새벽 운동', `${hour}시 시작`, '아무나 못 해요');
