@@ -1,5 +1,5 @@
 // TRAINING — 운동 시작, 실시간 기록, 완료 결과
-import { coachReview } from './coach.js';
+import { coachReview, coachNext } from './coach.js';
 import { checkArt } from '../ui/trainer.js';
 import { esc } from '../utils/dom.js';
 import { icon, toast } from '../ui/components.js';
@@ -159,31 +159,64 @@ function resultView(st) {
   const party = !celebrated.has(s.id) && (prs.length > 0 || resultWins(st, s).goalHit);
   const calm = celebrated.has(s.id);
   celebrated.add(s.id);
-  return `
-  <div class="wp rs ${calm ? 'calm' : ''}">
-    ${party ? `<div class="rs-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}
-    ${checkArt()}
+  // 한 화면씩 넘기는 3쪽: ① 체크(끝났다는 확인·오늘 숫자) ② 성과(이번 주·신기록·평소와 비교) ③ 마무리(다음 운동·메모·공유)
+  // 「확인」은 쪽 밖에 고정해 어느 쪽에서나 바로 끝낼 수 있다. 한 쪽은 반드시 한 화면에 들어와야 한다.
+  const pages = [
+    `${checkArt()}
     <h1>운동을 완료했어요!</h1>
-    <p class="rs-saved">기록은 운동일지에 저장됐어요</p>
-    <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 <span>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span></p>
+    <p class="rs-sub">${esc(s.name)} · ${sm.exercises}종목 · ${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
     ${coachReview(st, s)}
     <div class="rs-stats">
       <div>${icon('timer')}<small>운동 시간</small><b>${minutes}<i>분</i></b></div>
       <div>${icon(third.ic)}<small>${third.k}</small><b>${esc(third.n)}<i>${esc(third.u)}</i></b></div>
       <div>${icon('training')}<small>총 세트</small><b>${sm.sets}<i>세트</i></b></div>
-    </div>
+    </div>`,
+    `<h2 class="rs-h">오늘의 <em>성과</em></h2>
     ${winHtml(st, s)}
     ${prs.length ? `<section class="rs-pr">${icon('trophy')}<div><b>오늘 깬 개인 기록 ${prs.length}개!</b>${prs.slice(0, 3).map(e => `<span>${esc(e.name)} ${esc(prLabel(e.kind))} ${fmtPr(e.kind, e.value)}${prUp(e)}</span>`).join('')}${prs.length > 3 ? `<span>외 ${prs.length - 3}개</span>` : ''}</div></section>` : ''}
-    ${compareHtml(st, s, sm)}
+    ${compareHtml(st, s, sm)}`,
+    `<h2 class="rs-h">다음을 <em>준비해요</em></h2>
+    ${coachNext(st, s)}
     <button type="button" class="rs-note" data-action="result-note">${icon('edit')}<span><small>오늘의 운동 메모</small><b class="${s.note ? '' : 'empty'}">${s.note ? esc(s.note) : '눌러서 컨디션이나 다음 목표를 남겨 보세요'}</b></span></button>
-    <button type="button" class="btn primary big rs-save" data-action="close-result">확인</button>
-    ${canReopen(s) ? `<button type="button" class="rs-reopen" data-action="reopen" data-id="${esc(s.id)}">${icon('back')} 아직 안 끝났어요 · 이어서 운동하기</button>` : ''}
     <div class="rs-links">
-      <button type="button" data-action="share">${icon('share')} 공유</button>
-      ${fromRoutine ? '' : `<button type="button" data-action="save-routine">${icon('routine')} 루틴으로 저장</button>`}
-      <a href="#/history?id=${encodeURIComponent(s.id)}">${icon('history')} 자세히 보기</a>
+      <button type="button" data-action="share">${icon('share')}공유</button>
+      ${fromRoutine ? '' : `<button type="button" data-action="save-routine">${icon('routine')}루틴으로 저장</button>`}
+      <a href="#/history?id=${encodeURIComponent(s.id)}">${icon('history')}자세히 보기</a>
     </div>
+    ${canReopen(s) ? `<button type="button" class="rs-reopen" data-action="reopen" data-id="${esc(s.id)}">${icon('back')} 아직 안 끝났어요 · 이어서 운동하기</button>` : ''}`,
+  ];
+  const nextBtn = i => (i < pages.length - 1 ? `<button type="button" class="st-next" data-action="rs-page" data-v="${i + 1}">${RS_PAGES[i + 1]} ${icon('chevron')}</button>` : '');
+  return `
+  <div class="wp rs st-fps rs-fps ${calm ? 'calm' : ''}">
+    ${party ? `<div class="rs-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>` : ''}
+    <div class="st-pages">${pages.map((p, i) => `<section class="st-page rs-p${i}" aria-label="${RS_PAGES[i]}">${p}${nextBtn(i)}</section>`).join('')}</div>
+    <div class="rs-foot"><button type="button" class="btn primary big rs-save" data-action="close-result">확인</button></div>
+    <nav class="st-dots" aria-label="완료 화면 쪽">${RS_PAGES.map((l, i) => `<button type="button" data-action="rs-page" data-v="${i}" aria-label="${i + 1}쪽: ${l}" ${i ? '' : 'aria-current="true"'}><i></i></button>`).join('')}</nav>
   </div>`;
+}
+const RS_PAGES = ['운동 완료', '오늘의 성과', '다음 준비'];
+
+/** 완료 화면: 메모를 저장해 다시 그려도 보던 쪽에 머물고, 오른쪽 점이 지금 쪽을 따라간다 */
+function bindResult(root, keep) {
+  const box = root.querySelector('.rs-fps .st-pages');
+  if (!box) return;
+  if (keep) { box.style.scrollBehavior = 'auto'; box.scrollTop = keep; box.style.scrollBehavior = ''; }
+  const dots = [...root.querySelectorAll('.rs-fps .st-dots button')];
+  const sync = () => {
+    const y = box.scrollTop + box.clientHeight / 3;
+    let cur = 0;
+    [...box.children].forEach((p, i) => { if (p.offsetTop - box.offsetTop <= y) cur = i; });
+    dots.forEach((b, i) => { if (i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  };
+  box.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+  sync();
+}
+function toResultPage(root, n) {
+  const box = root.querySelector('.rs-fps .st-pages'), el = box?.children[n];
+  if (!el) return;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (box.scrollHeight > box.clientHeight + 4) box.scrollTo({ top: el.offsetTop - box.offsetTop, behavior });
+  else el.scrollIntoView({ behavior, block: 'start' });
 }
 
 /** 신기록이 얼마나 올랐는지: 「+2.5kg」 */
@@ -289,10 +322,12 @@ function keepFocusInView(root) {
 export function render(root, st, params = null) {
   // ?part=… 부위별 운동 선택, ?pick=1 진행 중 운동에 다음 운동 추가. 운동 전이면 부위 선택이 첫 화면이다
   const picking = !!(params?.get('part') || params?.get('pick'));
+  const keep = root.querySelector('.rs-fps .st-pages')?.scrollTop || 0;
   root.innerHTML = picking ? pickerHtml(st, params)
     : st.active ? liveView(st)
       : ui.resultId ? resultView(st) : pickerHtml(st, params);
   if (picking) return;
+  bindResult(root, keep);
   const dialog = root.querySelector('dialog.rest-dock');
   if (dialog) {
     dialog.addEventListener('cancel', event => {
@@ -452,6 +487,7 @@ export function onAction(action, el, root, st) {
       toast(r.reason === 'active' ? '진행 중인 운동이 있어요' : '끝낸 지 오래된 기록은 「수정」으로 고쳐 주세요', 'warn');
       return true;
     }
+    case 'rs-page': toResultPage(root, +el.dataset.v); return false;
     case 'close-result': ui.resultId = null; window.scrollTo(0, 0); location.hash = '#/home'; return false;
     case 'result-note': {
       const sess = st.sessions.find(x => x.id === ui.resultId);

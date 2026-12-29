@@ -42,6 +42,13 @@ export function coachReview(st, s) {
 
 export { face };
 
+/** 운동 완료 화면의 마지막 쪽: 오늘 운동이면 다음에 할 운동을 알려 준다 */
+export function coachNext(st, s) {
+  if (sessionDay(s) !== todayKey()) return '';
+  const { verdict: v } = current(st, modeNow());
+  return v.kind === 'done' ? says(v.title, v.say) : '';
+}
+
 // ---------- 쪽 ----------
 // 위 칸막이(구역)를 누르면 그 구역 첫 쪽으로 간다. 지도 구역은 세 쪽(고칠 점·다음 목표·4주 계획), 오늘 구역은 두 쪽.
 const PAGES = [['analysis', '운동 분석'], ['grades', '종합 평가'], ['guide', '개선 지도'], ['guide', '다음 목표'], ['guide', '4주 계획'], ['today', '오늘 준비'], ['today', '오늘 운동'], ['ask', '물어보기']];
