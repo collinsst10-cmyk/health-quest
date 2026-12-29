@@ -9,7 +9,8 @@
 .cr-kpage .cr-kings { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .cr-kpage .cr-king { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px 10px 14px; border-radius: 20px; background: #f6f7f8; color: var(--wp-ink); text-align: center; text-decoration: none; }
 /* 왕마다 그림 아이콘 (2026-12-29 사용자가 만든 그림), 프로필은 이름 옆에 작게 */
-.cr-k-art { width: 96px; height: 96px; object-fit: contain; }
+.cr-k-ic { position: relative; display: block; }
+.cr-k-art { position: relative; display: block; width: 96px; height: 96px; object-fit: contain; }
 .cr-kpage .cr-king b { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; margin-top: 2px; font-size: 1rem; }
 .cr-kpage .cr-king b > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cr-kpage .cr-king .ava { width: 24px; height: 24px; font-size: .72rem; margin: 0; }
@@ -30,6 +31,26 @@
   .cr-kpage .cr-king small { font-size: .64rem; letter-spacing: -.03em; }
   .cr-kpage .cr-note { margin-top: 6px; }
 }
+
+/* 등장 효과 (2026-12-29): 증량왕 → 상체왕 → 하체왕이 차례로 찍히고, 마지막에 출석왕 뒤로 금빛이 한 번 퍼진다. 떨어지는 장식은 쓰지 않는다 */
+@media (prefers-reduced-motion: no-preference) {
+  .cr-kpage.wait .cr-king { opacity: 0; }
+  .cr-kpage.play .cr-king { --d: calc(0ms - var(--el, 0ms)); animation: ck-in .4s var(--d) cubic-bezier(.2, .9, .3, 1) both; }
+  .cr-kpage.play .cr-king:nth-child(3) { --d: calc(160ms - var(--el, 0ms)); }
+  .cr-kpage.play .cr-king:nth-child(4) { --d: calc(320ms - var(--el, 0ms)); }
+  .cr-kpage.play .cr-king:nth-child(1) { --d: calc(700ms - var(--el, 0ms)); }
+  .cr-kpage.play .cr-k-art { animation: ck-stamp .5s calc(var(--d) + 80ms) cubic-bezier(.2, .9, .3, 1) both; }
+  .cr-kpage.play .cr-king em { animation: ck-num .4s calc(var(--d) + 260ms) cubic-bezier(.3, 1.5, .5, 1) both; }
+  .cr-kpage.play .cr-king.gold { overflow: hidden; }
+  .cr-kpage.play .cr-king.gold > :not(.cr-k-ic) { position: relative; z-index: 1; }
+  .cr-kpage.play .cr-king.gold:not(.none) .cr-k-ic::before { content: ""; position: absolute; inset: -46px; border-radius: 50%; background: radial-gradient(circle, #fff, rgba(255, 214, 92, .75) 38%, transparent 68%); animation: ck-glow 1.4s calc(var(--d) + 180ms) ease-out both; }
+  .cr-kpage.play .cr-king.gold:not(.none)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .8) 50%, transparent 65%); animation: ck-sweep .8s calc(var(--d) + 480ms) ease-out both; }
+}
+@keyframes ck-in { from { opacity: 0; transform: scale(.88); } }
+@keyframes ck-stamp { from { opacity: 0; transform: scale(1.45); } }
+@keyframes ck-num { from { opacity: 0; transform: scale(.5); } }
+@keyframes ck-glow { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes ck-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
 /* ---------- 랭킹 ---------- */
 .cr-board .cr-chips { margin-top: 10px; }

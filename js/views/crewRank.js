@@ -11,12 +11,24 @@ import * as S from '../social/social.js';
 
 const vol = kg => inKg(() => volU(kg));
 const w = kg => inKg(() => wU(kg));
-const st = { month: null, cat: 'days', part: '가슴', rows: new Map(), loading: false, err: '', rule: false };
+const st = { month: null, cat: 'days', part: '가슴', rows: new Map(), loading: false, err: '', rule: false, playAt: 0 };
 const CATS = [['days', '출석왕'], ['growth', '증량왕'], ['upper', '상체왕'], ['lower', '하체왕'], ['part', '부위별']];
 const BACK_MONTHS = 11; // 1년 전까지 넘겨 볼 수 있다
 
 /** 크루 화면에 다시 들어오면 새로 불러온다 */
-export function resetRank() { st.rows.clear(); st.err = ''; }
+export function resetRank() { st.rows.clear(); st.err = ''; st.playAt = 0; }
+
+/** 이달의 왕 등장 효과: 크루에 들어와 그 쪽을 처음 볼 때 한 번만. 도중에 화면을 다시 그려도 이어서 움직인다 (--el = 지난 시간) */
+const FX_MS = 2400;
+const fxOf = () => { const el = Date.now() - st.playAt; return !st.playAt ? ' wait' : el < FX_MS ? ` play" style="--el:${el}ms` : ''; };
+export function watchKings(root) {
+  const page = root.querySelector('.cr-kpage.wait');
+  if (!page) return;
+  const play = () => { if (!page.isConnected || st.playAt) return; st.playAt = Date.now(); page.classList.replace('wait', 'play'); };
+  if (!globalThis.IntersectionObserver) { play(); return; }
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); play(); } }, { threshold: .4 });
+  io.observe(page);
+}
 
 const end = month => { const [y, m] = month.split('-').map(Number); const d = new Date(y, m, 0); return `${month}-${String(d.getDate()).padStart(2, '0')}`; };
 function load(month, ids) {
@@ -80,7 +92,7 @@ export function rankPages({ members, ava }) {
   const KING_WHY = { 출석왕: '운동한 날이 가장 많은', 증량왕: '최고 기록이 가장 많이 오른', 상체왕: '상체로 가장 많이 든', 하체왕: '하체로 가장 많이 든' };
   const king = (art, label, x, val, top) => {
     const m = x && byId.get(x.id);
-    const inner = `<img class="cr-k-art" src="./assets/crew/king-${art}.webp" alt="" width="96" height="96" decoding="async"><span class="cr-k-label">${label}</span><b>${m ? `${ava(m)}<span>${nameOf(m, x.id === me)}</span>` : '아직 없음'}</b>${m ? `<em>${val}</em>` : '<em>&nbsp;</em>'}<small>${KING_WHY[label]}</small>`;
+    const inner = `<span class="cr-k-ic"><img class="cr-k-art" src="./assets/crew/king-${art}.webp" alt="" width="96" height="96" decoding="async"></span><span class="cr-k-label">${label}</span><b>${m ? `${ava(m)}<span>${nameOf(m, x.id === me)}</span>` : '아직 없음'}</b>${m ? `<em>${val}</em>` : '<em>&nbsp;</em>'}<small>${KING_WHY[label]}</small>`;
     return m ? `<a class="cr-king ${top ? 'gold' : ''}" href="${href(x.id)}">${inner}</a>` : `<div class="cr-king none">${inner}</div>`;
   };
   const kings = `<div class="cr-kings">
@@ -124,7 +136,7 @@ export function rankPages({ members, ava }) {
   const rule = st.cat === 'part' ? RULES.part(st.part) : RULES[st.cat];
   const sameMonth = st.month === cur;
 
-  const kingsPage = `<section class="cm-activity cr cr-kpage" aria-label="이달의 왕">
+  const kingsPage = `<section class="cm-activity cr cr-kpage${rows && days.length ? fxOf() : ''}" aria-label="이달의 왕">
     <header class="cr-head"><b>${icon('trophy')} ${mo}월의 왕</b>
       <span class="cr-mon">
         <button type="button" data-action="rank-month" data-v="-1" aria-label="이전 달" ${st.month <= oldest ? 'disabled' : ''}>${icon('back')}</button>

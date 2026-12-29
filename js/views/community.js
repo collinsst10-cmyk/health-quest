@@ -21,7 +21,7 @@ import { weekDays } from '../social/payload.js';
 import { openShare, SCOPES } from './shareSheet.js';
 import * as S from '../social/social.js';
 import { calendarPages, calendarAction, resetCalendar, fitCalendar } from './crewCalendar.js';
-import { rankSection, rankPages, rankAction, resetRank } from './crewRank.js';
+import { rankSection, rankPages, rankAction, resetRank, watchKings } from './crewRank.js';
 import { pokeButton, openPoke, crewPushRow, toggleCrewPush } from './poke.js';
 import { meetPages, meetAction, meetTopBar, meetBadge, loadMeetups, resetMeetups } from './meetup.js';
 import { chatView, chatAction, leaveChat } from './chat.js';
@@ -509,6 +509,7 @@ export function render(root, st, params) {
     names = ['달력', '나·크루 현황'];
   }
   fpsFrame(root, ui.tab, { top: `${tabs}${top}`, pages, names, label, cls: ui.tab === 'meet' ? 'mt-fps' : ui.tab === 'members' ? 'cm-mfps' : '' });
+  if (ui.tab === 'members') watchKings(root);
 }
 
 /**
