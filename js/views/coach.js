@@ -63,7 +63,10 @@ export function coachTip(st, s) {
   const last = doneSessions(st.sessions).at(-1)?.id === s.id && sessionDay(s) === todayKey();
   const rows = feedback(reviewSession(st, s, { exLookup: exById, w: kg }), last ? current(st, modeNow()) : null,
     { n: doneSessions(st.sessions).findIndex(x => x.id === s.id), amount: p => amount(p).split(' · ')[0] });
-  return `<section class="rs-tip" aria-label="상용이의 TIP"><h2>${face()}상용이의 TIP</h2><dl>${rows.map(x => `<div class="t-${x.id}"><dt>${esc(x.k)}${x.of ? `<i>${esc(x.of)}</i>` : ''}</dt><dd><b>${esc(x.v)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</dd></div>`).join('')}</dl></section>`;
+  const [fix, goal] = ['fix', 'goal'].map(id => rows.find(x => x.id === id));
+  return `<section class="rs-tip" aria-label="상용이의 TIP">
+    <div class="t-fix">${face()}<div><small>상용이의 피드백${fix.of ? `<i>${esc(fix.of)}</i>` : ''}</small><b>${esc(fix.v)}</b><span>${esc(fix.sub)}</span></div></div>
+    ${goal ? `<div class="t-goal"><img src="./assets/coach/praise-target.webp" alt="" width="52" height="52"><div><small>다음 목표</small><h2>${esc(goal.of)}</h2></div><p><b>${esc(goal.v)}</b><span>${esc(goal.sub)}</span></p></div>` : ''}</section>`;
 }
 
 /** 칭찬칸: 그날 가장 특별한 것 하나 (고르는 규칙은 analysis/praise.js) */
