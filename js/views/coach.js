@@ -57,14 +57,14 @@ const MAX_ROWS = 6;
 function pageAnalysis(c, st) {
   const list = doneSessions(st.sessions).filter(s => s.exercises?.length);
   if (!list.length) {
-    return page(0, `${says('아직 볼 기록이 없네요.', ['운동 한 번만 하고 와요. 종목마다 뭐가 좋았고 뭘 고칠지 여기서 짚어 줄게요.'])}
+    return page(0, `${says('아직 기록이 없습니다.', ['한 번만 하고 오세요. 뭐가 좋았고 뭘 고칠지 제가 짚겠습니다.'])}
       <button type="button" class="co-go" data-action="co-page" data-v="${firstPage('today')}">첫 운동 보러 가기</button>`);
   }
   const back = Math.min(ui.back, list.length - 1), at = list.length - 1 - back, s = list[at];
   const r = reviewSession(st, s, { exLookup: exById, w: kg });
   const items = r?.items || [], sets = items.reduce((n, x) => n + x.sets, 0);
   const n = lv => items.filter(x => x.level === lv).length, better = n('pr') + n('up');
-  const head = n('pr') ? `최고 기록이 ${n('pr')}개나 나왔어요!` : better ? `${better}종목이 늘었어요!` : n('down') >= 2 ? '이날은 좀 힘들었죠?' : n('first') && n('first') >= items.length / 2 ? '새로운 도전, 좋아요.' : '꾸준히 잘 지켰어요.';
+  const head = n('pr') ? `최고 기록 ${n('pr')}개. 강해졌습니다.` : better ? `${better}종목 늘었습니다.` : n('down') >= 2 ? '힘든 날이었습니다. 끝까지 했으면 됐습니다.' : n('first') && n('first') >= items.length / 2 ? '새로 시작했습니다. 좋습니다.' : '묵묵히 지켰습니다.';
   const step = (d, label, off) => `<button type="button" data-action="co-session" data-v="${back + d}" aria-label="${label}" ${off ? 'disabled' : ''}>${icon(d > 0 ? 'back' : 'chevron')}</button>`;
   return page(0, `${says(head, r?.lines || [])}
     <div class="co-pick">${step(1, '이전 운동 보기', at === 0)}<p aria-live="polite"><b>${shortDate(sessionDay(s))} ${esc(s.name)}</b><small>${back ? `${back}번 전 운동` : '가장 최근 운동'} · ${items.length}종목 ${sets}세트</small></p>${step(-1, '다음 운동 보기', back === 0)}</div>
@@ -79,10 +79,10 @@ const num = (x, v) => (x.exId ? kg(v, x.exId) : `${v}`);
 const unit = x => (x.exId ? '' : x.unit);
 function pageFix(c) {
   const { fixes, wins, state } = c;
-  if (!state.ready) return page(2, says('세 번만 기록해 줘요.', ['그때부터 고칠 점을 콕 집어서 하나씩 같이 고쳐요.']));
+  if (!state.ready) return page(2, says('세 번만 기록하세요.', ['그때부터 고칠 점을 짚고, 하나씩 잡겠습니다.']));
   const n = fixes.length;
-  const title = n ? `이거 ${n}개만 고쳐 봐요.` : state.since >= 10 ? '지금은 복귀가 먼저예요.' : '지금은 고칠 게 없어요. 인정!';
-  return page(2, `${says(title, [n ? '운동할 때마다 다시 재서, 나아졌는지 여기에 보여 줄게요.' : state.since >= 10 ? '몇 번 다시 운동하면 고칠 점을 새로 잡아 줄게요.' : '이대로 가요. 다음 목표만 보면 돼요.'])}
+  const title = n ? `${n}개만 잡읍시다.` : state.since >= 10 ? '지금은 복귀가 먼저입니다.' : '고칠 게 없습니다. 인정합니다.';
+  return page(2, `${says(title, [n ? '운동할 때마다 다시 재겠습니다. 숫자로 증명합시다.' : state.since >= 10 ? '몇 번 더 하면 고칠 점을 새로 잡겠습니다.' : '이대로 갑니다. 다음 목표만 보세요.'])}
     ${n ? `<ol class="co-fixes">${fixes.map((x, i) => `<li><div><i>${i + 1}</i><b>${esc(x.title)}</b>${x.dir === 'up' ? '<em class="co-tag up">나아지는 중</em>' : x.dir === 'down' ? '<em class="co-tag down">더 신경 써요</em>' : ''}</div>
       <p>${esc(x.why)} <strong>${esc(x.how)}</strong></p>
       <div class="co-prog">${x.exId ? '' : `<span aria-hidden="true"><i style="width:${x.pct}%"></i></span>`}<small>${x.exId ? '추정 1RM ' : ''}${x.before != null ? `2주 전 ${num(x, x.before)} → ` : ''}<b>지금 ${num(x, x.now)}</b> → 목표 ${num(x, x.target)}${unit(x)}</small></div></li>`).join('')}</ol>` : ''}
@@ -175,7 +175,7 @@ function pageAsk(c) {
     <div class="co-qs">${c.qa.map(q => `<button type="button" data-action="co-q" data-v="${q.id}" aria-pressed="${q === open}">${esc(q.q)}</button>`).join('')}</div>
     <div class="co-ans" aria-live="polite">${open ? `<p class="me">${esc(open.q)}</p><div class="tr">${face()}<div>${open.a.map(t => `<p>${esc(t)}</p>`).join('')}
       ${open.sources.length ? `<div class="rp-src">${open.sources.map(id => `<a href="${esc(SOURCES[id].url)}" target="_blank" rel="noopener">${esc(SOURCES[id].short)}</a>`).join('')}</div>` : ''}</div></div>`
-      : `<div class="tr">${face()}<div><p>궁금한 거 눌러요. 기록 보고 바로 답할게요.</p></div></div>`}</div>
+      : `<div class="tr">${face()}<div><p>궁금한 거 누르세요. 기록 보고 바로 답합니다.</p></div></div>`}</div>
     <p class="co-note">일반적인 운동 안내예요. 통증이나 질환이 있으면 의료진과 먼저 상의하세요.</p>`);
 }
 

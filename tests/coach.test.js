@@ -131,7 +131,7 @@ test('운동 뒤 한마디: 트레이너 목표를 해냈는지, 지난번보다
   const now = sess(today, [we('bench-press', sets(3, 60, 9), { coach: { kg: 60, reps: 9, sets: 3 } })]);
   const r = reviewSession(state([before, now]), now, { exLookup: lookup });
   assert.deepEqual([r.hit, r.aimed, r.ups.length], [1, 1, 1]);
-  assert.match(r.lines[0], /전부 해냈어요/);
+  assert.match(r.lines[0], /전부 해냈습니다/);
   const first = reviewSession(state([now]), now, { exLookup: lookup });
   assert.equal(first.ups.length, 0);
 });
