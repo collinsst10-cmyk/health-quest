@@ -22,7 +22,7 @@ export const face = (stern = false) => `<span class="co-face" aria-hidden="true"
 
 /** 그림 파일로 만든 상반신 (사용자 요청: 체크 표시를 얹지 않는다). 아래로 갈수록 그림만 어두워져 흰 이름이 또렷하다 */
 const picArt = src => `<div class="rs-tr pic" aria-hidden="true"><svg viewBox="${BOX}">
-  <defs><linearGradient id="rs-tr-g" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#0c0d0f" stop-opacity="0"/><stop offset="1" stop-color="#0c0d0f" stop-opacity=".88"/></linearGradient>
+  <defs><linearGradient id="rs-tr-g" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="#0c0d0f" stop-opacity="0"/><stop offset=".7" stop-color="#0c0d0f" stop-opacity=".88"/></linearGradient>
   <mask id="rs-tr-m" style="mask-type:alpha"><image href="${src}" width="1280" height="1707"/></mask></defs>
   <image href="${src}" width="1280" height="1707"/><rect x="-40" y="560" width="1360" height="760" fill="url(#rs-tr-g)" mask="url(#rs-tr-m)"/></svg></div>`;
 

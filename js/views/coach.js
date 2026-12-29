@@ -57,24 +57,23 @@ export function coachItems(st, s) {
     <p><span>${x.before ? `${esc(x.before)} → ` : ''}<strong>${esc(x.now || `${x.sets}세트`)}</strong></span>${nx[x.exId] ? `<small>다음엔 <b>${esc(amount(nx[x.exId]))}</b></small>` : ''}</p></li>`).join('')}</ul>${rest > 0 ? `<p class="co-fin">외 ${rest}종목은 「자세히 보기」에 있어요.</p>` : ''}</section>`;
 }
 
-/** 운동 완료 화면의 Tip: 오늘 기록에서 가장 도움이 될 것 하나 + 언제까지 쉬게 할지 */
+/** 운동 완료 화면의 Tip: 글 대신 짧은 값 두 개. 왼쪽은 다음 목표(횟수가 뚝 떨어진 날은 세트 사이 휴식), 오른쪽은 쉬게 할 부위 */
 export function coachTip(st, s, parts = []) {
   const items = reviewSession(st, s, { exLookup: exById, w: kg })?.items || [], nx = nextTargets(st, s);
-  const fix = items.find(x => x.tip), pick = lv => items.find(x => x.level === lv && nx[x.exId]);
+  const pick = lv => items.find(x => x.level === lv && nx[x.exId]), tired = items.find(x => / → .*쉬어요/.test(x.tip));
   const it = pick('down') || pick('pr') || pick('up') || pick('same') || pick('first');
-  const tip = fix ? [fix.name, fix.tip] : it ? [it.name, `다음엔 ${amount(nx[it.exId])}${it.level === 'down' ? '로 되찾아요.' : '에 도전해요.'}`] : null;
+  const goal = tired ? ['세트 사이 휴식', tired.tip.match(/([^ ]+(?: 30초)?)은 쉬어요/)[1], tired.name] : it ? ['다음 목표', amount(nx[it.exId]).split(' · ')[0], it.name] : null;
   const body = parts.filter(p => BODY_PARTS.includes(p)).slice(0, 2), until = addDays(sessionDay(s), 1);
-  const rest = body.length ? `${body.join('·')}는 ${shortDate(until)}(${dowOf(until)})까지 쉬게 해요.${body.length > 1 ? '' : ' 쉴 때 커져요.'}`.replace(/([가-힣])는 /, (m, c) => `${c}${(c.charCodeAt(0) - 0xac00) % 28 ? '은' : '는'} `) : '';
-  if (!tip && !rest) return '';
-  return `<section class="rs-tip" aria-label="상용이의 TIP">${face()}<div><h2>상용이의 TIP</h2>${tip ? `<p><b>${esc(tip[0])}</b> ${esc(tip[1])}</p>` : ''}${rest ? `<p>${esc(rest)}</p>` : ''}</div></section>`;
+  const rest = body.length ? ['쉬는 부위', body.join('·'), `${sessionDay(s) === todayKey() ? '내일' : `${shortDate(until)}(${dowOf(until)})`}까지`] : null;
+  const tips = [goal, rest].filter(Boolean);
+  if (!tips.length) return '';
+  return `<section class="rs-tip" aria-label="상용이의 TIP"><h2>${face()}상용이의 TIP</h2><div>${tips.map(([k, v, sub]) => `<p><small>${esc(k)}</small><b>${esc(v)}</b><span>${esc(sub)}</span></p>`).join('')}</div></section>`;
 }
 
-/** 지난번보다 가장 나아진 종목(best)과 내려간 종목 이야기(down) */
+/** 지난번보다 가장 나아진 종목 하나와, 이름으로 오늘 기록(무게×횟수) 찾기 */
 export function coachChange(st, s) {
-  const r = reviewSession(st, s, { exLookup: exById, w: kg }), u = r?.ups[0], d = r?.downs || [];
-  const best = u ? { name: u.name, what: u.from !== u.to ? `${u.from} → ${u.to}` : u.sets > 0 ? `${u.sets}세트 더 했어요` : '더 많이 했어요' } : null;
-  const down = d.length > 1 ? `${d[0].name} 외 ${d.length - 1}종목은 지난번보다 줄었어요.` : d.length ? `${d[0].name}${(d[0].name.charCodeAt(d[0].name.length - 1) - 0xac00) % 28 ? '은' : '는'} 지난번보다 줄었어요.` : '';
-  return { best, down };
+  const r = reviewSession(st, s, { exLookup: exById, w: kg }), of = name => r?.items.find(x => x.name === name)?.now || '';
+  return { best: r?.ups[0] || null, of };
 }
 const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '이두', '삼두', '복근'];
 

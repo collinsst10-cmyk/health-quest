@@ -192,7 +192,7 @@ test('운동 완료 화면: 평소(최근 같은 부위 평균)와 견준 차이
   assert.match(page(), /총 볼륨[\s\S]*<em class=""[^>]*>0%/);
   save(60);
   assert.match(page(), /총 볼륨[\s\S]*<em class="up"[^>]*>\+20%/);
-  assert.match(page(), /상용이의 TIP[\s\S]*다음엔[\s\S]*가슴은 [\s\S]*까지 쉬게 해요/, '끝나면 다음 목표와 쉬는 날을 알려 준다');
+  assert.match(page(), /상용이의 TIP[\s\S]*다음 목표[\s\S]*쉬는 부위[\s\S]*가슴[\s\S]*까지/, '끝나면 다음 목표와 쉬는 날을 알려 준다');
   save(40);
-  assert.match(page(), /총 볼륨[\s\S]*<em class="down"[^>]*>−[\s\S]*일째 쌓았어요[\s\S]*덜 들었어요[\s\S]*줄었어요/, '기록이 내려간 날에도 성취를 하나 보여 준다');
+  assert.match(page(), /총 볼륨[\s\S]*<em class="down"[^>]*>−[\s\S]*일째 운동/, '기록이 내려간 날에도 성취를 하나 보여 준다');
 });

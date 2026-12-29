@@ -164,7 +164,7 @@ function resultView(st) {
     `<header class="rs-top"><h1>운동 완료!</h1><p><b>${parseKey(s.date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</b></p></header>
     ${coachReview(st, s)}
     ${statStrip(st, s, sm, third, minutes)}
-    ${commentHtml(st, s, sm, prs)}
+    ${commentHtml(st, s, prs)}
     ${coachTip(st, s, sm.parts)}`,
     `<h2 class="rs-h">오늘의 <em>성과</em></h2>
     ${winHtml(st, s)}
@@ -266,7 +266,7 @@ function usualDiff(st, s, sm) {
   const base = (same.length ? same : before).slice(-5).map(sessionSummary);
   if (!base.length) return null;
   const pct = k => { const usual = base.reduce((n, x) => n + (x[k] || 0), 0) / base.length; return usual > 0 ? Math.round(((sm[k] || 0) / usual - 1) * 100) : null; };
-  return { who: same.length ? `평소 ${sm.parts[0]} 운동` : '최근 운동', pct };
+  return { pct };
 }
 
 /** 오늘 숫자 한 줄: 시간·볼륨(유산소는 거리)·세트와 평소와의 차이 */
@@ -278,13 +278,12 @@ function statStrip(st, s, sm, third, minutes) {
       <div><small>총 세트</small><b>${sm.sets}<i>세트</i>${diff('sets')}</b></div></section>`;
 }
 
-/** 오늘 기록 코멘트: 제목은 가장 큰 성취 하나(신기록 → 성장한 종목 → 쌓인 운동일), 아래는 무엇이 달랐는지 */
-function commentHtml(st, s, sm, prs) {
-  const { best, down } = coachChange(st, s), d = usualDiff(st, s, sm), p = sm.volume ? d?.pct('volume') : null;
-  const head = prs.length ? `개인 기록 ${prs.length}개를 깼어요` : best ? `${best.name} 성장!` : `${achievements(st, s.date).total}일째 쌓았어요`;
-  const usual = !d ? '첫 기록이에요. 다음부터 비교해 드릴게요.' : p == null ? '' : Math.abs(p) < 5 ? `${d.who}만큼 들었어요.` : `${d.who}보다 ${Math.abs(p)}% ${p > 0 ? '더' : '덜'} 들었어요.`;
-  const lines = [prs.length ? `${esc(prs[0].name)} ${esc(prLabel(prs[0].kind))} ${fmtPr(prs[0].kind, prs[0].value)}${prUp(prs[0])}` : best ? `지난번보다 ${esc(best.what)}` : '', esc(usual), esc(down)].filter(Boolean);
-  return `<section class="rs-say">${icon(prs.length || best ? 'trophy' : 'fire')}<div><small>오늘 기록</small><h2>${esc(head)}</h2>${lines.map(t => `<p>${t}</p>`).join('')}</div></section>`;
+/** 오늘 기록: 가장 큰 성취 하나만 크게 (신기록 → 성장한 종목 → 쌓인 운동일). 긴 설명은 넣지 않는다 (사용자 요청) */
+function commentHtml(st, s, prs) {
+  const { best, of } = coachChange(st, s), pr = prs[0], total = achievements(st, s.date).total;
+  const [head, name, val] = pr ? [prs.length > 1 ? `신기록 ${prs.length}개!` : '신기록!', pr.name, of(pr.name) || fmtPr(pr.kind, pr.value)]
+    : best ? ['기록 상승!', best.name, best.to] : [`${total}일째 운동`, '쌓인 날은 줄지 않아요', ''];
+  return `<section class="rs-say">${icon(pr || best ? 'trophy' : 'fire')}<div><h2>${head}</h2><p>${esc(name)}${val ? ` <b>${esc(val)}</b>` : ''}</p></div></section>`;
 }
 
 // 오늘 든 무게를 눈에 보이는 것으로 (한 개 무게는 어림값, kg)
