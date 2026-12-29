@@ -6,8 +6,9 @@ import { todayKey, shortDate, addDays, dowOf } from '../utils/date.js';
 import { exById, updateSettings, getState, workout } from '../workout/state.js';
 import { doneSessions, sessionDay } from '../workout/calc.js';
 import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '../analysis/coach.js';
+import { praiseOf } from '../analysis/praise.js';
 import { SOURCES } from '../analysis/evidence.js';
-import { w as wU, withUnit, exUnit, secText } from '../ui/format.js';
+import { w as wU, toW, withUnit, exUnit, secText } from '../ui/format.js';
 import { choose } from '../ui/sheet.js';
 import { face, checkArt } from '../ui/trainer.js';
 
@@ -70,11 +71,13 @@ export function coachTip(st, s, parts = []) {
   return `<section class="rs-tip" aria-label="상용이의 TIP"><h2>${face()}상용이의 TIP</h2><div>${tips.map(([k, v, sub]) => `<p><small>${esc(k)}</small><b>${esc(v)}</b><span>${esc(sub)}</span></p>`).join('')}</div></section>`;
 }
 
-/** 지난번보다 가장 나아진 종목 이름과, 이름으로 오늘·지난번 기록(무게 × 횟수) 찾기 */
-export function coachChange(st, s) {
-  const r = reviewSession(st, s, { exLookup: exById, w: kg }), wide = t => (t && t.includes('×') ? `${t.replace('×', ' × ')}회` : t || '');
-  const of = name => { const x = r?.items.find(i => i.name === name); return { now: wide(x?.now), before: wide(x?.before) }; };
-  return { best: r?.ups[0]?.name || '', of };
+/** 칭찬칸: 그날 가장 특별한 것 하나 (고르는 규칙은 analysis/praise.js) */
+export function coachPraise(st, s, events, { pr, vol }) {
+  const num = (v, exId) => withUnit(exUnit(exId), () => +toW(v));
+  const fmt = { w: kg, num, unit: exUnit, pr, vol, up: (a, b, exId) => `+${Math.round((num(a, exId) - num(b, exId)) * 10) / 10}${exUnit(exId)}` };
+  const p = praiseOf(st.sessions, s, { goal: st.settings.weeklyGoal || 3, body: st.body, events, fmt });
+  if (!p) return '';
+  return `<section class="rs-say" aria-label="칭찬"><div><small>${icon(['total', 'run', 'back', 'off', 'days'].includes(p.id) ? 'fire' : 'trophy')}${esc(p.tag)}</small><h2>${esc(p.what)}</h2></div><p><b>${esc(p.val)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ''}</p></section>`;
 }
 const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '이두', '삼두', '복근'];
 

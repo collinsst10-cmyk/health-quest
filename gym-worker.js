@@ -92,7 +92,7 @@ const assets = [
   './js/views/report.js',
   // 만능 트레이너
   './js/views/coach.js',
-  './js/analysis/coach.js', './js/data/coachQuotes.js',
+  './js/analysis/coach.js', './js/data/coachQuotes.js', './js/analysis/praise.js',
   './js/analysis/insights.js',
   './js/analysis/evidence.js',
   './js/analysis/muscles.js',
