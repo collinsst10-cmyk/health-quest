@@ -5,7 +5,7 @@ import { icon, toast } from '../ui/components.js';
 import { todayKey, shortDate, addDays, dowOf } from '../utils/date.js';
 import { exById, updateSettings, getState, workout } from '../workout/state.js';
 import { doneSessions, sessionDay } from '../workout/calc.js';
-import { coach, reviewSession, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '../analysis/coach.js';
+import { coach, reviewSession, feedback, gradeLabel, GOALS, MODES, PAINS, TRAINER } from '../analysis/coach.js';
 import { praiseOf } from '../analysis/praise.js';
 import { SOURCES } from '../analysis/evidence.js';
 import { w as wU, toW, withUnit, exUnit, secText } from '../ui/format.js';
@@ -58,26 +58,23 @@ export function coachItems(st, s) {
     <p><span>${x.before ? `${esc(x.before)} → ` : ''}<strong>${esc(x.now || `${x.sets}세트`)}</strong></span>${nx[x.exId] ? `<small>다음엔 <b>${esc(amount(nx[x.exId]))}</b></small>` : ''}</p></li>`).join('')}</ul>${rest > 0 ? `<p class="co-fin">외 ${rest}종목은 「자세히 보기」에 있어요.</p>` : ''}</section>`;
 }
 
-/** 운동 완료 화면의 Tip: 글 대신 짧은 값 두 개. 왼쪽은 다음 목표(횟수가 뚝 떨어진 날은 세트 사이 휴식), 오른쪽은 쉬게 할 부위 */
+/** 운동 완료 화면의 TIP: 잘한 점 · 고칠 점 · 다음 목표 · 다음 운동 (고르는 규칙은 js/analysis/coach.js feedback) */
 export function coachTip(st, s, parts = []) {
-  const items = reviewSession(st, s, { exLookup: exById, w: kg })?.items || [], nx = nextTargets(st, s);
-  const pick = lv => items.find(x => x.level === lv && nx[x.exId]), tired = items.find(x => / → .*쉬어요/.test(x.tip));
-  const it = pick('down') || pick('pr') || pick('up') || pick('same') || pick('first');
-  const goal = tired ? ['세트 사이 휴식', tired.tip.match(/([^ ]+(?: 30초)?)은 쉬어요/)[1], tired.name] : it ? ['다음 목표', amount(nx[it.exId]).split(' · ')[0], it.name] : null;
-  const body = parts.filter(p => BODY_PARTS.includes(p)).slice(0, 2), until = addDays(sessionDay(s), 1);
-  const rest = body.length ? ['쉬는 부위', body.join('·'), `${sessionDay(s) === todayKey() ? '내일' : `${shortDate(until)}(${dowOf(until)})`}까지`] : null;
-  const tips = [goal, rest].filter(Boolean);
-  if (!tips.length) return '';
-  return `<section class="rs-tip" aria-label="상용이의 TIP"><h2>${face()}상용이의 TIP</h2><div>${tips.map(([k, v, sub]) => `<p><small>${esc(k)}</small><b>${esc(v)}</b><span>${esc(sub)}</span></p>`).join('')}</div></section>`;
+  const last = doneSessions(st.sessions).at(-1)?.id === s.id && sessionDay(s) === todayKey();
+  const rows = feedback(reviewSession(st, s, { exLookup: exById, w: kg }), last ? current(st, modeNow()) : null,
+    { skip: praised, parts: parts.filter(p => BODY_PARTS.includes(p)), amount: p => amount(p).split(' · ')[0] });
+  return `<section class="rs-tip" aria-label="상용이의 TIP"><h2>${face()}상용이의 TIP</h2><dl>${rows.map(x => `<div class="t-${x.id}"><dt>${esc(x.k)}</dt><dd><b>${esc(x.v)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</dd></div>`).join('')}</dl></section>`;
 }
 
 /** 칭찬칸: 그날 가장 특별한 것 하나 (고르는 규칙은 analysis/praise.js) */
 /** 칭찬 종류 → 아이콘 그림 (assets/coach/praise-*.webp) */
 const PRAISE_ART = { pr: 'trophy', days: 'flag', tons: 'flag', step: 'flag', body: 'flag', kg: 'up', reps: 'up', all: 'up', grow: 'up', vol: 'barbell', sets: 'barbell', more: 'barbell', goal: 'target', month: 'target', run: 'flame', total: 'flame', back: 'helmet', new: 'helmet', even: 'shield', part: 'shield', off: 'moon' };
+let praised = ''; // 칭찬칸에 나온 종목: 바로 아래 TIP에서 되풀이하지 않는다
 export function coachPraise(st, s, events, { pr, vol }) {
   const num = (v, exId) => withUnit(exUnit(exId), () => +toW(v));
   const fmt = { w: kg, num, unit: exUnit, pr, vol, up: (a, b, exId) => `+${Math.round((num(a, exId) - num(b, exId)) * 10) / 10}${exUnit(exId)}` };
   const p = praiseOf(st.sessions, s, { goal: st.settings.weeklyGoal || 3, body: st.body, events, fmt });
+  praised = p?.what || '';
   if (!p) return '';
   return `<section class="rs-say${p.id === 'pr' ? ' gold' : ''}" aria-label="칭찬" data-kind="${p.id}"><span class="rs-ic"><img src="./assets/coach/praise-${PRAISE_ART[p.id] || 'trophy'}.webp" alt="" width="56" height="56"></span><div><small>${esc(p.tag)}</small><h2>${esc(p.what)}</h2></div><p><b>${esc(p.val)}</b>${p.sub ? `<span>${esc(p.sub)}</span>` : ''}</p></section>`;
 }

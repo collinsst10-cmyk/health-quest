@@ -676,8 +676,47 @@ function reviewExercise(x, cur, prevs, w) {
   // 고칠 점은 가장 중요한 것 하나만
   const even = main.length >= 3 && main.every(s => +s.kg === +main[0].kg);
   const a = +main[0].reps, z = +main.at(-1).reps;
-  if (even && a >= 5 && z <= a * 0.7) out.tip = `뒤로 갈수록 ${a}회 → ${z}회. ${x.compound ? '2~3분' : '1분 30초'}은 쉬어요.`;
-  else if (cur.rir != null && cur.rir >= 4) out.tip = `${r1(cur.rir)}회나 남겼어요. 다음엔 무게를 올려요.`;
+  if (even && a >= 5 && z <= a * 0.7) out.drop = { from: a, to: z, rest: x.compound ? '2~3분' : '1분 30초' };
+  else if (cur.rir != null && cur.rir >= 4) out.spare = r1(cur.rir);
+  if (out.drop) out.tip = `뒤로 갈수록 ${a}회 → ${z}회. ${x.compound ? '2~3분' : '1분 30초'}은 쉬어요.`;
+  else if (out.spare) out.tip = `${r1(cur.rir)}회나 남겼어요. 다음엔 무게를 올려요.`;
+  return out;
+}
+
+// ---------- 운동을 끝낸 뒤 TIP ----------
+/**
+ * 완료 화면의 TIP: 잘한 점 · 고칠 점 · 다음 목표 · 다음 운동. 줄마다 { id, k: 이름, v: 크게 쓸 값, sub: 짧은 근거 }
+ * r = reviewSession() 결과 · c = coach() 결과(방금 끝낸 운동일 때만, 아니면 null) · skip = 칭찬칸에 이미 나온 종목
+ * 고칠 점은 급한 것 하나만: 지침 → 오래 멈춘 기록 → 오늘 세트에서 보인 문제 → 내려간 기록 → 최근 2주의 부족한 점
+ */
+export function feedback(r, c, { skip = '', parts = [], amount = p => `${p.kg}kg × ${p.reps}회` } = {}) {
+  const items = r?.items || [], n = c?.state.sessions || 0, out = [];
+  const best = items.filter(x => (x.level === 'pr' || x.level === 'up') && x.before && x.before !== x.now);
+  const good = best.find(x => x.name !== skip) || (items.some(x => x.name === skip) ? null : best[0]);
+  const win = c?.wins?.find(x => x.id !== 'rest' && x.id !== 'effort' && !(x.exId || '').includes(skip || '\0'));
+  if (good) out.push({ id: 'good', k: '잘한 점', v: good.name, sub: `${good.before} → ${good.now}` });
+  else if (win) out.push({ id: 'good', k: '잘한 점', v: win.label, sub: '2주 전보다 좋아졌어요' });
+  const drop = items.find(x => x.drop), spare = items.find(x => x.spare);
+  const planned = new Set(r?.downs.filter(d => d.ordered).map(d => d.exId));
+  const down = items.find(x => x.level === 'down' && !planned.has(x.exId));
+  const stuck = c?.fixes?.find(x => x.exId && items.some(it => it.exId === x.exId));
+  const others = (c?.fixes || []).filter(x => !x.exId);
+  const old = others.length ? others[n % others.length] : null;
+  const fix = c?.state.deload ? { v: '이번 주는 가볍게 해요', sub: '몸이 지쳤어요. 세트를 절반만 해요' }
+    : stuck ? { v: stuck.title, sub: stuck.how }
+      : drop ? { v: `세트 사이에 ${drop.drop.rest} 쉬어요`, sub: `${drop.name}: 뒤로 갈수록 ${drop.drop.from}회 → ${drop.drop.to}회` }
+        : spare ? { v: '다음엔 무게를 올려요', sub: `${spare.name}: ${spare.spare}회나 더 할 수 있었어요` }
+          : down ? { v: '잘 먹고 푹 자고 와요', sub: `${down.name}: ${down.before} → ${down.now}` }
+            : old ? { v: old.title, sub: old.id === 'rest' ? '스쿼트, 벤치는 2분 넘게 쉬어요' : old.how.split('. ')[0].replace(/\.$/, '') } : { v: '오늘은 없어요', sub: '지금처럼만 하면 돼요' };
+  out.push({ id: 'fix', k: '고칠 점', ...fix });
+  const nx = c?.nextOf || {}, pick = lv => items.find(x => x.level === lv && nx[x.exId]);
+  const it = (stuck && nx[stuck.exId] && items.find(x => x.exId === stuck.exId)) || pick('down') || pick('pr') || pick('up') || pick('same') || pick('first');
+  if (it) out.push({ id: 'goal', k: '다음 목표', v: amount(nx[it.exId]), sub: it.name });
+  if (c?.plan?.name) {
+    const tired = parts.filter(p => p !== '유산소' && p !== '스트레칭').slice(0, 2);
+    const again = tired.some(p => c.plan.name.includes(p)); // 오늘 한 부위가 또 나오면 하루 비우고 하게 한다
+    out.push({ id: 'next', k: '다음 운동', v: c.plan.name, sub: c.state.run >= COACH.streakRest ? `${c.state.run}일 연속, 내일은 쉬어요` : again ? '하루 쉬고 모레 해요' : tired.length ? `${josa(tired.join('·'), '은', '는')} 내일 쉬어요` : '' });
+  }
   return out;
 }
 

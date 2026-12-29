@@ -176,3 +176,23 @@ test('쉬다 온 사람에게는 고칠 점을 들이밀지 않고, 기록이 �
   assert.deepEqual(run(state([upper(40), lower(38), upper(33), lower(30)])).fixes, []);
   assert.deepEqual(run(state([upper(3)])).fixes, []);
 });
+
+test('TIP: 고칠 점은 늘 하나, 급한 것부터 고른다', async () => {
+  const { feedback } = await import('../js/analysis/coach.js');
+  const item = (exId, level, extra = {}) => ({ exId, name: exId, level, before: '60kg×8', now: '62kg×8', ...extra });
+  const c = { state: { sessions: 9, run: 1, deload: false }, wins: [], nextOf: { a: { kg: 62, reps: 9 } }, plan: { name: '등·이두' }, fixes: [{ id: 'vol-back', title: '등 세트 늘리기', how: '로우부터' }] };
+  const fix = (items, over = {}, downs = []) => { const list = feedback({ items, downs }, { ...c, ...over }, { parts: ['가슴'] }).filter(x => x.id === 'fix'); assert.equal(list.length, 1); return list[0].v; };
+  const drop = item('a', 'up', { drop: { from: 10, to: 6, rest: '2~3분' } });
+  assert.match(fix([drop], { state: { ...c.state, deload: true } }), /가볍게/);
+  assert.match(fix([drop], { fixes: [{ id: 'lift-a', exId: 'a', title: 'a 정체 뚫기', how: '' }] }), /정체/);
+  assert.match(fix([drop]), /쉬어요/);
+  assert.match(fix([item('a', 'down')]), /푹 자고/);
+  assert.match(fix([item('a', 'down')], {}, [{ exId: 'a', ordered: true }]), /등 세트/);
+  assert.match(fix([item('a', 'up')], { fixes: [] }), /없어요/);
+  const rows = feedback({ items: [item('a', 'pr'), item('b', 'up')], downs: [] }, c, { skip: 'a', parts: ['가슴'] });
+  assert.deepEqual(rows.map(x => x.id), ['good', 'fix', 'goal', 'next']);
+  assert.equal(rows[0].v, 'b', '칭찬칸에 나온 종목은 되풀이하지 않는다');
+  assert.match(rows[3].sub, /가슴은 내일 쉬어요/);
+  assert.match(feedback({ items: [], downs: [] }, c, { parts: ['등'] }).at(-1).sub, /모레/);
+  assert.equal(feedback(null, null).length, 1);
+});
